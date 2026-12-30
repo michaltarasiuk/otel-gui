@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+
+savePrefix: ""
+
+allowBuilds:
+  better-sqlite3: true
+  lefthook: true

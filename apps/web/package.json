@@ -1,0 +1,32 @@
+{
+  "name": "@otel-gui/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@lisse/react": "0.7.4",
+    "@tanstack/react-query": "5.109.0",
+    "@tanstack/react-router": "1.172.1",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/react": "0.1.0-beta.26",
+    "hono": "5.0.6",
+    "loading-dev": "0.6.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "skullet": "0.0.3"
+  },
+  "devDependencies": {
+    "@otel-gui/api": "workspace:*",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/router-plugin": "1.170.3",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "tailwindcss": "4.3.5"
+  }
+}
