@@ -73,3 +73,10 @@ function searchText({ name, service, spanId, statusMessage, attributes }: Span) 
 function attributeText({ key, value }: Attribute) {
   return `${key}=${formatAttribute(value)}`;
 }
+
+export function commonSpans(tree: SpanTree, sets: Set<SpanNode>[]) {
+  if (sets.length === 0) return null;
+  return new Set(
+    rowsInOrder(tree.roots).filter((node) => !node.isGroup && sets.every((set) => set.has(node))),
+  );
+}

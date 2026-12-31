@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import { durationScale, placePoints, selectionOf } from "../lib/duration-chart.ts";
 import type { Box, DurationPoint, DurationSelection } from "../lib/duration-chart.ts";
@@ -36,10 +36,7 @@ export function DurationChart(props: DurationChartProps) {
   const [from, to] = range;
   const [lowest, highest] = durationScale(traces);
 
-  const points = useMemo(
-    () => placePoints(traces, [from, to], [lowest, highest]),
-    [traces, from, to, lowest, highest],
-  );
+  const points = placePoints(traces, range, [lowest, highest]);
   const failed = points.filter(({ trace }) => trace.errorCount > 0);
   const passed = points.filter(({ trace }) => trace.errorCount === 0);
   const powers = Array.from({ length: highest - lowest }, (_, index) => lowest + index);

@@ -1,6 +1,6 @@
 import { noop, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { CopyButton } from "../../../components/icon-button.tsx";
 import { Icon } from "../../../components/icon.tsx";
 import { Message, Page, Unreachable } from "../../../components/page.tsx";
@@ -57,7 +57,7 @@ function TracePage({ traceId }: { traceId: string }) {
   const navigate = Route.useNavigate();
   const { data: list } = useQuery(tracesQuery(filters));
   const { data: spans, isError, refetch } = useQuery(traceQuery(traceId));
-  const tree = useMemo(() => spans && buildSpanTree(spans), [spans]);
+  const tree = spans && buildSpanTree(spans);
 
   const traces = list?.traces;
   const position = traces?.findIndex((trace) => trace.traceId === traceId) ?? -1;
@@ -207,10 +207,9 @@ function Status({ tree, summary, isError }: StatusProps) {
 }
 
 function CriticalShares({ tree }: { tree: SpanTree }) {
-  const shares = criticalShares(tree).map(({ service, share }) => ({
-    service,
-    percent: Math.round(share * 100),
-  }));
+  const shares = criticalShares(tree)
+    .map(({ service, share }) => ({ service, percent: Math.round(share * 100) }))
+    .filter(({ percent }) => percent > 0);
   const shown = shares.slice(0, shares.length > MAX_SHARES ? MAX_SHARES - 1 : MAX_SHARES);
   const others = 100 - shown.reduce((sum, { percent }) => sum + percent, 0);
   return (

@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useRef } from "react";
 import { errorLabel } from "../lib/attributes.ts";
 import { flameBars } from "../lib/flame.ts";
 import type { FlameBar } from "../lib/flame.ts";
@@ -28,7 +28,7 @@ export function TraceFlame(props: TraceFlameProps) {
   const { roots, matches, full, range, onRangeChange, selected, onSelect } = props;
   const scroller = useRef<HTMLDivElement>(null);
   const timeline = useRef<HTMLDivElement>(null);
-  const bars = useMemo(() => flameBars(roots), [roots]);
+  const bars = flameBars(roots);
   useWheelZoom({ scroller, timeline, range, full, onRangeChange });
 
   const matchIds = matches && new Set([...matches].map(({ value }) => value));

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { errorLabel } from "../lib/attributes.ts";
 import { moveRange } from "../lib/range.ts";
@@ -28,7 +28,7 @@ export function TraceOverview({ tree, full, range, onRangeChange }: TraceOvervie
   const chart = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<TimeRange | null>(null);
   const ticks = timeTicks(full, roundStep(full, MAX_STEPS));
-  const lines = useMemo(() => spanLines(tree, full), [tree, full]);
+  const lines = spanLines(tree, full);
   const [start, end] = drag ? sorted(drag) : range;
   const isWhole = start <= full[0] && end >= full[1];
 

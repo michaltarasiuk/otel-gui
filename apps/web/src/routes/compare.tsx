@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo } from "react";
 import { DataTable } from "../components/data-table.tsx";
 import { Message, Page, ReceiverAddress, Unreachable } from "../components/page.tsx";
 import { ServiceName } from "../components/service-name.tsx";
@@ -72,12 +71,12 @@ function ComparePage() {
 
 function useTree(traceId: string) {
   const { data: spans, isError } = useQuery(traceQuery(traceId));
-  const tree = useMemo(() => spans && buildSpanTree(spans), [spans]);
+  const tree = spans && buildSpanTree(spans);
   return { tree, isError };
 }
 
 function Comparison({ first, second }: { first: SpanTree; second: SpanTree }) {
-  const changes = useMemo(() => compareOperations(first, second), [first, second]);
+  const changes = compareOperations(first, second);
   const largest = Math.max(...changes.map(({ change }) => Math.abs(change)));
   const longest = Math.max(first.duration, second.duration);
 

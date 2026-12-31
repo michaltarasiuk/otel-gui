@@ -71,7 +71,7 @@
 - [x] Keyboard shortcuts and a window that lists them
 - [x] Light and dark theme that follow the system
 - [x] Command palette on Ctrl or ⌘ and K
-- [ ] Stay fast with a trace of 10,000 spans and a full database
+- [x] Stay fast with a trace of 10,000 spans and a full database
 - [x] Run everything with one command on one port
 - [x] OTLP over gRPC on port 4317
 - [x] MCP server, so a coding agent can read traces, logs and metrics

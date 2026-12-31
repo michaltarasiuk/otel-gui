@@ -12,7 +12,7 @@ import {
   WaterfallTick,
 } from "@ui-sdk/react/waterfall";
 import { SkeletonBox } from "skullet/react";
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { errorLabel } from "../lib/attributes.ts";
 import { formatDuration } from "../lib/format.ts";
@@ -87,7 +87,7 @@ export function TraceWaterfall({
   const [focused, setFocused] = useState<string | null>(null);
   const branches = branchesOf(tree);
   const expanded = branches.filter((branch) => isOpen(branch, toggled)).map(({ value }) => value);
-  const rows = useMemo(() => visibleWaterfallRows(roots, expanded), [roots, expanded]);
+  const rows = visibleWaterfallRows(roots, expanded);
   const { scroller, firstRow, lastRow, showRow } = useVisibleRows(rows.length);
 
   const lastShown = useRef<string | null>(null);

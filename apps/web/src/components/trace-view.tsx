@@ -1,16 +1,16 @@
 import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useState } from "react";
 import { aiCallsOf } from "../lib/ai-calls.ts";
 import { findHints } from "../lib/hints.ts";
 import { MIN_RANGE_MS, rangeAround, zoomRange } from "../lib/range.ts";
 import type { TimeRange } from "../lib/range.ts";
 import { branchesOf, findRow, reveal } from "../lib/rows.ts";
 import {
+  commonSpans,
   findSpans,
   pruneRows,
   quickFilters,
   rowsAbove,
-  rowsInOrder,
   searchTexts,
 } from "../lib/search.ts";
 import type { QuickFilter } from "../lib/search.ts";
@@ -56,20 +56,16 @@ export function TraceView(props: TraceViewProps) {
 
   const full: TimeRange = [0, tree.duration || MIN_RANGE_MS];
   const searched = useDeferredValue(query.trim());
-  const hints = useMemo(() => findHints(tree, separated), [tree, separated]);
-  const aiCalls = useMemo(() => aiCallsOf(tree.nodes.values()), [tree]);
-  const filterMatches = useMemo(() => quickFilters(tree), [tree]);
+  const hints = findHints(tree, separated);
+  const aiCalls = aiCallsOf(tree.nodes.values());
+  const filterMatches = quickFilters(tree);
   const isSearching = searched !== "";
-  const texts = useMemo(() => (isSearching ? searchTexts(tree) : null), [tree, isSearching]);
+  const texts = isSearching ? searchTexts(tree) : null;
 
-  const matches = useMemo(() => {
-    const sets = filters.map((filter) => filterMatches[filter]);
-    if (texts) sets.push(findSpans(texts, searched));
-    if (sets.length === 0) return null;
-    return new Set(
-      rowsInOrder(tree.roots).filter((node) => !node.isGroup && sets.every((set) => set.has(node))),
-    );
-  }, [tree, texts, searched, filters, filterMatches]);
+  const matches = commonSpans(tree, [
+    ...filters.map((filter) => filterMatches[filter]),
+    ...(texts ? [findSpans(texts, searched)] : []),
+  ]);
   const aboveMatches = matches && rowsAbove(matches);
   const roots =
     hideOthers && matches && aboveMatches

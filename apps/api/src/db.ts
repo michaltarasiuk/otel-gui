@@ -249,7 +249,7 @@ export function listTraces(db: Database.Database, projectId: string, filters: Li
       span_count AS spanCount,
       error_count AS errorCount
     FROM recent
-    JOIN spans AS root ON root.project_id = @projectId
+    CROSS JOIN spans AS root ON root.project_id = @projectId
       AND root.trace_id = recent.trace_id
       AND root.span_id = (
         SELECT span_id
