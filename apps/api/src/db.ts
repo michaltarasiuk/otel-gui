@@ -5,6 +5,7 @@ import type { KeyValueJson } from "./gen/opentelemetry/proto/common/v1/common_pb
 import type { Span_EventJson, Span_LinkJson } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
 import { histogramRange, millisToNanos, NANOS_PER_MILLI } from "./histogram.ts";
 import type { SpanRow } from "./otlp.ts";
+import { IS_PINNED } from "./pins.ts";
 import { IS_DATABASE_CALL } from "./service-map.ts";
 import { searchSql } from "./search-sql.ts";
 
@@ -29,6 +30,7 @@ const ATTRIBUTE_TEXT = `
 export interface TraceFilters {
   query: string;
   errors: boolean;
+  pinned: boolean;
   longerThan?: number;
   from?: number;
   to?: number;
@@ -119,6 +121,12 @@ export function openDatabase(path: string) {
       project_id TEXT NOT NULL,
       service TEXT NOT NULL,
       PRIMARY KEY (project_id, service)
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS pinned_traces (
+      project_id TEXT NOT NULL,
+      trace_id TEXT NOT NULL,
+      note TEXT NOT NULL,
+      PRIMARY KEY (project_id, trace_id)
     ) STRICT;
     CREATE TABLE IF NOT EXISTS logs (
       id INTEGER PRIMARY KEY,
@@ -389,7 +397,7 @@ export function commonAttributes(
 }
 
 function matchingTraces(projectId: string, filters: TraceFilters) {
-  const { query, errors, longerThan, from, to } = filters;
+  const { query, errors, pinned, longerThan, from, to } = filters;
   const search = searchSql(query, ["name", "service", "trace_id"]);
   const conditions = search.words.map((matches) => `max(${matches})`);
   if (errors) conditions.push("error_count > 0");
@@ -407,6 +415,7 @@ function matchingTraces(projectId: string, filters: TraceFilters) {
         sum(status_code = 2) AS error_count
       FROM spans
       WHERE project_id = @projectId
+        ${pinned ? `AND ${IS_PINNED}` : ""}
         ${search.attributes
           .map(
             (matches) =>
@@ -428,27 +437,35 @@ function matchingTraces(projectId: string, filters: TraceFilters) {
 
 export function deleteAll(db: Database.Database, projectId: string) {
   db.transaction(() => {
-    db.prepare("DELETE FROM spans WHERE project_id = ?").run(projectId);
-    db.prepare("DELETE FROM logs WHERE project_id = ?").run(projectId);
+    db.prepare(`DELETE FROM spans WHERE project_id = @projectId AND NOT ${IS_PINNED}`).run({
+      projectId,
+    });
+    db.prepare(
+      `DELETE FROM logs WHERE project_id = @projectId AND (trace_id IS NULL OR NOT ${IS_PINNED})`,
+    ).run({ projectId });
     db.prepare("DELETE FROM metric_series WHERE project_id = ?").run(projectId);
-    db.prepare("DELETE FROM services WHERE project_id = ?").run(projectId);
+    db.prepare(`
+      DELETE FROM services
+      WHERE project_id = @projectId
+        AND service NOT IN (SELECT service FROM spans WHERE project_id = @projectId)
+    `).run({ projectId });
   })();
   db.exec("VACUUM");
 }
 
 export function deleteOldTraces(db: Database.Database, projectId: string, maxSpans: number) {
   const { total } = db
-    .prepare<[string], { total: bigint }>(
-      "SELECT count(*) AS total FROM spans WHERE project_id = ?",
+    .prepare<{ projectId: string }, { total: bigint }>(
+      `SELECT count(*) AS total FROM spans WHERE project_id = @projectId AND NOT ${IS_PINNED}`,
     )
-    .get(projectId)!;
+    .get({ projectId })!;
   if (total <= maxSpans) return;
 
   db.prepare(`
     WITH traces AS (
       SELECT trace_id, count(*) AS span_count, max(rowid) AS last_arrival
       FROM spans
-      WHERE project_id = @projectId
+      WHERE project_id = @projectId AND NOT ${IS_PINNED}
       GROUP BY trace_id
     ), counted AS (
       SELECT trace_id, sum(span_count) OVER (ORDER BY last_arrival DESC) - span_count AS newer_spans

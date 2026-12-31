@@ -20,20 +20,24 @@ import { listMetrics, readMetric } from "./metric-store.ts";
 import { logPatterns } from "./log-patterns.ts";
 import { requireLocalHost } from "./middleware.ts";
 import { PROJECT_HEADER } from "./constants.ts";
+import { listPins, pinTrace, unpinTrace } from "./pins.ts";
 import { listProjects, projectOf } from "./projects.ts";
 import { serviceMap } from "./service-map.ts";
+import { compareVersions } from "./versions.ts";
 
 export type AppType = ReturnType<typeof createApp>;
 
 const MAX_LISTED_TRACES = 2000;
 const MAX_LISTED_LOGS = 2000;
 const MAX_SEVERITY = 24;
+const MAX_NOTE_LENGTH = 500;
 
 const TimeLimit = z.coerce.number().int().nonnegative().optional();
 
 const TraceFiltersQuery = z.object({
   query: z.string().default(""),
   errors: z.stringbool().default(false),
+  pinned: z.stringbool().default(false),
   longerThan: z.coerce.number().int().nonnegative().optional(),
   from: TimeLimit,
   to: TimeLimit,
@@ -74,9 +78,13 @@ const MetricQuery = z.object({
   to: TimeLimit,
 });
 
+const Pin = z.object({ note: z.string().max(MAX_NOTE_LENGTH) });
+
 const TimeQuery = z.object({ from: TimeLimit, to: TimeLimit });
 
 const CallsQuery = z.object({ service: z.string().optional(), from: TimeLimit, to: TimeLimit });
+
+const VersionsQuery = z.object({ service: z.string(), from: TimeLimit, to: TimeLimit });
 
 export function createApp(db: Database) {
   // Keep routes chained: the web app's typed client is inferred from this expression.
@@ -112,6 +120,9 @@ export function createApp(db: Database) {
     .get("/calls", zValidator("query", CallsQuery), (c) =>
       c.json({ summary: summarizeCalls(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
+    .get("/versions", zValidator("query", VersionsQuery), (c) =>
+      c.json({ versions: compareVersions(db, c.var.projectId, c.req.valid("query")) }, 200),
+    )
     .get("/service-map", zValidator("query", TimeQuery), (c) =>
       c.json(serviceMap(db, c.var.projectId, c.req.valid("query")), 200),
     )
@@ -129,6 +140,15 @@ export function createApp(db: Database) {
     )
     .delete("/data", (c) => {
       deleteAll(db, c.var.projectId);
+      return c.body(null, 204);
+    })
+    .get("/pins", (c) => c.json({ pins: listPins(db, c.var.projectId) }, 200))
+    .put("/traces/:traceId/pin", zValidator("json", Pin), (c) => {
+      pinTrace(db, c.var.projectId, c.req.param("traceId"), c.req.valid("json").note);
+      return c.body(null, 204);
+    })
+    .delete("/traces/:traceId/pin", (c) => {
+      unpinTrace(db, c.var.projectId, c.req.param("traceId"));
       return c.body(null, 204);
     })
     .get("/traces/:traceId/span-count", (c) =>

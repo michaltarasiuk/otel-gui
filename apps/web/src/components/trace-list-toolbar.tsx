@@ -37,6 +37,15 @@ export function TraceListToolbar(props: TraceListToolbarProps) {
       <ToolbarToggle pressed={errors} onPressedChange={setErrors}>
         With errors
       </ToolbarToggle>
+      <ToolbarToggle
+        pressed={filters.pinned ?? false}
+        onPressedChange={(isPressed) =>
+          onFiltersChange({ ...filters, pinned: isPressed || undefined })
+        }
+        title="Traces you pinned"
+      >
+        Pinned
+      </ToolbarToggle>
       <Field>
         Longer than
         <input

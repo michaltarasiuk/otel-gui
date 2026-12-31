@@ -3,6 +3,7 @@ import { addServices } from "./db.ts";
 import type { KeyValueJson } from "./gen/opentelemetry/proto/common/v1/common_pb.js";
 import { histogramRange, millisToNanos, NANOS_PER_MILLI } from "./histogram.ts";
 import type { LogRow } from "./otlp-logs.ts";
+import { IS_PINNED } from "./pins.ts";
 import { searchSql } from "./search-sql.ts";
 
 export interface LogFilters {
@@ -124,6 +125,7 @@ export function deleteOldLogs(db: Database, projectId: string, maxLogs: number) 
       AND id <= (
         SELECT id FROM logs WHERE project_id = @projectId ORDER BY id DESC LIMIT 1 OFFSET @maxLogs
       )
+      AND (trace_id IS NULL OR NOT ${IS_PINNED})
   `).run({ projectId, maxLogs });
 }
 

@@ -3,21 +3,27 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { attributeTerm, wordTerm } from "../lib/attributes.ts";
 import type { CallSort, ServiceFilters } from "../lib/overview-filters.ts";
-import { callsQuery } from "../lib/queries.ts";
+import { callsQuery, versionsQuery } from "../lib/queries.ts";
 import { CallTable } from "./call-table.tsx";
 import { DetailsHeader } from "./details.tsx";
+import { VersionComparison } from "./version-comparison.tsx";
 
 interface ServiceDetailsProps {
   service: string;
   filters: ServiceFilters;
+  onFiltersChange: (filters: ServiceFilters) => void;
   onClose: () => void;
 }
 
-export function ServiceDetails({ service, filters, onClose }: ServiceDetailsProps) {
-  const { last, from, to } = filters;
+export function ServiceDetails(props: ServiceDetailsProps) {
+  const { service, filters, onFiltersChange, onClose } = props;
+  const { last, from, to, before, after } = filters;
   const window = { last, from, to };
   const [sort, setSort] = useState<CallSort>("calls");
   const { data: rows } = useQuery(callsQuery(filters, service));
+  const { data: versions = [] } = useQuery(versionsQuery(filters, service));
+  const [previous, newest] = versions.slice(-2);
+  const isComparing = before !== undefined && after !== undefined;
   const ownTraces = attributeTerm("service.name", service) ?? service;
 
   return (
@@ -33,25 +39,51 @@ export function ServiceDetails({ service, filters, onClose }: ServiceDetailsProp
         <Link to="/errors" search={{ query: service, ...window }} className="underline">
           Errors
         </Link>
-      </nav>
-      <CallTable
-        firstColumn="Operation"
-        rows={rows}
-        serviceOf={() => service}
-        sort={sort}
-        onSortChange={setSort}
-        renderName={({ name }) => (
-          <Link
-            data-row
-            to="/"
-            search={{ query: [ownTraces, wordTerm(name)].filter(Boolean).join(" "), ...window }}
-            title={`Find traces with ${name}`}
-            className="block truncate outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+        {(isComparing || (previous && newest)) && (
+          <button
+            type="button"
+            onClick={() =>
+              onFiltersChange({
+                ...filters,
+                before: isComparing ? undefined : previous?.version,
+                after: isComparing ? undefined : newest?.version,
+              })
+            }
+            className="ml-auto underline"
           >
-            {name}
-          </Link>
+            {isComparing ? "Show all operations" : "Compare versions"}
+          </button>
         )}
-      />
+      </nav>
+      {isComparing ? (
+        <VersionComparison
+          versions={versions}
+          before={before}
+          after={after}
+          onChange={(changedBefore, changedAfter) =>
+            onFiltersChange({ ...filters, before: changedBefore, after: changedAfter })
+          }
+        />
+      ) : (
+        <CallTable
+          firstColumn="Operation"
+          rows={rows}
+          serviceOf={() => service}
+          sort={sort}
+          onSortChange={setSort}
+          renderName={({ name }) => (
+            <Link
+              data-row
+              to="/"
+              search={{ query: [ownTraces, wordTerm(name)].filter(Boolean).join(" "), ...window }}
+              title={`Find traces with ${name}`}
+              className="block truncate outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+            >
+              {name}
+            </Link>
+          )}
+        />
+      )}
     </section>
   );
 }

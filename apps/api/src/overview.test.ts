@@ -207,3 +207,34 @@ it("puts the same database query in one row", async () => {
     { text: "SELECT count(*) FROM users", count: 1 },
   ]);
 });
+
+it("compares the versions of a service", async () => {
+  const other = createSdk("other", "9");
+  other.tracer.startSpan("GET /", { startTime: [900, 0] }).end([999, 0]);
+  await exportSpans("json", url, await other.finishedSpans());
+  for (const [version, second, seconds] of [
+    ["2", 2000, 3],
+    ["1", 1000, 1],
+    ["1", 1100, 2],
+  ] as const) {
+    const { tracer, finishedSpans } = createSdk("shop", version);
+    tracer.startSpan("GET /", { startTime: [second, 0] }).end([second + seconds, 0]);
+    await exportSpans("json", url, await finishedSpans());
+  }
+
+  const res = await api.versions.$get({ query: { service: "shop" } });
+  if (!res.ok) throw new Error(`API responded with ${res.status}`);
+
+  expect((await res.json()).versions).toEqual([
+    {
+      version: "1",
+      firstCall: "1000000000000",
+      operations: [{ name: "GET /", calls: 2, failed: 0, median: 1500, p95: 1950 }],
+    },
+    {
+      version: "2",
+      firstCall: "2000000000000",
+      operations: [{ name: "GET /", calls: 1, failed: 0, median: 3000, p95: 3000 }],
+    },
+  ]);
+});

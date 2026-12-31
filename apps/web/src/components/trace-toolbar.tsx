@@ -56,7 +56,7 @@ export function TraceToolbar(props: TraceToolbarProps) {
     <Toolbar>
       <SearchField
         label="Find spans"
-        placeholder="Find in name, service, attributes"
+        placeholder="Find by name, service or value"
         value={props.query}
         onValueChange={props.onQueryChange}
         onEnter={(_, isShifted) => onStep(isShifted ? -1 : 1)}

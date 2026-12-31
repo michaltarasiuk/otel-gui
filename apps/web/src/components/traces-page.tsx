@@ -16,7 +16,7 @@ import { OTLP_ADDRESS } from "../lib/api.ts";
 import { formatDuration, formatName, formatRecentTime, nanosToMillis } from "../lib/format.ts";
 import { countNew } from "../lib/timeline.ts";
 import type { Timeline } from "../lib/timeline.ts";
-import { traceHistogramQuery, tracesQuery } from "../lib/queries.ts";
+import { pinsQuery, traceHistogramQuery, tracesQuery } from "../lib/queries.ts";
 import type { TraceList, TraceSummary } from "../lib/queries.ts";
 import { useRowKeys } from "../lib/row-keys.ts";
 import { useSettled } from "../lib/settled.ts";
@@ -227,6 +227,7 @@ function TraceTable({ list, sort = "start", onSortChange }: TraceTableProps) {
 
 function TraceRows({ traces }: { traces: TraceSummary[] }) {
   const [listedAtFirst] = useState(() => new Set(traces.map(({ traceId }) => traceId)));
+  const { data: pins = {} } = useQuery(pinsQuery());
   const body = useRef<HTMLTableSectionElement>(null);
 
   useRowKeys(body);
@@ -237,6 +238,7 @@ function TraceRows({ traces }: { traces: TraceSummary[] }) {
         <TraceRow
           key={trace.traceId}
           trace={trace}
+          note={pins[trace.traceId]}
           hasJustArrived={!listedAtFirst.has(trace.traceId)}
         />
       ))}
@@ -244,7 +246,13 @@ function TraceRows({ traces }: { traces: TraceSummary[] }) {
   );
 }
 
-function TraceRow({ trace, hasJustArrived }: { trace: TraceSummary; hasJustArrived: boolean }) {
+interface TraceRowProps {
+  trace: TraceSummary;
+  note?: string;
+  hasJustArrived: boolean;
+}
+
+function TraceRow({ trace, note, hasJustArrived }: TraceRowProps) {
   return (
     <tr className={`relative hover:bg-hover ${hasJustArrived ? "just-arrived" : ""}`}>
       <td className="text-muted">{formatRecentTime(trace.startTimeUnixNano)}</td>
@@ -260,6 +268,14 @@ function TraceRow({ trace, hasJustArrived }: { trace: TraceSummary; hasJustArriv
         >
           {formatName(trace.name)}
         </Link>
+        {note !== undefined && (
+          <span className="ms-2.5 font-normal text-muted">
+            <span role="img" aria-label="Pinned" className="me-1 inline-block align-middle">
+              <Icon name="pin" size={14} />
+            </span>
+            {note}
+          </span>
+        )}
       </td>
       <td className="text-right">{formatDuration(nanosToMillis(trace.durationNano))}</td>
       <td className="text-right">{trace.spanCount}</td>

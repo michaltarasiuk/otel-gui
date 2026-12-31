@@ -1,0 +1,146 @@
+import { formatDuration, formatShare } from "../lib/format.ts";
+import type { ServiceVersion } from "../lib/queries.ts";
+import { DataTable } from "./data-table.tsx";
+import { Field } from "./toolbar.tsx";
+
+type Operation = ServiceVersion["operations"][number];
+
+interface VersionComparisonProps {
+  versions: ServiceVersion[];
+  before: string;
+  after: string;
+  onChange: (before: string, after: string) => void;
+}
+
+const SMALL_CHANGE = 0.1;
+
+export function VersionComparison({ versions, before, after, onChange }: VersionComparisonProps) {
+  const first = operationsOf(versions, before);
+  const second = operationsOf(versions, after);
+  const names = [...new Set([...second.keys(), ...first.keys()])];
+
+  return (
+    <>
+      <div className="flex items-center gap-2 px-3.5 pb-2.5">
+        <VersionSelect
+          label="Before"
+          versions={versions}
+          value={before}
+          onChange={(version) => onChange(version, after)}
+        />
+        <VersionSelect
+          label="After"
+          versions={versions}
+          value={after}
+          onChange={(version) => onChange(before, version)}
+        />
+      </div>
+      <DataTable className="min-w-140">
+        <thead>
+          <tr>
+            <th>Operation</th>
+            <th className="w-24 text-right">Calls</th>
+            <th className="w-24 text-right">Failed</th>
+            <th className="w-32 text-right">Median</th>
+            <th className="w-32 text-right">p95</th>
+          </tr>
+        </thead>
+        <tbody>
+          {names.map((name) => (
+            <OperationRow
+              key={name}
+              name={name}
+              first={first.get(name)}
+              second={second.get(name)}
+            />
+          ))}
+        </tbody>
+      </DataTable>
+    </>
+  );
+}
+
+function operationsOf(versions: ServiceVersion[], name: string) {
+  const operations = versions.find(({ version }) => version === name)?.operations ?? [];
+  return new Map(operations.map((operation) => [operation.name, operation]));
+}
+
+interface VersionSelectProps {
+  label: string;
+  versions: ServiceVersion[];
+  value: string;
+  onChange: (version: string) => void;
+}
+
+function VersionSelect({ label, versions, value, onChange }: VersionSelectProps) {
+  return (
+    <Field>
+      {label}
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="max-w-36 bg-transparent text-ink outline-none"
+      >
+        {versions.map(({ version }) => (
+          <option key={version}>{version}</option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+interface OperationRowProps {
+  name: string;
+  first?: Operation;
+  second?: Operation;
+}
+
+function OperationRow({ name, first, second }: OperationRowProps) {
+  const firstShare = first && first.failed / first.calls;
+  const secondShare = second && second.failed / second.calls;
+  return (
+    <tr className="hover:bg-hover">
+      <td className="truncate font-medium" title={name}>
+        {name}
+      </td>
+      <td className="text-right">
+        <span className="text-muted">{first?.calls ?? 0} →</span> {second?.calls ?? 0}
+      </td>
+      <td className="text-right">
+        {firstShare !== undefined && secondShare !== undefined && firstShare !== secondShare && (
+          <span className="text-muted">{formatShare(firstShare)} → </span>
+        )}
+        {secondShare !== undefined && (
+          <span className={secondShare > (firstShare ?? 0) ? "text-error-ink" : ""}>
+            {formatShare(secondShare)}
+          </span>
+        )}
+      </td>
+      <td className="text-right">
+        <Change before={first?.median} after={second?.median} />
+      </td>
+      <td className="text-right">
+        <Change before={first?.p95} after={second?.p95} />
+      </td>
+    </tr>
+  );
+}
+
+function Change({ before, after }: { before?: number; after?: number }) {
+  if (after === undefined) return <span className="text-muted">not called</span>;
+  if (before === undefined) return `${formatDuration(after)} new`;
+
+  const change = before === 0 ? 0 : after / before - 1;
+  const isSmall = Math.abs(change) < SMALL_CHANGE;
+  return (
+    <span title={`${formatDuration(before)} before`}>
+      {formatDuration(after)}{" "}
+      <span
+        className={`inline-block w-11 ${isSmall ? "text-muted" : change > 0 ? "text-error-ink" : "text-green"}`}
+      >
+        {change < 0 ? "−" : "+"}
+        {Math.round(Math.abs(change) * 100)}%
+      </span>
+    </span>
+  );
+}

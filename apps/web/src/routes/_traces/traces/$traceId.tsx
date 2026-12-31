@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { CopyButton } from "../../../components/icon-button.tsx";
 import { Icon } from "../../../components/icon.tsx";
 import { Message, Page, Unreachable } from "../../../components/page.tsx";
+import { PinTrace } from "../../../components/pin-trace.tsx";
 import { SaveTrace } from "../../../components/save-trace.tsx";
 import { ServiceName } from "../../../components/service-name.tsx";
 import { TracePicker } from "../../../components/trace-picker.tsx";
@@ -95,8 +96,10 @@ function TracePage({ traceId }: { traceId: string }) {
         <>
           <span className="text-muted">/</span>
           <h1 className="truncate font-semibold">{name}</h1>
-          <span className="flex min-w-0 items-center gap-0.5 font-mono text-small text-muted">
-            <span className="truncate">{traceId}</span>
+          <span className="flex max-w-max min-w-0 grow basis-24 items-center gap-0.5 font-mono text-small text-muted">
+            <span className="truncate" title={traceId}>
+              {traceId}
+            </span>
             <CopyButton text={traceId} label="Copy trace ID" />
           </span>
         </>
@@ -105,6 +108,7 @@ function TracePage({ traceId }: { traceId: string }) {
         <>
           {startTime && <span className="tabular-nums">{formatDateTime(startTime)}</span>}
           <TracePicker label="Compare" traceId={traceId} name={name} />
+          {spans && <PinTrace traceId={traceId} />}
           {spans && <SaveTrace name={name} trace={{ spans, logs }} />}
           <nav aria-label="Other traces" className="flex">
             <TraceLink label="Previous trace in the list" icon="chevronUp" trace={previous} />

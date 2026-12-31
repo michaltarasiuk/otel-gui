@@ -32,7 +32,7 @@ function ServicesPage() {
   }
 
   function select(service: string | undefined) {
-    changeFilters({ ...filters, service });
+    changeFilters({ ...filters, service, before: undefined, after: undefined });
   }
 
   useShortcuts(selected === undefined ? {} : { Escape: () => select(undefined) });
@@ -110,6 +110,7 @@ function ServicesPage() {
               key={selected}
               service={selected}
               filters={filters}
+              onFiltersChange={changeFilters}
               onClose={() => select(undefined)}
             />
           </SidePanel>

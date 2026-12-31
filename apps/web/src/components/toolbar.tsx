@@ -47,7 +47,7 @@ export function SearchField({
   useShortcuts({ "/": () => search.current?.select() });
 
   return (
-    <Field className="min-w-0 basis-75">
+    <Field className="min-w-0 basis-60 xl:basis-75">
       <Icon name="find" size={14} />
       <input
         ref={search}

@@ -23,10 +23,10 @@ export const EXPORTERS = { json: JsonExporter, protobuf: ProtobufExporter };
 export const METRIC_EXPORTERS = { json: JsonMetricExporter, protobuf: ProtobufMetricExporter };
 export const LOG_EXPORTERS = { json: JsonLogExporter, protobuf: ProtobufLogExporter };
 
-export function createSdk(service = "my-service") {
+export function createSdk(service = "my-service", version?: string) {
   const exporter = new InMemorySpanExporter();
   const provider = new TracerProvider({
-    resource: resourceFromAttributes({ "service.name": service }),
+    resource: resourceFromAttributes({ "service.name": service, "service.version": version }),
     spanProcessors: [new SimpleSpanProcessor({ exporter })],
   });
 

@@ -27,6 +27,7 @@ export type LogPattern = InferResponseType<typeof api.logs.patterns.$get, 200>["
 export type CallSummary = NonNullable<
   InferResponseType<typeof api.calls.$get, 200>["summary"]
 >["rows"][number];
+export type ServiceVersion = InferResponseType<typeof api.versions.$get, 200>["versions"][number];
 export type ServiceMap = InferResponseType<(typeof api)["service-map"]["$get"], 200>;
 export type CommonAttribute = InferResponseType<
   typeof api.traces.common.$get,
@@ -121,6 +122,23 @@ export function metricQuery(
     });
     if (!res.ok) throw new Error(`API responded with ${res.status}`);
     return (await res.json()).metric;
+  });
+}
+
+export function pinsQuery() {
+  return liveQuery(["pins"], async () => {
+    const res = await api.pins.$get();
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    const { pins } = await res.json();
+    return Object.fromEntries(pins.map(({ traceId, note }) => [traceId, note]));
+  });
+}
+
+export function versionsQuery({ last, from, to }: TimeWindow, service: string) {
+  return liveQuery(["versions", { service, last, from, to }], async () => {
+    const res = await api.versions.$get({ query: { service, ...timeLimits({ last, from, to }) } });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    return (await res.json()).versions;
   });
 }
 
@@ -265,10 +283,11 @@ function liveQuery<Data>(queryKey: QueryKey, load: () => Promise<Data>) {
   });
 }
 
-function filterParameters({ query, errors, longerThan, last, from, to }: TraceFilters) {
+function filterParameters({ query, errors, pinned, longerThan, last, from, to }: TraceFilters) {
   return {
     query,
     errors: errors?.toString(),
+    pinned: pinned?.toString(),
     longerThan: longerThan?.toString(),
     ...timeLimits({ last, from, to }),
   };

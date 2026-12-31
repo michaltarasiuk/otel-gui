@@ -76,14 +76,14 @@
 - [x] OTLP over gRPC on port 4317
 - [ ] MCP server, so a coding agent can read traces, logs and metrics
 - [x] Setup guide with code to copy for Node, Python, Go and Java
-- [ ] Compare an operation before and after a change, by service version
+- [x] Compare an operation before and after a change, by service version
 - [ ] Notification about an error that never happened before
 - [x] Data straight from the browser (CORS)
 - [x] Separate projects, so apps don't mix
 - [ ] A trace as one HTML file that opens anywhere
 - [ ] Limits for tests: how many queries and how much time an operation may take
 - [x] Database queries of all traces: slowest, most frequent, repeated
-- [ ] Pin a trace with a note, so cleaning up keeps it
+- [x] Pin a trace with a note, so cleaning up keeps it
 - [ ] Hint about broken traces, when a service doesn't pass the context on
 - [x] Similar logs in one row
 - [x] Search traces and logs at once from the command menu
