@@ -1,4 +1,7 @@
 import { DEFAULT_PROJECT_ID, PROJECT_HEADER } from "@otel-gui/api/constants";
+import dedent from "dedent";
+
+const dedentAligned = dedent.withOptions({ alignValues: true });
 
 interface SetupGuide {
   label: string;
@@ -25,7 +28,10 @@ export type Language = (typeof LANGUAGES)[number];
 
 export function setupGuides(receiver: Receiver): Record<Language, SetupGuide> {
   const endpoint = `http://${receiver.address}`;
-  const headers = projectHeaders(receiver.project);
+  const exporterHeaders =
+    receiver.project === DEFAULT_PROJECT_ID
+      ? ""
+      : `\nheaders: { "${PROJECT_HEADER}": "${receiver.project}" },`;
   return {
     node: {
       label: "Node",
@@ -51,7 +57,10 @@ export function setupGuides(receiver: Receiver): Record<Language, SetupGuide> {
       steps: [
         {
           title: "Install",
-          code: "pip install opentelemetry-distro opentelemetry-exporter-otlp\nopentelemetry-bootstrap -a install",
+          code: dedent`
+            pip install opentelemetry-distro opentelemetry-exporter-otlp
+            opentelemetry-bootstrap -a install
+          `,
         },
         {
           title: "Run your app",
@@ -76,15 +85,17 @@ export function setupGuides(receiver: Receiver): Record<Language, SetupGuide> {
         {
           title: "Start tracing in main and wrap your handler",
           language: "go",
-          code: `exporter, err := autoexport.NewSpanExporter(ctx)
-if err != nil {
-	log.Fatal(err)
-}
-provider := trace.NewTracerProvider(trace.WithBatcher(exporter))
-defer provider.Shutdown(ctx)
-otel.SetTracerProvider(provider)
+          code: dedent`
+            exporter, err := autoexport.NewSpanExporter(ctx)
+            if err != nil {
+            	log.Fatal(err)
+            }
+            provider := trace.NewTracerProvider(trace.WithBatcher(exporter))
+            defer provider.Shutdown(ctx)
+            otel.SetTracerProvider(provider)
 
-handler := otelhttp.NewHandler(mux, "server")`,
+            handler := otelhttp.NewHandler(mux, "server")
+          `,
           note: "trace is go.opentelemetry.io/otel/sdk/trace.",
         },
         { title: "Run your app", code: environment(receiver, ["go run ."]) },
@@ -121,26 +132,28 @@ handler := otelhttp.NewHandler(mux, "server")`,
         {
           title: "Run this before the rest of your code",
           language: "javascript",
-          code: `import { trace } from "@opentelemetry/api";
-import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
-import { registerInstrumentations } from "@opentelemetry/instrumentation";
-import { DocumentLoadInstrumentation } from "@opentelemetry/instrumentation-document-load";
-import { FetchInstrumentation } from "@opentelemetry/instrumentation-fetch";
-import { resourceFromAttributes } from "@opentelemetry/resources";
-import { BatchSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
+          code: dedentAligned`
+            import { trace } from "@opentelemetry/api";
+            import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
+            import { registerInstrumentations } from "@opentelemetry/instrumentation";
+            import { DocumentLoadInstrumentation } from "@opentelemetry/instrumentation-document-load";
+            import { FetchInstrumentation } from "@opentelemetry/instrumentation-fetch";
+            import { resourceFromAttributes } from "@opentelemetry/resources";
+            import { BatchSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 
-const exporter = new OTLPTraceExporter({
-  url: "${endpoint}/v1/traces",${headers === null ? "" : `\n  headers: { "${PROJECT_HEADER}": "${receiver.project}" },`}
-});
-trace.setGlobalTracerProvider(
-  new TracerProvider({
-    resource: resourceFromAttributes({ "service.name": "my-page" }),
-    spanProcessors: [new BatchSpanProcessor({ exporter })],
-  }),
-);
-registerInstrumentations({
-  instrumentations: [new DocumentLoadInstrumentation(), new FetchInstrumentation()],
-});`,
+            const exporter = new OTLPTraceExporter({
+              url: "${endpoint}/v1/traces",${exporterHeaders}
+            });
+            trace.setGlobalTracerProvider(
+              new TracerProvider({
+                resource: resourceFromAttributes({ "service.name": "my-page" }),
+                spanProcessors: [new BatchSpanProcessor({ exporter })],
+              }),
+            );
+            registerInstrumentations({
+              instrumentations: [new DocumentLoadInstrumentation(), new FetchInstrumentation()],
+            });
+          `,
           note: "Works from pages on localhost. For other addresses, start otel-gui with ALLOWED_ORIGINS=https://dev.example.com.",
         },
       ],

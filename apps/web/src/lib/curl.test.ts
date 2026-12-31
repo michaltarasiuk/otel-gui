@@ -1,4 +1,5 @@
 import { hideSpanSecrets } from "@otel-gui/api/hide-secrets";
+import dedent from "dedent";
 import { expect, test } from "vitest";
 import { testSpan } from "#/test/spans.ts";
 import { curlCommand } from "./curl.ts";
@@ -22,8 +23,10 @@ test("repeats a client request with its headers", () => {
       ],
     }),
   ).toBe(
-    String.raw`curl --globoff -X GET 'https://example.com/orders?id=1&all=true' \
-  -H 'accept: it'\''s/json'`,
+    dedent(String.raw`
+      curl --globoff -X GET 'https://example.com/orders?id=1&all=true' \
+        -H 'accept: it'\''s/json'
+    `),
   );
 });
 
@@ -63,7 +66,9 @@ test("keeps its shape when secrets are hidden", () => {
   ];
 
   expect(curlCommand(hideSpanSecrets(testSpan("get", null, 0, 1, { attributes })))).toBe(
-    String.raw`curl --globoff -X GET 'https://example.com/?token=[hidden]&id=1' \
-  -H 'authorization: [hidden]'`,
+    dedent(String.raw`
+      curl --globoff -X GET 'https://example.com/?token=[hidden]&id=1' \
+        -H 'authorization: [hidden]'
+    `),
   );
 });

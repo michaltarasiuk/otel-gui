@@ -1,3 +1,4 @@
+import dedent from "dedent";
 import { expect, test } from "vitest";
 import { setupGuides } from "./setup-guides.ts";
 
@@ -8,10 +9,12 @@ function runCommand(project: string) {
 
 test("sends to the default project without a header", () => {
   expect(runCommand("local")).toBe(
-    `OTEL_SERVICE_NAME=my-service \\
-  OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 \\
-  OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \\
-  opentelemetry-instrument python app.py`,
+    dedent(String.raw`
+      OTEL_SERVICE_NAME=my-service \
+        OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 \
+        OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf \
+        opentelemetry-instrument python app.py
+    `),
   );
 });
 
