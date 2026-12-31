@@ -11,7 +11,7 @@ The web app calls the API through Hono's typed client, using types from `@otel-g
 
 ## Commands
 
-Requires Node 24+ and pnpm.
+Requires Node 26 and pnpm.
 
 - `pnpm install`
 - `pnpm dev`: web on http://localhost:5173, API on http://127.0.0.1:4318
