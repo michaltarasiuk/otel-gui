@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { noop, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { CopyButton } from "../../components/icon-button.tsx";
@@ -23,7 +23,7 @@ interface TraceSearch {
 export const Route = createFileRoute("/traces/$traceId")({
   validateSearch: ({ span }: Record<string, unknown>): TraceSearch =>
     span === undefined ? {} : { span: String(span) },
-  loader: ({ params }) => void queryClient.prefetchQuery(traceQuery(params.traceId)),
+  loader: ({ params }) => void queryClient.query(traceQuery(params.traceId)).catch(noop),
   component: TraceRoute,
 });
 
