@@ -2,9 +2,9 @@ import { useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { errorLabel } from "#/lib/attributes.ts";
 import { cn } from "#/lib/cn.ts";
+import { flameBars } from "#/lib/flame.ts";
 import { moveRange } from "#/lib/range.ts";
 import type { TimeRange } from "#/lib/range.ts";
-import { rowsInOrder } from "#/lib/search.ts";
 import { serviceClass } from "#/lib/services.ts";
 import type { SpanNode, SpanTree } from "#/lib/span-tree.ts";
 import { roundStep, timeTicks } from "#/lib/ticks.ts";
@@ -19,8 +19,9 @@ interface TraceOverviewProps {
 const MAX_STEPS = 10;
 const CHART_WIDTH = 1000;
 const CHART_HEIGHT = 50;
-const MAX_LINE_GAP = 2;
-const MIN_LINE_WIDTH = 1.5;
+const MAX_ROW_HEIGHT = 6;
+const BAR_SHARE = 0.5;
+const MIN_BAR_SIZE = 1.5;
 const MIN_DRAG_SHARE = 0.005;
 const MAX_LABEL_SHARE = 0.95;
 const KEY_MOVE = 0.1;
@@ -29,7 +30,7 @@ export function TraceOverview({ tree, full, range, onRangeChange }: TraceOvervie
   const chart = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<TimeRange | null>(null);
   const ticks = timeTicks(full, roundStep(full, MAX_STEPS));
-  const lines = spanLines(tree, full);
+  const { barHeight, paths } = spanBars(tree, full);
   const [start, end] = drag ? sorted(drag) : range;
   const isWhole = start <= full[0] && end >= full[1];
 
@@ -97,12 +98,12 @@ export function TraceOverview({ tree, full, range, onRangeChange }: TraceOvervie
           aria-hidden="true"
           className="absolute inset-x-0 top-4.5 h-12.5 w-full"
         >
-          {lines.map(([className, path]) => (
+          {paths.map(([className, path]) => (
             <path
               key={className}
               d={path}
               className={cn(className, "stroke-(--service)")}
-              strokeWidth="1.5"
+              strokeWidth={barHeight}
               vectorEffect="non-scaling-stroke"
             />
           ))}
@@ -128,20 +129,21 @@ function sorted([from, to]: TimeRange): TimeRange {
   return from <= to ? [from, to] : [to, from];
 }
 
-function spanLines({ roots }: SpanTree, [fullStart, fullEnd]: TimeRange) {
-  const rows = rowsInOrder(roots).filter(({ parent }) => !parent?.isGroup);
-  const gap = Math.min(MAX_LINE_GAP, CHART_HEIGHT / rows.length);
+function spanBars({ roots }: SpanTree, [fullStart, fullEnd]: TimeRange) {
+  const bars = flameBars(roots);
+  const rowCount = bars.reduce((count, { row }) => Math.max(count, row + 1), 1);
+  const rowHeight = Math.min(MAX_ROW_HEIGHT, CHART_HEIGHT / rowCount);
   const scale = CHART_WIDTH / (fullEnd - fullStart);
   const paths = new Map<string, string>();
 
-  for (const [index, node] of rows.entries()) {
+  for (const { node, row } of bars) {
     const className = colourOf(node);
     const x = (node.start - fullStart) * scale;
-    const width = Math.max(node.duration * scale, MIN_LINE_WIDTH);
-    const line = `M${x.toFixed(2)} ${((index + 0.5) * gap).toFixed(2)}h${width.toFixed(2)}`;
-    paths.set(className, (paths.get(className) ?? "") + line);
+    const width = Math.max(node.duration * scale, MIN_BAR_SIZE);
+    const bar = `M${x.toFixed(2)} ${((row + 0.5) * rowHeight).toFixed(2)}h${width.toFixed(2)}`;
+    paths.set(className, (paths.get(className) ?? "") + bar);
   }
-  return [...paths];
+  return { barHeight: Math.max(rowHeight * BAR_SHARE, MIN_BAR_SIZE), paths: [...paths] };
 }
 
 function colourOf({ span }: SpanNode) {
