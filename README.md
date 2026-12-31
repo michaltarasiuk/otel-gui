@@ -1,6 +1,6 @@
 # otel-gui
 
-A small web app for viewing OpenTelemetry traces.
+A web app for debugging with OpenTelemetry traces. Open a trace and quickly see what was slow, what failed and why.
 
 ## Layout
 

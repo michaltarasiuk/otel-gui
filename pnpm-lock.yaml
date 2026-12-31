@@ -255,9 +255,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@lisse/react':
-        specifier: 0.7.4
-        version: 0.7.4(react@19.3.1)
       '@tanstack/react-query':
         specifier: 5.109.0
         version: 5.109.0(@types/react@19.3.4)(react@19.3.1)
@@ -273,9 +270,6 @@ importers:
       hono:
         specifier: 5.0.6
         version: 5.0.6
-      loading-dev:
-        specifier: 0.6.2
-        version: 0.6.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -467,16 +461,6 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
-
-  '@lisse/core@0.7.4':
-    resolution: {integrity: sha512-1b4aCixgDm3kTmw9dhEo38q5ENoIa6R+aM6vgWCigy+yyq7cHy5dXO0SXi9GgyXkgst6Z0gIr9vyqpwmhgG5hA==}
-    engines: {node: '>=18'}
-
-  '@lisse/react@0.7.4':
-    resolution: {integrity: sha512-oQ/C4nWMjgY2oxc5Cs2jpNeEJmNsfie7s2RQ0slHEzIhVZ2B1p6ToxRG4PJmr0ZVTcY7ygUlLhGqh2rCTLmYEA==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      react: '>=18.0.0'
 
   '@opentelemetry/api@1.10.0':
     resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
@@ -1517,26 +1501,6 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
-  loading-dev@0.6.2:
-    resolution: {integrity: sha512-JMSImwWTbyWAN5HkIZvZbUNX2k3a4EITV9Vh6elK3aRJPL5H2wdx3t1kt7cdRhJP8/JxATNNFUfDzWZfJyabmw==}
-    peerDependencies:
-      astro: '>=5.0.0'
-      react: '>=19.0.0'
-      react-dom: '>=19.0.0'
-      svelte: '>=5.20.0'
-      vue: '>=3.5.0'
-    peerDependenciesMeta:
-      astro:
-        optional: true
-      react:
-        optional: true
-      react-dom:
-        optional: true
-      svelte:
-        optional: true
-      vue:
-        optional: true
-
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
@@ -2038,13 +2002,6 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
-
-  '@lisse/core@0.7.4': {}
-
-  '@lisse/react@0.7.4(react@19.3.1)':
-    dependencies:
-      '@lisse/core': 0.7.4
-      react: 19.3.1
 
   '@opentelemetry/api@1.10.0': {}
 
@@ -2743,11 +2700,6 @@ snapshots:
       lightningcss-linux-x64-musl: 1.33.0
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
-
-  loading-dev@0.6.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
-    optionalDependencies:
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
 
   lru-cache@5.1.1:
     dependencies:
