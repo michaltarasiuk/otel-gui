@@ -294,6 +294,9 @@ importers:
       '@e2e-dev/web':
         specifier: 0.17.2
         version: 0.17.2(@e2e-dev/core@0.26.1)(e2e@0.26.1)
+      '@opentelemetry/api':
+        specifier: 1.10.0
+        version: 1.10.0
       e2e:
         specifier: 0.26.1
         version: 0.26.1

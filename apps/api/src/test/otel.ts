@@ -76,8 +76,13 @@ export function exportLogs(
   });
 }
 
-export function exportSpans(format: keyof typeof EXPORTERS, url: string, spans: ReadableSpan[]) {
-  const exporter = new EXPORTERS[format]({ url });
+export function exportSpans(
+  format: keyof typeof EXPORTERS,
+  url: string,
+  spans: ReadableSpan[],
+  headers: Record<string, string> = {},
+) {
+  const exporter = new EXPORTERS[format]({ url, headers });
   return new Promise<void>((resolve, reject) => {
     exporter.export(spans, ({ error }) => (error ? reject(error) : resolve()));
   });

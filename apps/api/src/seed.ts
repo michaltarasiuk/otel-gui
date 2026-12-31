@@ -1,3 +1,4 @@
+import { parseArgs } from "node:util";
 import { ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import type { Attributes, Context } from "@opentelemetry/api";
 import { SeverityNumber } from "@opentelemetry/api-logs";
@@ -15,13 +16,16 @@ import {
   SimpleSpanProcessor,
   TracerProvider,
 } from "@opentelemetry/sdk-trace";
-import { LOOPBACK_HOST } from "./constants.ts";
+import { LOOPBACK_HOST, PROJECT_HEADER } from "./constants.ts";
 import { env } from "./env.ts";
 import { ASSISTANT } from "./seed-assistant.ts";
 import { createSeedMetrics } from "./seed-metrics.ts";
 
 const { CLIENT, SERVER, PRODUCER, CONSUMER } = SpanKind;
 const receiverUrl = `http://${LOOPBACK_HOST}:${env.PORT}/v1`;
+const { values: options } = parseArgs({ options: { project: { type: "string" } } });
+const headers: Record<string, string> =
+  options.project === undefined ? {} : { [PROJECT_HEADER]: options.project };
 const SLOW_QUERY_MS = 40;
 const RELEASED_SECONDS_AGO = 16;
 const QUERY_KEYS: Partial<Record<string, string>> = {
@@ -527,20 +531,20 @@ for (const [secondsAgo, seed] of TRACES) {
 
 const spans = [...finished.getFinishedSpans()];
 await new Promise<void>((resolve, reject) => {
-  new OTLPTraceExporter({ url: `${receiverUrl}/traces` }).export(spans, ({ error }) =>
+  new OTLPTraceExporter({ url: `${receiverUrl}/traces`, headers }).export(spans, ({ error }) =>
     error ? reject(error) : resolve(),
   );
 });
 
 const logs = [...writtenLogs.getFinishedLogRecords()];
 await new Promise<void>((resolve, reject) => {
-  new OTLPLogExporter({ url: `${receiverUrl}/logs` }).export(logs, ({ error }) =>
+  new OTLPLogExporter({ url: `${receiverUrl}/logs`, headers }).export(logs, ({ error }) =>
     error ? reject(error) : resolve(),
   );
 });
 const response = await fetch(`${receiverUrl}/metrics`, {
   method: "POST",
-  headers: { "content-type": "application/json" },
+  headers: { "content-type": "application/json", ...headers },
   body: JSON.stringify(createSeedMetrics(now, spans)),
 });
 if (!response.ok) throw new Error(`API responded with ${response.status}`);
