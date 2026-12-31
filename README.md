@@ -26,7 +26,9 @@ The API accepts OTLP/HTTP traces at `POST http://127.0.0.1:4318/v1/traces`, as p
 
 Spans are stored in SQLite at `apps/api/data/otel-gui.db`. Set `DATABASE_PATH` to use another file.
 
-To send example traces, install [telemetrygen](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/cmd/telemetrygen) and run it while `pnpm dev` is running:
+To add realistic example traces, run `pnpm seed` while `pnpm dev` is running. Each run adds 24 traces, including a slow checkout with a failed payment and repeated queries.
+
+To send simpler ones, install [telemetrygen](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/cmd/telemetrygen) and run it while `pnpm dev` is running:
 
 ```sh
 telemetrygen traces --otlp-http --otlp-insecure --otlp-endpoint 127.0.0.1:4318 --traces 3 --child-spans 4

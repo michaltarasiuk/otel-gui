@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "node --watch src/server.ts",
     "start": "node src/server.ts",
+    "seed": "node src/seed.ts",
     "typecheck": "tsc -p .",
     "generate": "buf generate"
   },
