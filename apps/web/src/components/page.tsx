@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { ShortcutsHelp } from "./shortcuts-help.tsx";
 
 interface PageProps {
   path: ReactNode;
@@ -17,7 +18,10 @@ export function Page({ path, aside, status, children }: PageProps) {
         </Link>
         <span className="h-4 w-px bg-line" />
         {path}
-        <div className="ml-auto flex items-center gap-3 text-muted">{aside}</div>
+        <div className="ml-auto flex items-center gap-3 text-muted">
+          {aside}
+          <ShortcutsHelp />
+        </div>
       </header>
       {children}
       <footer className="flex min-h-6.5 shrink-0 flex-wrap items-center gap-x-4 gap-y-0.5 border-t border-line bg-chrome px-3 py-0.5 text-small text-muted">

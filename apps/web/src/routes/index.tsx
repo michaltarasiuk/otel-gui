@@ -1,7 +1,7 @@
 import { LOOPBACK_HOST, OTLP_HTTP_DEFAULT_PORT } from "@otel-gui/api/constants";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { SkeletonBox } from "skullet/react";
 import { Icon } from "../components/icon.tsx";
 import { Message, Page } from "../components/page.tsx";
@@ -9,6 +9,7 @@ import { ServiceName } from "../components/service-name.tsx";
 import { formatDuration, formatRecentTime, nanosToMillis } from "../lib/format.ts";
 import { tracesQuery } from "../lib/queries.ts";
 import type { TraceSummary } from "../lib/queries.ts";
+import { useShortcuts } from "../lib/shortcuts.ts";
 
 export const Route = createFileRoute("/")({ component: TracesPage });
 
@@ -29,7 +30,7 @@ function TracesPage() {
       }
       status={<Status traces={traces} isError={isError} />}
     >
-      <main className="min-h-0 flex-1 overflow-auto">
+      <main className="min-h-0 flex-1 scroll-pt-7.25 overflow-auto">
         {isError && !traces ? (
           <Message title="Can't reach the API">
             Start it with <code className="font-mono">pnpm dev</code>. This page keeps trying.
@@ -100,8 +101,25 @@ function TraceTable({ traces }: { traces?: TraceSummary[] }) {
 
 function TraceRows({ traces }: { traces: TraceSummary[] }) {
   const [listedAtFirst] = useState(() => new Set(traces.map(({ traceId }) => traceId)));
+  const body = useRef<HTMLTableSectionElement>(null);
+
+  function moveFocus(step: 1 | -1) {
+    const links = [...(body.current?.querySelectorAll("a") ?? [])];
+    const current = links.findIndex((link) => link === document.activeElement);
+    const next = links[Math.min(Math.max(current + step, 0), links.length - 1)];
+    next?.focus({ preventScroll: true });
+    next?.closest("tr")?.scrollIntoView({ block: "nearest" });
+  }
+
+  useShortcuts({
+    ArrowDown: () => moveFocus(1),
+    ArrowUp: () => moveFocus(-1),
+    j: () => moveFocus(1),
+    k: () => moveFocus(-1),
+  });
+
   return (
-    <tbody>
+    <tbody ref={body}>
       {traces.map((trace) => (
         <TraceRow
           key={trace.traceId}
@@ -124,7 +142,7 @@ function TraceRow({ trace, hasJustArrived }: { trace: TraceSummary; hasJustArriv
         <Link
           to="/traces/$traceId"
           params={{ traceId: trace.traceId }}
-          className="after:absolute after:inset-0"
+          className="outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
         >
           {trace.name}
         </Link>

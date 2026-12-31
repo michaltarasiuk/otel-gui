@@ -1,6 +1,6 @@
 import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
 import { useDeferredValue, useMemo, useState } from "react";
-import { MIN_RANGE_MS } from "../lib/range.ts";
+import { MIN_RANGE_MS, zoomRange } from "../lib/range.ts";
 import type { TimeRange } from "../lib/range.ts";
 import { branchesOf, findRow, reveal } from "../lib/rows.ts";
 import {
@@ -12,11 +12,14 @@ import {
   searchTexts,
 } from "../lib/search.ts";
 import type { QuickFilter } from "../lib/search.ts";
+import { useShortcuts } from "../lib/shortcuts.ts";
 import type { SpanTree } from "../lib/span-tree.ts";
 import { GroupDetails, SpanDetails } from "./span-details.tsx";
 import { TraceOverview } from "./trace-overview.tsx";
 import { TraceToolbar } from "./trace-toolbar.tsx";
 import { TraceWaterfall } from "./trace-waterfall.tsx";
+
+const KEY_ZOOM = 0.8;
 
 interface TraceViewProps {
   tree: SpanTree;
@@ -73,6 +76,18 @@ export function TraceView({ tree, selected, onSelect }: TraceViewProps) {
   function changeRange(range: TimeRange) {
     setZoom(range[0] <= full[0] && range[1] >= full[1] ? null : range);
   }
+
+  function zoomBy(factor: number) {
+    changeRange(zoomRange(zoom ?? full, factor, 0.5, full));
+  }
+
+  useShortcuts({
+    "+": () => zoomBy(KEY_ZOOM),
+    "=": () => zoomBy(KEY_ZOOM),
+    "-": () => zoomBy(1 / KEY_ZOOM),
+    "0": () => setZoom(null),
+    Escape: () => (selected === null ? setZoom(null) : onSelect(null)),
+  });
 
   return (
     <div className="flex h-full flex-col">

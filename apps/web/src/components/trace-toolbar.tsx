@@ -1,6 +1,8 @@
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
+import { useRef } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import type { QuickFilter, QuickFilters } from "../lib/search.ts";
+import { useShortcuts } from "../lib/shortcuts.ts";
 import { IconButton } from "./icon-button.tsx";
 import { Icon } from "./icon.tsx";
 import { SteadyText } from "./steady-text.tsx";
@@ -26,19 +28,44 @@ interface TraceToolbarProps {
 
 export function TraceToolbar(props: TraceToolbarProps) {
   const { filterMatches, matchCount, matchPosition, onStep } = props;
+  const search = useRef<HTMLInputElement>(null);
+
+  function toggleFilter(filter: QuickFilter) {
+    props.onFiltersChange(
+      props.filters.includes(filter)
+        ? props.filters.filter((other) => other !== filter)
+        : [...props.filters, filter],
+    );
+  }
+
+  useShortcuts({
+    "/": () => search.current?.select(),
+    n: () => onStep(1),
+    N: () => onStep(-1),
+    c: () => props.onShowCriticalChange(!props.showCritical),
+    e: () => toggleFilter("errors"),
+    s: () => toggleFilter("slowest"),
+  });
 
   return (
     <div className="flex min-h-9.5 shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-line px-2.5 py-1.25">
       <label className="flex h-6.5 min-w-0 basis-75 items-center gap-1.5 rounded-md border border-field px-2 text-muted focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-focus">
         <Icon name="find" size={14} />
         <input
+          ref={search}
           type="search"
           aria-label="Find spans"
           placeholder="Find in name, service, attributes"
           value={props.query}
           onChange={(event) => props.onQueryChange(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") onStep(event.shiftKey ? -1 : 1);
+            if (event.key === "Enter") {
+              onStep(event.shiftKey ? -1 : 1);
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              if (props.query === "") event.currentTarget.blur();
+              props.onQueryChange("");
+            }
           }}
           className="min-w-0 flex-1 bg-transparent text-ink outline-none"
         />

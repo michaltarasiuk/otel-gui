@@ -13,6 +13,7 @@ import { formatDateTime, formatDuration, nanosToMillis } from "../../lib/format.
 import { traceQuery, tracesQuery } from "../../lib/queries.ts";
 import type { TraceSummary } from "../../lib/queries.ts";
 import { queryClient } from "../../lib/query-client.ts";
+import { useShortcuts } from "../../lib/shortcuts.ts";
 import { buildSpanTree } from "../../lib/span-tree.ts";
 import type { SpanTree } from "../../lib/span-tree.ts";
 
@@ -41,6 +42,8 @@ function TracePage({ traceId }: { traceId: string }) {
 
   const position = traces?.findIndex((trace) => trace.traceId === traceId) ?? -1;
   const summary = traces?.[position];
+  const newer = traces?.[position - 1];
+  const older = position === -1 ? undefined : traces?.[position + 1];
   const name = summary?.name ?? tree?.roots[0]?.label ?? "Trace";
   const startTime = tree?.roots[0]?.span.startTimeUnixNano ?? summary?.startTimeUnixNano;
 
@@ -52,6 +55,12 @@ function TracePage({ traceId }: { traceId: string }) {
   function select(span: string | null) {
     void navigate({ search: span === null ? {} : { span }, replace: true });
   }
+
+  function open(trace: TraceSummary | undefined) {
+    if (trace) void navigate({ to: "/traces/$traceId", params: { traceId: trace.traceId } });
+  }
+
+  useShortcuts({ "[": () => open(newer), "]": () => open(older) });
 
   return (
     <Page
@@ -72,12 +81,8 @@ function TracePage({ traceId }: { traceId: string }) {
         <>
           {startTime && <span className="tabular-nums">{formatDateTime(startTime)}</span>}
           <nav aria-label="Other traces" className="flex">
-            <TraceLink label="Newer trace" icon="chevronUp" trace={traces?.[position - 1]} />
-            <TraceLink
-              label="Older trace"
-              icon="chevronDown"
-              trace={position === -1 ? undefined : traces?.[position + 1]}
-            />
+            <TraceLink label="Newer trace" icon="chevronUp" trace={newer} />
+            <TraceLink label="Older trace" icon="chevronDown" trace={older} />
           </nav>
         </>
       }

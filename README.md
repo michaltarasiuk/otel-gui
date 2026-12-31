@@ -12,6 +12,7 @@ A local web app for debugging with OpenTelemetry traces. Open a trace and quickl
 - **Slowest spans**: filters to the 10% of spans with the most self time.
 - **Search**: finds spans by name, service, ID, status message or attribute.
 - **Zoom**: drag across the overview, or hold Ctrl or ⌘ and scroll over the waterfall.
+- **Keyboard**: arrow keys move through spans, `/` searches and `?` lists every shortcut.
 - **Live list**: new traces appear within about a second and are briefly highlighted.
 
 ## Quick start

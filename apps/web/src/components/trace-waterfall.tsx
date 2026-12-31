@@ -12,7 +12,8 @@ import {
   WaterfallTick,
 } from "@ui-sdk/react/waterfall";
 import { SkeletonBox } from "skullet/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { errorLabel } from "../lib/attributes.ts";
 import { subtreeSections } from "../lib/critical-path.ts";
 import type { TimeSection } from "../lib/critical-path.ts";
@@ -21,6 +22,7 @@ import { moveRange, zoomRange } from "../lib/range.ts";
 import type { TimeRange } from "../lib/range.ts";
 import { ancestorsOf, branchesOf, findRow, isOpen } from "../lib/rows.ts";
 import { serviceClass } from "../lib/services.ts";
+import { useShortcuts } from "../lib/shortcuts.ts";
 import type { SpanNode, SpanTree } from "../lib/span-tree.ts";
 import { roundStep, timesIn, timeTicks } from "../lib/ticks.ts";
 import { Icon } from "./icon.tsx";
@@ -49,6 +51,17 @@ const MIN_CRITICAL_SHARE = 0.02;
 const MAX_LABEL_STEPS = 5;
 const MAX_WHEEL_DELTA = 30;
 const WHEEL_DELTA_PER_ZOOM = 100;
+const MOVE_KEYS = new Set([
+  "ArrowDown",
+  "ArrowUp",
+  "ArrowLeft",
+  "Home",
+  "End",
+  "PageDown",
+  "PageUp",
+  "j",
+  "k",
+]);
 const MAX_LABEL_SHARE = 0.94;
 const SKELETON_ROWS = [
   { level: 0, name: 90, start: 0, size: 100 },
@@ -85,12 +98,52 @@ export function TraceWaterfall({
   const { scroller, firstRow, lastRow, showRow } = useVisibleRows(rows.length);
 
   const lastShown = useRef<string | null>(null);
-  useEffect(() => {
-    if (lastShown.current === selected) return;
-    lastShown.current = selected;
-    const row = rows.findIndex(({ item }) => item.value === selected);
-    if (row >= 0) showRow(row);
-  }, [rows, selected, showRow]);
+  const showSelected = useEffectEvent((value: string | null) => {
+    if (lastShown.current === value) return;
+    lastShown.current = value;
+    const row = rows.findIndex(({ item }) => item.value === value);
+    if (row === -1) return;
+    showRow(row);
+    if (hasFocus()) queueMicrotask(() => focusRow(row));
+  });
+  useEffect(() => showSelected(selected), [selected]);
+
+  function hasFocus() {
+    return scroller.current?.contains(document.activeElement) ?? false;
+  }
+
+  function select(value: string | null) {
+    lastShown.current = value;
+    onSelect(value);
+  }
+
+  function focusRow(index: number) {
+    const row = rows[index];
+    if (!row) return;
+    flushSync(() => {
+      showRow(index);
+      setFocused(row.item.value);
+    });
+    scroller.current
+      ?.querySelector<HTMLElement>(`[aria-rowindex="${index + 1}"]`)
+      ?.focus({ preventScroll: true });
+  }
+
+  function moveFocus(step: 1 | -1) {
+    const from = hasFocus() ? focused : (selected ?? focused);
+    const current = rows.findIndex(({ item }) => item.value === from);
+    if (current === -1) {
+      focusRow(Math.ceil((scroller.current?.scrollTop ?? 0) / ROW_HEIGHT));
+    } else {
+      focusRow(Math.min(Math.max(current + step, 0), rows.length - 1));
+    }
+  }
+
+  useShortcuts({ j: () => moveFocus(1), k: () => moveFocus(-1) });
+  useShortcuts(
+    { ArrowDown: () => moveFocus(1), ArrowUp: () => moveFocus(-1) },
+    "[role=treegrid], [role=separator], [role=dialog]",
+  );
 
   const timeline = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -125,14 +178,24 @@ export function TraceWaterfall({
   );
 
   return (
-    <div ref={scroller} className="h-full overflow-auto">
+    <div
+      ref={scroller}
+      className="h-full overflow-auto"
+      onKeyDownCapture={(event) => {
+        const wouldJumpToName = event.key.length === 1 && event.key !== " ";
+        if (wouldJumpToName) event.stopPropagation();
+      }}
+      onKeyUp={({ key }) => {
+        if (selected !== null && focused !== selected && MOVE_KEYS.has(key)) select(focused);
+      }}
+    >
       <Waterfall
         aria-label="Spans"
         aria-rowcount={rows.length}
         items={roots}
         range={range}
         value={selected}
-        onValueChange={onSelect}
+        onValueChange={select}
         expanded={expanded}
         onExpandedChange={(next) => {
           const open = new Set(next);

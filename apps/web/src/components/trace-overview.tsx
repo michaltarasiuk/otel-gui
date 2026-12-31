@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { errorLabel } from "../lib/attributes.ts";
-import { moveRange, zoomRange } from "../lib/range.ts";
+import { moveRange } from "../lib/range.ts";
 import type { TimeRange } from "../lib/range.ts";
 import { rowsInOrder } from "../lib/search.ts";
 import { serviceClass } from "../lib/services.ts";
@@ -22,7 +22,6 @@ const MAX_LINE_GAP = 2;
 const MIN_LINE_WIDTH = 1.5;
 const MIN_DRAG_SHARE = 0.005;
 const MAX_LABEL_SHARE = 0.95;
-const KEY_ZOOM = 0.8;
 const KEY_MOVE = 0.1;
 
 export function TraceOverview({ tree, full, range, onRangeChange }: TraceOverviewProps) {
@@ -52,12 +51,8 @@ export function TraceOverview({ tree, full, range, onRangeChange }: TraceOvervie
 
   function handleKey(event: KeyboardEvent) {
     const next = {
-      "+": () => zoomRange(range, KEY_ZOOM, 0.5, full),
-      "=": () => zoomRange(range, KEY_ZOOM, 0.5, full),
-      "-": () => zoomRange(range, 1 / KEY_ZOOM, 0.5, full),
       ArrowLeft: () => moveRange(range, -KEY_MOVE, full),
       ArrowRight: () => moveRange(range, KEY_MOVE, full),
-      Escape: () => full,
     }[event.key];
     if (!next || event.metaKey || event.ctrlKey) return;
     event.preventDefault();
@@ -68,7 +63,7 @@ export function TraceOverview({ tree, full, range, onRangeChange }: TraceOvervie
     <div
       role="group"
       tabIndex={0}
-      aria-label="Whole trace. Press plus or minus to zoom, arrows to move, Escape to reset."
+      aria-label="Whole trace. Press plus or minus to zoom, arrows to move, 0 to reset."
       title="Drag to zoom in"
       className="h-18 shrink-0 cursor-crosshair touch-none border-b border-line px-3.5 select-none"
       onKeyDown={handleKey}
