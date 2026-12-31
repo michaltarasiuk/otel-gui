@@ -1,5 +1,6 @@
 import { useShortcuts } from "../lib/shortcuts.ts";
 import type { TraceFilters } from "../lib/trace-filters.ts";
+import { ClearTraces } from "./clear-traces.tsx";
 import { Field, SearchField, Separator, Toolbar, ToolbarToggle } from "./toolbar.tsx";
 
 interface TraceListToolbarProps {
@@ -47,6 +48,7 @@ export function TraceListToolbar({ filters, onFiltersChange }: TraceListToolbarP
         />
         ms
       </Field>
+      <ClearTraces />
     </Toolbar>
   );
 }

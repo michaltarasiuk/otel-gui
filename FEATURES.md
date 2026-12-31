@@ -1,0 +1,76 @@
+# Features
+
+`[x]` is done, `[ ]` is planned.
+
+## Receiving data
+
+- [x] OTLP/HTTP traces as protobuf or JSON, optionally gzipped
+- [x] Clear errors for invalid spans, while valid ones in the same request are kept
+- [x] Exporter retries don't create duplicates
+- [x] Storage in one local SQLite file
+- [x] Clear all data, and delete the oldest automatically above a limit
+- [x] `pnpm seed` for realistic example traces
+- [ ] OTLP logs
+- [ ] OTLP metrics
+
+## Trace list
+
+- [x] Live updates, with new traces highlighted
+- [x] Search by name, service or trace ID
+- [x] Filters: with errors, longer than a given time
+- [x] Filters stay in the address and when moving between traces
+- [ ] Live histogram: traces over time with errors in red, drag to pick a time range
+- [ ] Scatter plot of durations, click a dot to open its trace
+- [ ] What slow traces have in common
+- [ ] Sort by start, duration, spans or errors
+- [ ] Search by attribute, such as `http.response.status_code=500`
+- [ ] Click an attribute value to filter by it
+- [ ] Pause live updates, with a count of new traces
+- [ ] Saved views
+
+## Trace details
+
+- [x] Waterfall with services in different colours
+- [x] Overview of the whole trace, drag to zoom
+- [x] Critical path filter and each service's share of the time
+- [x] Error, slowest 10% and text filters, next and previous match, hide others
+- [x] Repeated calls grouped under one row (`×24`)
+- [x] Span panel: error with stack trace, attributes, events, links, resource, JSON
+- [x] Newer and older trace
+- [ ] `f` zooms to the selected span
+- [ ] Service colours that stay the same on every page and after a reload
+- [ ] Operation summary: how many times each operation ran and how long it took in total
+- [ ] Hints: repeated queries, calls that could run in parallel, time that no span covers
+- [ ] Slower than usual: compare a span with how long the same operation usually takes
+- [ ] Flame graph
+- [ ] Compare two traces
+- [ ] Export a trace to a file and import it back
+- [ ] Copy an HTTP span as cURL
+- [ ] Open a stack trace line in the editor
+- [ ] AI calls: prompt, response, tokens and cost
+
+## Logs
+
+- [ ] Logs page: live, search, filters by level and service, histogram
+- [ ] Logs of a span in the trace details, and a log's trace
+
+## Metrics
+
+- [ ] Metrics page: charts, time range, p50, p95 and p99
+- [ ] Open the trace behind a point on a chart
+
+## Overview
+
+- [ ] Errors page: the same error in one row, with a count and its traces
+- [ ] Services page: traffic, error rate and p95
+- [ ] Small charts in tables
+- [ ] Service map
+
+## Whole app
+
+- [x] Keyboard shortcuts and a window that lists them
+- [x] Light and dark theme that follow the system
+- [ ] Command palette on Ctrl or ⌘ and K
+- [ ] Stay fast with a trace of 10,000 spans and a full database
+- [ ] Run everything with one command on one port
+- [ ] README and screenshots for everything above

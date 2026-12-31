@@ -157,6 +157,35 @@ export function listTraces(
   }));
 }
 
+export function deleteTraces(db: Database.Database, projectId: string) {
+  db.prepare("DELETE FROM spans WHERE project_id = ?").run(projectId);
+  db.exec("VACUUM");
+}
+
+export function deleteOldTraces(db: Database.Database, projectId: string, maxSpans: number) {
+  const { total } = db
+    .prepare<[string], { total: bigint }>(
+      "SELECT count(*) AS total FROM spans WHERE project_id = ?",
+    )
+    .get(projectId)!;
+  if (total <= maxSpans) return;
+
+  db.prepare(`
+    WITH traces AS (
+      SELECT trace_id, count(*) AS span_count, max(rowid) AS last_arrival
+      FROM spans
+      WHERE project_id = @projectId
+      GROUP BY trace_id
+    ), counted AS (
+      SELECT trace_id, sum(span_count) OVER (ORDER BY last_arrival DESC) - span_count AS newer_spans
+      FROM traces
+    )
+    DELETE FROM spans
+    WHERE project_id = @projectId
+      AND trace_id IN (SELECT trace_id FROM counted WHERE newer_spans >= @maxSpans)
+  `).run({ projectId, maxSpans });
+}
+
 export function getSpans(db: Database.Database, projectId: string, traceId: string) {
   const spans = db.prepare<{ projectId: string; traceId: string }, StoredSpan>(`
     SELECT

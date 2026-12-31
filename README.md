@@ -43,6 +43,8 @@ The API accepts OTLP/HTTP traces at `POST http://127.0.0.1:4318/v1/traces`, as p
 
 Spans are stored in SQLite at `apps/api/data/otel-gui.db`. Set `DATABASE_PATH` to use another file.
 
+When there are more than 500,000 spans (about 500 MB), the traces that arrived first are deleted. Set `MAX_SPANS` to change the limit. **Clear** on the trace list deletes everything.
+
 To send simple traces from the command line, install [telemetrygen](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/cmd/telemetrygen) and run it while `pnpm dev` is running:
 
 ```sh

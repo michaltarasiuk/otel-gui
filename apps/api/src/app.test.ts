@@ -4,7 +4,7 @@ import type { InferRequestType } from "hono/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AppType } from "./app.ts";
 import { createApp } from "./app.ts";
-import { openDatabase } from "./db.ts";
+import { DEFAULT_PROJECT_ID, deleteOldTraces, openDatabase } from "./db.ts";
 import { createSdk, exportSpans } from "./test/otel.ts";
 import { startServer } from "./test/server.ts";
 
@@ -209,6 +209,33 @@ it("hides spans that another project sent for the same trace", async () => {
 
   expect(await listTraces()).toMatchObject([{ name: "parent", spanCount: 1 }]);
   expect(await detail.json()).toMatchObject({ spans: [{ name: "parent" }] });
+});
+
+it("deletes every trace", async () => {
+  const { tracer, finishedSpans } = createSdk();
+  tracer.startSpan("span").end();
+  await exportSpans("protobuf", url, await finishedSpans());
+
+  const res = await api.traces.$delete();
+
+  expect(res.status).toBe(204);
+  expect(await listTraces()).toEqual([]);
+});
+
+it("deletes the traces that arrived first when there are too many spans", async () => {
+  const { tracer, finishedSpans } = createSdk();
+  const parent = tracer.startSpan("first");
+  tracer.startSpan("child", {}, trace.setSpan(ROOT_CONTEXT, parent)).end();
+  parent.end();
+  tracer.startSpan("second", { startTime: [2, 0] }).end();
+  tracer.startSpan("third", { startTime: [1, 0] }).end();
+  await exportSpans("protobuf", url, await finishedSpans());
+
+  deleteOldTraces(db, DEFAULT_PROJECT_ID, 4);
+  expect(await listTraces()).toHaveLength(3);
+
+  deleteOldTraces(db, DEFAULT_PROJECT_ID, 2);
+  expect(await listNames({})).toEqual(["second", "third"]);
 });
 
 it("refuses requests addressed to another host", async () => {
