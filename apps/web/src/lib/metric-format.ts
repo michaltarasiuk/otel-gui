@@ -17,7 +17,7 @@ const NUMBER_FORMAT = new Intl.NumberFormat("en", {
 export function formatMetric(value: number, unit: string, isRate = false) {
   const milliseconds = MILLISECONDS[unit];
   if (isRate) {
-    return `${formatAmount(value, milliseconds === undefined ? unit : unitName(unit))}/s`;
+    return `${formatAmount(value, unit)}/s`;
   } else if (milliseconds !== undefined && value >= 0) {
     return formatDuration(value * milliseconds);
   } else {
@@ -28,11 +28,18 @@ export function formatMetric(value: number, unit: string, isRate = false) {
 function formatAmount(value: number, unit: string) {
   if (unit === "By") return formatBytes(value);
   if (unit === "%") return `${NUMBER_FORMAT.format(value)}%`;
-  return `${NUMBER_FORMAT.format(value)} ${unitName(unit)}`.trim();
+  return `${NUMBER_FORMAT.format(value)} ${unitName(unit, value)}`.trim();
 }
 
-function unitName(unit: string) {
-  return unit === "1" ? "" : unit.replace(/^\{(.*)\}$/, "$1");
+function unitName(unit: string, value: number) {
+  const counted = /^\{(.*)\}$/.exec(unit)?.[1];
+  if (counted === undefined) {
+    return unit === "1" ? "" : unit;
+  } else if (value === 1 || counted.endsWith("s")) {
+    return counted;
+  } else {
+    return `${counted}s`.replace(/([^aeiou])ys$/, "$1ies");
+  }
 }
 
 function formatBytes(value: number) {
