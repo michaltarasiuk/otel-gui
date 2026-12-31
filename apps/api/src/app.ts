@@ -1,9 +1,17 @@
+import { zValidator } from "@hono/zod-validator";
 import type { Database } from "better-sqlite3";
 import { Hono } from "hono";
+import * as z from "zod";
 import { DEFAULT_PROJECT_ID, getSpans, listTraces } from "./db.ts";
 import { requireLocalHost } from "./middleware.ts";
 
 export type AppType = ReturnType<typeof createApp>;
+
+const TraceFiltersQuery = z.object({
+  query: z.string().default(""),
+  errors: z.stringbool().default(false),
+  longerThan: z.coerce.number().int().nonnegative().optional(),
+});
 
 export function createApp(db: Database) {
   // Keep routes chained: the web app's typed client is inferred from this expression.
@@ -11,7 +19,9 @@ export function createApp(db: Database) {
     .basePath("/api")
     .use(requireLocalHost)
     .get("/health", (c) => c.json({ status: "ok" }, 200))
-    .get("/traces", (c) => c.json({ traces: listTraces(db, DEFAULT_PROJECT_ID) }, 200))
+    .get("/traces", zValidator("query", TraceFiltersQuery), (c) =>
+      c.json({ traces: listTraces(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+    )
     .get("/traces/:traceId", (c) => {
       const spans = getSpans(db, DEFAULT_PROJECT_ID, c.req.param("traceId"));
       if (spans.length > 0) {

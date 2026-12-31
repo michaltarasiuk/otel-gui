@@ -34,12 +34,13 @@ function TraceRoute() {
 }
 
 function TracePage({ traceId }: { traceId: string }) {
-  const { span: selected = null } = Route.useSearch();
+  const { span: selected = null, ...filters } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data: traces } = useQuery(tracesQuery);
+  const { data: list } = useQuery(tracesQuery(filters));
   const { data: spans, isError, refetch } = useQuery(traceQuery(traceId));
   const tree = useMemo(() => spans && buildSpanTree(spans), [spans]);
 
+  const traces = list?.traces;
   const position = traces?.findIndex((trace) => trace.traceId === traceId) ?? -1;
   const summary = traces?.[position];
   const newer = traces?.[position - 1];

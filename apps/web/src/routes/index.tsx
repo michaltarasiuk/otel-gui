@@ -6,10 +6,13 @@ import { SkeletonBox } from "skullet/react";
 import { Icon } from "../components/icon.tsx";
 import { Message, Page } from "../components/page.tsx";
 import { ServiceName } from "../components/service-name.tsx";
+import { TraceListToolbar } from "../components/trace-list-toolbar.tsx";
 import { formatDuration, formatRecentTime, nanosToMillis } from "../lib/format.ts";
 import { tracesQuery } from "../lib/queries.ts";
 import type { TraceSummary } from "../lib/queries.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
+import { isFiltering } from "../lib/trace-filters.ts";
+import type { TraceFilters } from "../lib/trace-filters.ts";
 
 export const Route = createFileRoute("/")({ component: TracesPage });
 
@@ -18,7 +21,16 @@ const EXAMPLE_COMMAND = `telemetrygen traces --otlp-http --otlp-insecure --otlp-
 const SKELETON_NAME_WIDTHS = [90, 60, 75, 105, 85, 115, 95, 80, 110, 70, 88, 64, 100, 78];
 
 function TracesPage() {
-  const { data: traces, isError } = useQuery(tracesQuery);
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const [filters, setFilters] = useState(search);
+  const { data: list, isError } = useQuery(tracesQuery(filters));
+  const traces = list?.traces;
+
+  function changeFilters(changed: TraceFilters) {
+    setFilters(changed);
+    void navigate({ search: changed, replace: true });
+  }
 
   return (
     <Page
@@ -28,12 +40,26 @@ function TracesPage() {
           Receiving on <span className="font-mono text-small">{OTLP_ADDRESS}</span>
         </span>
       }
-      status={<Status traces={traces} isError={isError} />}
+      status={<Status traces={traces} isFiltered={isFiltering(filters)} isError={isError} />}
     >
+      <TraceListToolbar filters={filters} onFiltersChange={changeFilters} />
       <main className="min-h-0 flex-1 scroll-pt-7.25 overflow-auto">
         {isError && !traces ? (
           <Message title="Can't reach the API">
             Start it with <code className="font-mono">pnpm dev</code>. This page keeps trying.
+          </Message>
+        ) : traces?.length === 0 && isFiltering(filters) ? (
+          <Message title="No matching traces">
+            New ones appear here as they arrive.
+            <button
+              type="button"
+              onClick={() =>
+                changeFilters({ query: undefined, errors: undefined, longerThan: undefined })
+              }
+              className="mt-3 block h-6.5 cursor-default rounded-md border border-field px-2.25 text-ink hover:bg-hover"
+            >
+              Clear filters
+            </button>
           </Message>
         ) : traces?.length === 0 ? (
           <Message title="No traces yet">
@@ -44,27 +70,34 @@ function TracesPage() {
             </code>
           </Message>
         ) : (
-          <TraceTable traces={traces} />
+          <TraceTable key={JSON.stringify(list?.filters)} traces={traces} />
         )}
       </main>
     </Page>
   );
 }
 
-function Status({ traces, isError }: { traces?: TraceSummary[]; isError: boolean }) {
+interface StatusProps {
+  traces?: TraceSummary[];
+  isFiltered: boolean;
+  isError: boolean;
+}
+
+function Status({ traces, isFiltered, isError }: StatusProps) {
   const failed = traces?.filter(({ errorCount }) => errorCount > 0).length ?? 0;
   return (
     <>
       {traces ? (
         <span>
-          <span className="text-ink">{traces.length}</span> traces
+          <span className="text-ink">{traces.length}</span> {isFiltered && "matching "}
+          {traces.length === 1 ? "trace" : "traces"}
         </span>
       ) : (
         !isError && <span>Loading traces</span>
       )}
       {failed > 0 && <span className="text-error-ink">{failed} with errors</span>}
       {isError && <span className="text-error-ink">Can't reach the API, retrying</span>}
-      <span className="ml-auto">Shows the newest 100 traces</span>
+      <span className="ml-auto">Shows the newest 100 {isFiltered ? "matches" : "traces"}</span>
     </>
   );
 }

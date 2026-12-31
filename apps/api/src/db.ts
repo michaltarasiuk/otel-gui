@@ -6,6 +6,12 @@ import type { SpanRow } from "./otlp.ts";
 export const DEFAULT_PROJECT_ID = "local";
 const MAX_LISTED_TRACES = 100;
 
+export interface TraceFilters {
+  query: string;
+  errors: boolean;
+  longerThan?: number;
+}
+
 interface TraceSummary {
   traceId: string;
   service: string;
@@ -45,7 +51,10 @@ export function openDatabase(path: string) {
       links TEXT NOT NULL,
       resource_attributes TEXT NOT NULL,
       PRIMARY KEY (project_id, trace_id, span_id)
-    ) STRICT
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS spans_summary ON spans (
+      project_id, trace_id, start_time_unix_nano, end_time_unix_nano, status_code, service, name
+    )
   `);
   return db;
 }
@@ -82,8 +91,20 @@ export function upsertSpans(db: Database.Database, projectId: string, spans: Spa
   })();
 }
 
-export function listTraces(db: Database.Database, projectId: string) {
-  const traces = db.prepare<{ projectId: string; limit: number }, TraceSummary>(`
+export function listTraces(
+  db: Database.Database,
+  projectId: string,
+  { query, errors, longerThan }: TraceFilters,
+) {
+  const words = query.split(/\s+/).filter((word) => word !== "");
+  const conditions = words.map(
+    (_, i) =>
+      `max(instr(lower(name || char(10) || service || char(10) || trace_id), lower(@word${i}))) > 0`,
+  );
+  if (errors) conditions.push("error_count > 0");
+  if (longerThan !== undefined) conditions.push("end_time - start_time > @longerThan * 1000000");
+
+  const traces = db.prepare<Record<string, unknown>, TraceSummary>(`
     WITH recent AS (
       SELECT
         trace_id,
@@ -94,6 +115,7 @@ export function listTraces(db: Database.Database, projectId: string) {
       FROM spans
       WHERE project_id = @projectId
       GROUP BY trace_id
+      ${conditions.length > 0 ? `HAVING ${conditions.join(" AND ")}` : ""}
       ORDER BY start_time DESC
       LIMIT @limit
     )
@@ -118,7 +140,13 @@ export function listTraces(db: Database.Database, projectId: string) {
     ORDER BY start_time DESC
   `);
 
-  return traces.all({ projectId, limit: MAX_LISTED_TRACES }).map((trace) => ({
+  const parameters = {
+    projectId,
+    limit: MAX_LISTED_TRACES,
+    longerThan,
+    ...Object.fromEntries(words.map((word, i) => [`word${i}`, word])),
+  };
+  return traces.all(parameters).map((trace) => ({
     traceId: trace.traceId,
     service: trace.service,
     name: trace.name,

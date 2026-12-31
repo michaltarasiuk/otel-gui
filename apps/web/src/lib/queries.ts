@@ -1,25 +1,32 @@
-import { queryOptions } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { api } from "./api.ts";
 import { rememberServices } from "./services.ts";
+import type { TraceFilters } from "./trace-filters.ts";
 
-export type TraceSummary = InferResponseType<typeof api.traces.$get>["traces"][number];
+export type TraceSummary = InferResponseType<typeof api.traces.$get, 200>["traces"][number];
 export type Span = InferResponseType<(typeof api.traces)[":traceId"]["$get"], 200>["spans"][number];
 
 const REFRESH_MS = 1000;
 const TRACE_STALE_MS = 10_000;
 
-export const tracesQuery = queryOptions({
-  queryKey: ["traces"],
-  queryFn: async () => {
-    const res = await api.traces.$get();
-    if (!res.ok) throw new Error(`API responded with ${res.status}`);
-    const { traces } = await res.json();
-    rememberServices(traces.map(({ service }) => service));
-    return traces;
-  },
-  refetchInterval: REFRESH_MS,
-});
+export function tracesQuery(filters: TraceFilters) {
+  return queryOptions({
+    queryKey: ["traces", filters],
+    queryFn: async () => {
+      const { query, errors, longerThan } = filters;
+      const res = await api.traces.$get({
+        query: { query, errors: errors?.toString(), longerThan: longerThan?.toString() },
+      });
+      if (!res.ok) throw new Error(`API responded with ${res.status}`);
+      const { traces } = await res.json();
+      rememberServices(traces.map(({ service }) => service));
+      return { filters, traces };
+    },
+    placeholderData: keepPreviousData,
+    refetchInterval: REFRESH_MS,
+  });
+}
 
 export function traceQuery(traceId: string) {
   return queryOptions({

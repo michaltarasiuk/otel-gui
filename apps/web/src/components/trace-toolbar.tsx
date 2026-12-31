@@ -1,11 +1,9 @@
-import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
-import { useRef } from "react";
-import type { ComponentProps, ReactNode } from "react";
+import { ToggleGroup } from "@ui-sdk/react/toggle";
+import type { ReactNode } from "react";
 import type { QuickFilter, QuickFilters } from "../lib/search.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import { IconButton } from "./icon-button.tsx";
-import { Icon } from "./icon.tsx";
-import { SteadyText } from "./steady-text.tsx";
+import { SearchField, Separator, Toolbar, ToolbarToggle } from "./toolbar.tsx";
 
 interface TraceToolbarProps {
   query: string;
@@ -26,7 +24,6 @@ interface TraceToolbarProps {
 
 export function TraceToolbar(props: TraceToolbarProps) {
   const { filterMatches, matchCount, matchPosition, onStep } = props;
-  const search = useRef<HTMLInputElement>(null);
 
   function toggleFilter(filter: QuickFilter) {
     props.onFiltersChange(
@@ -37,7 +34,6 @@ export function TraceToolbar(props: TraceToolbarProps) {
   }
 
   useShortcuts({
-    "/": () => search.current?.select(),
     n: () => onStep(1),
     N: () => onStep(-1),
     c: () => toggleFilter("critical"),
@@ -46,28 +42,14 @@ export function TraceToolbar(props: TraceToolbarProps) {
   });
 
   return (
-    <div className="flex min-h-9.5 shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-line px-2.5 py-1.25">
-      <label className="flex h-6.5 min-w-0 basis-75 items-center gap-1.5 rounded-md border border-field px-2 text-muted focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-focus">
-        <Icon name="find" size={14} />
-        <input
-          ref={search}
-          type="search"
-          aria-label="Find spans"
-          placeholder="Find in name, service, attributes"
-          value={props.query}
-          onChange={(event) => props.onQueryChange(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              onStep(event.shiftKey ? -1 : 1);
-            } else if (event.key === "Escape") {
-              event.preventDefault();
-              if (props.query === "") event.currentTarget.blur();
-              props.onQueryChange("");
-            }
-          }}
-          className="min-w-0 flex-1 bg-transparent text-ink outline-none"
-        />
-      </label>
+    <Toolbar>
+      <SearchField
+        label="Find spans"
+        placeholder="Find in name, service, attributes"
+        value={props.query}
+        onValueChange={props.onQueryChange}
+        onEnter={(_, isShifted) => onStep(isShifted ? -1 : 1)}
+      />
       <Separator />
       <ToggleGroup
         multiple
@@ -114,22 +96,7 @@ export function TraceToolbar(props: TraceToolbarProps) {
         <IconButton icon="expand" label="Expand all" onClick={props.onExpandAll} />
         <IconButton icon="collapse" label="Collapse all" onClick={props.onCollapseAll} />
       </span>
-    </div>
-  );
-}
-
-interface ToolbarToggleProps extends ComponentProps<typeof Toggle> {
-  children: ReactNode;
-}
-
-function ToolbarToggle({ children, ...props }: ToolbarToggleProps) {
-  return (
-    <Toggle
-      {...props}
-      className="h-6.5 cursor-default rounded-md px-2.25 whitespace-nowrap hover:bg-hover data-pressed:bg-selected data-pressed:font-medium"
-    >
-      <SteadyText>{children}</SteadyText>
-    </Toggle>
+    </Toolbar>
   );
 }
 
@@ -141,10 +108,6 @@ function matchLabel(count: number, position: number) {
   } else {
     return `${position} of ${count}`;
   }
-}
-
-function Separator() {
-  return <span className="h-4 w-px bg-line" />;
 }
 
 function Count({ children }: { children: ReactNode }) {

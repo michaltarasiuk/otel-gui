@@ -1,11 +1,14 @@
 import { ROOT_CONTEXT, SpanStatusCode, trace } from "@opentelemetry/api";
 import { hc } from "hono/client";
-import { beforeEach, expect, it } from "vitest";
+import type { InferRequestType } from "hono/client";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { AppType } from "./app.ts";
 import { createApp } from "./app.ts";
 import { openDatabase } from "./db.ts";
 import { createSdk, exportSpans } from "./test/otel.ts";
 import { startServer } from "./test/server.ts";
+
+type TracesQuery = InferRequestType<typeof api.traces.$get>["query"];
 
 let db: ReturnType<typeof openDatabase>;
 let url: string;
@@ -21,6 +24,18 @@ beforeEach(async () => {
     db.close();
   };
 });
+
+async function listTraces(query: TracesQuery = {}) {
+  const res = await api.traces.$get({ query });
+  if (!res.ok) throw new Error(`API responded with ${res.status}`);
+  const { traces } = await res.json();
+  return traces;
+}
+
+async function listNames(query: TracesQuery) {
+  const traces = await listTraces(query);
+  return traces.map(({ name }) => name);
+}
 
 it("reports health", async () => {
   const res = await api.health.$get();
@@ -38,21 +53,17 @@ it("summarizes a trace", async () => {
   parent.end([4, 1]);
   await exportSpans("protobuf", url, await finishedSpans());
 
-  const res = await api.traces.$get();
-
-  expect(await res.json()).toEqual({
-    traces: [
-      {
-        traceId: parent.spanContext().traceId,
-        service: "my-service",
-        name: "parent",
-        startTimeUnixNano: "1000000000",
-        durationNano: "3000000001",
-        spanCount: 2,
-        errorCount: 1,
-      },
-    ],
-  });
+  expect(await listTraces()).toEqual([
+    {
+      traceId: parent.spanContext().traceId,
+      service: "my-service",
+      name: "parent",
+      startTimeUnixNano: "1000000000",
+      durationNano: "3000000001",
+      spanCount: 2,
+      errorCount: 1,
+    },
+  ]);
 });
 
 it("lists the newest trace first", async () => {
@@ -61,7 +72,7 @@ it("lists the newest trace first", async () => {
   tracer.startSpan("newer", { startTime: [3, 0] }).end([4, 0]);
   await exportSpans("protobuf", url, await finishedSpans());
 
-  const { traces } = await (await api.traces.$get()).json();
+  const traces = await listTraces();
 
   expect(traces.map(({ name }) => name)).toEqual(["newer", "older"]);
 });
@@ -73,10 +84,60 @@ it("lists only the newest 100 traces", async () => {
   }
   await exportSpans("protobuf", url, await finishedSpans());
 
-  const { traces } = await (await api.traces.$get()).json();
+  const traces = await listTraces();
 
   expect(traces).toHaveLength(100);
   expect(traces.at(-1)?.name).toBe("2");
+});
+
+describe("filters", () => {
+  it("finds a trace by words from any of its spans", async () => {
+    const { tracer, finishedSpans } = createSdk();
+    const parent = tracer.startSpan("GET /orders", { startTime: [2, 0] });
+    tracer.startSpan("SELECT orders", {}, trace.setSpan(ROOT_CONTEXT, parent)).end();
+    parent.end();
+    tracer.startSpan("GET /health", { startTime: [1, 0] }).end();
+    await exportSpans("protobuf", url, await finishedSpans());
+
+    expect(await listNames({ query: "select get" })).toEqual(["GET /orders"]);
+    expect(await listNames({ query: "MY-SERVICE" })).toEqual(["GET /orders", "GET /health"]);
+    expect(await listNames({ query: parent.spanContext().traceId })).toEqual(["GET /orders"]);
+    expect(await listNames({ query: "100%" })).toEqual([]);
+  });
+
+  it("keeps only traces with errors", async () => {
+    const { tracer, finishedSpans } = createSdk();
+    tracer.startSpan("passed").end();
+    tracer.startSpan("failed").setStatus({ code: SpanStatusCode.ERROR }).end();
+    await exportSpans("protobuf", url, await finishedSpans());
+
+    expect(await listNames({ errors: "true" })).toEqual(["failed"]);
+  });
+
+  it("keeps only traces longer than a number of milliseconds", async () => {
+    const { tracer, finishedSpans } = createSdk();
+    tracer.startSpan("exact", { startTime: [1, 0] }).end([1, 500_000_000]);
+    tracer.startSpan("longer", { startTime: [1, 0] }).end([1, 500_000_001]);
+    await exportSpans("protobuf", url, await finishedSpans());
+
+    expect(await listNames({ longerThan: "500" })).toEqual(["longer"]);
+  });
+
+  it("searches past the newest 100 traces", async () => {
+    const { tracer, finishedSpans } = createSdk();
+    tracer.startSpan("oldest", { startTime: [1, 0] }).end([1, 1]);
+    for (let second = 2; second <= 102; second++) {
+      tracer.startSpan("newer", { startTime: [second, 0] }).end([second, 1]);
+    }
+    await exportSpans("protobuf", url, await finishedSpans());
+
+    expect(await listNames({ query: "oldest" })).toEqual(["oldest"]);
+  });
+
+  it("refuses a length that isn't a number", async () => {
+    const res = await api.traces.$get({ query: { longerThan: "long" } });
+    expect(res.status).toBe(400);
+  });
 });
 
 it("names a trace after its root, even when a child starts earlier", async () => {
@@ -87,7 +148,7 @@ it("names a trace after its root, even when a child starts earlier", async () =>
   parent.end([3, 0]);
   await exportSpans("protobuf", url, await finishedSpans());
 
-  const { traces } = await (await api.traces.$get()).json();
+  const traces = await listTraces();
 
   expect(traces).toMatchObject([{ name: "parent" }]);
 });
@@ -99,7 +160,7 @@ it("names a trace after its earliest span while the root is missing", async () =
   tracer.startSpan("first", { startTime: [1, 0] }, context).end([3, 0]);
   await exportSpans("protobuf", url, await finishedSpans());
 
-  const { traces } = await (await api.traces.$get()).json();
+  const traces = await listTraces();
 
   expect(traces).toMatchObject([{ name: "first" }]);
 });
@@ -144,10 +205,9 @@ it("hides spans that another project sent for the same trace", async () => {
   db.exec("UPDATE spans SET project_id = 'other' WHERE name = 'child'");
 
   const { traceId } = parent.spanContext();
-  const list = await api.traces.$get();
   const detail = await api.traces[":traceId"].$get({ param: { traceId } });
 
-  expect(await list.json()).toMatchObject({ traces: [{ name: "parent", spanCount: 1 }] });
+  expect(await listTraces()).toMatchObject([{ name: "parent", spanCount: 1 }]);
   expect(await detail.json()).toMatchObject({ spans: [{ name: "parent" }] });
 });
 
