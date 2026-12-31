@@ -189,12 +189,12 @@ function Failure({ span }: { span: Span }) {
   const hiddenCount = showAll ? 0 : Math.max(frames.length - FRAMES_SHOWN, 0);
 
   return (
-    <div className="group relative border-y border-[#f3cdd8] bg-[#fdf0f3] px-3.5 pt-2 pb-2.5">
+    <div className="group relative border-y border-error-line bg-error-soft px-3.5 pt-2 pb-2.5">
       <p className="wrap-anywhere">
         <span className="font-semibold text-error-ink">{title}</span> {message}
       </p>
       {frames.length > 0 && (
-        <div className="mt-1 font-mono text-small leading-[18px] text-muted">
+        <div className="mt-1 font-mono text-small leading-4.5 text-muted">
           <pre className="wrap-anywhere whitespace-pre-wrap">
             {frames
               .slice(0, frames.length - hiddenCount)
@@ -211,7 +211,7 @@ function Failure({ span }: { span: Span }) {
       <HoverCopy
         text={stack || [title, message].filter(Boolean).join(": ")}
         label="Copy error"
-        className="top-1 right-2 bg-[#fdf0f3]"
+        className="top-1 right-2 bg-error-soft"
       />
     </div>
   );
@@ -257,9 +257,9 @@ function AttributeList({ attributes }: { attributes: Attribute[] }) {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="group relative grid grid-cols-[172px_minmax(0,1fr)] px-3.5 py-0.75 leading-[19px] hover:bg-hover">
-      <dt className="wrap-anywhere text-muted">{label}</dt>
-      <dd className="font-mono text-small leading-[19px] wrap-anywhere whitespace-pre-wrap">
+    <div className="group relative flex px-3.5 py-0.75 leading-4.75 hover:bg-hover">
+      <dt className="w-43 shrink-0 wrap-anywhere text-muted">{label}</dt>
+      <dd className="min-w-0 flex-1 font-mono text-small leading-4.75 wrap-anywhere whitespace-pre-wrap">
         {value}
       </dd>
       <HoverCopy text={value} label={`Copy ${label}`} className="top-0 right-1 bg-hover" />

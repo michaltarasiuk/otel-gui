@@ -53,9 +53,6 @@ const MAX_WHEEL_DELTA = 30;
 const WHEEL_DELTA_PER_ZOOM = 100;
 // A label further right than this would be cut off.
 const LAST_LABEL_AT = 0.94;
-const COLUMNS = "grid min-w-195 grid-cols-[300px_96px_76px_minmax(0,1fr)]";
-const HEADER = `${COLUMNS} sticky top-0 z-10 h-7 items-center border-b border-line bg-white text-small text-muted`;
-const TIMELINE = "relative mr-3.5 h-full border-l border-line";
 const SKELETON_ROWS = [
   { level: 0, name: 90, start: 0, size: 100 },
   { level: 1, name: 80, start: 1, size: 12 },
@@ -154,17 +151,23 @@ export function TraceWaterfall({
         style={{ height: HEADER_HEIGHT + rows.length * ROW_HEIGHT }}
         onMouseLeave={() => setHovered(null)}
       >
-        <WaterfallHeaderRow className={HEADER}>
-          <WaterfallColumnHeader className="ps-7.75">Span</WaterfallColumnHeader>
-          <WaterfallColumnHeader>Service</WaterfallColumnHeader>
-          <WaterfallColumnHeader className="pe-3.5 text-right">Duration</WaterfallColumnHeader>
-          <WaterfallColumnHeader ref={timeline} aria-label="Timeline" className={TIMELINE}>
+        <WaterfallHeaderRow className="sticky top-0 z-10 flex h-7 min-w-195 items-center border-b border-line bg-white text-small text-muted">
+          <WaterfallColumnHeader className="w-75 shrink-0 ps-7.75">Span</WaterfallColumnHeader>
+          <WaterfallColumnHeader className="w-24 shrink-0">Service</WaterfallColumnHeader>
+          <WaterfallColumnHeader className="w-19 shrink-0 pe-3.5 text-right">
+            Duration
+          </WaterfallColumnHeader>
+          <WaterfallColumnHeader
+            ref={timeline}
+            aria-label="Timeline"
+            className="relative mr-3.5 h-full min-w-0 flex-1 border-l border-line"
+          >
             <WaterfallAxis className="relative h-full overflow-hidden tabular-nums">
               {ticks.map(({ time, label }) => (
                 <WaterfallTick
                   key={time}
                   time={time}
-                  className="absolute start-(--waterfall-tick) ps-1.25 leading-[26px] whitespace-nowrap"
+                  className="absolute start-(--waterfall-tick) ps-1.25 leading-6.5 whitespace-nowrap"
                 >
                   {time < lastLabelAt ? label : <span />}
                 </WaterfallTick>
@@ -172,7 +175,7 @@ export function TraceWaterfall({
             </WaterfallAxis>
           </WaterfallColumnHeader>
         </WaterfallHeaderRow>
-        <WaterfallAxis className="pointer-events-none absolute top-7 right-3.5 bottom-0 left-[473px]">
+        <WaterfallAxis className="pointer-events-none absolute top-7 right-3.5 bottom-0 left-118.25">
           {gridTimes.map((time) => (
             <WaterfallTick
               key={time}
@@ -251,10 +254,10 @@ function SpanRow({
       title={`Starts at ${formatDuration(start)}, takes ${formatDuration(duration)}, self time ${formatDuration(node.selfTime)}`}
       onMouseEnter={() => onHover(value)}
       onFocus={() => onFocus(value)}
-      className={`${COLUMNS} absolute inset-x-0 h-[27px] cursor-default items-center hover:bg-hover/70 data-selected:bg-selected ${isHoveredParent ? "bg-hover/70" : ""} ${isDimmed ? "opacity-40" : ""}`}
+      className={`absolute inset-x-0 flex min-w-195 h-6.75 cursor-default items-center hover:bg-hover/70 data-selected:bg-selected ${isHoveredParent ? "bg-hover/70" : ""} ${isDimmed ? "opacity-40" : ""}`}
       style={{ top: HEADER_HEIGHT + index * ROW_HEIGHT }}
     >
-      <WaterfallRowHeader className="relative flex h-full min-w-0 items-center gap-1 ps-[calc(11px+(var(--waterfall-level)-1)*14px)] pe-2 data-selected:font-semibold">
+      <WaterfallRowHeader className="tree-indent relative flex h-full w-75 shrink-0 items-center gap-1 pe-2 data-selected:font-semibold">
         <TreeGuides />
         {isBranch ? (
           <WaterfallIndicator className="group relative flex size-4 shrink-0 cursor-pointer items-center justify-center text-muted hover:text-ink">
@@ -276,19 +279,19 @@ function SpanRow({
           </span>
         )}
       </WaterfallRowHeader>
-      <WaterfallCell className="min-w-0 pe-2 text-muted">
+      <WaterfallCell className="w-24 shrink-0 pe-2 text-muted">
         <ServiceName service={span.service} />
       </WaterfallCell>
-      <WaterfallCell className="pe-3.5 text-right tabular-nums">
+      <WaterfallCell className="w-19 shrink-0 pe-3.5 text-right tabular-nums">
         {formatDuration(duration)}
       </WaterfallCell>
       <WaterfallBar
-        className={`${TIMELINE} overflow-hidden ${error ? "service-error" : serviceClass(span.service)}`}
+        className={`relative mr-3.5 h-full min-w-0 flex-1 border-l border-line overflow-hidden ${error ? "service-error" : serviceClass(span.service)}`}
       >
         {end >= range[0] && start <= range[1] && (
-          <div className="absolute top-1 left-(--waterfall-start) flex h-[15px] w-(--waterfall-size) min-w-[3px] overflow-hidden rounded-[3px] border border-(--service) bg-(--service-soft)">
+          <div className="absolute top-1 left-(--waterfall-start) flex h-3.75 w-(--waterfall-size) min-w-0.75 overflow-hidden rounded-sm border border-(--service) bg-(--service-soft)">
             {error && (
-              <span className="ps-1.25 text-[11px] leading-[13px] font-medium whitespace-nowrap text-error-ink">
+              <span className="ps-1.25 text-tiny leading-3.25 font-medium whitespace-nowrap text-error-ink">
                 {error}
               </span>
             )}
@@ -299,7 +302,7 @@ function SpanRow({
             key={eventIndex}
             title={`${name} at ${formatDuration(time)}`}
             data-event={name}
-            className="absolute top-[8px] -ml-[3.5px] size-[7px] rotate-45 border bg-white border-(--service)"
+            className="absolute top-2 size-1.75 -translate-x-1/2 rotate-45 border bg-white border-(--service)"
             style={{ left: `${((time - range[0]) / rangeSize) * 100}%` }}
           />
         ))}
@@ -313,7 +316,7 @@ function SpanRow({
             <div
               key={section.start}
               data-critical=""
-              className="absolute top-[21px] h-0.5 min-w-0.5 bg-(--service)"
+              className="absolute top-5.25 h-0.5 min-w-0.5 bg-(--service)"
               style={{
                 left: `${((section.start - range[0]) / rangeSize) * 100}%`,
                 width: `${((section.end - section.start) / rangeSize) * 100}%`,
@@ -328,20 +331,24 @@ function SpanRow({
 export function WaterfallSkeleton() {
   return (
     <div className="appear-late overflow-hidden" aria-hidden="true">
-      <div className={HEADER}>
-        <div className="ps-7.75">Span</div>
-        <div>Service</div>
-        <div className="pe-3.5 text-right">Duration</div>
-        <div className={TIMELINE} />
+      <div className="sticky top-0 z-10 flex h-7 min-w-195 items-center border-b border-line bg-white text-small text-muted">
+        <div className="w-75 shrink-0 ps-7.75">Span</div>
+        <div className="w-24 shrink-0">Service</div>
+        <div className="w-19 shrink-0 pe-3.5 text-right">Duration</div>
+        <div className="relative mr-3.5 h-full min-w-0 flex-1 border-l border-line" />
       </div>
       {SKELETON_ROWS.map(({ level, name, start, size }) => (
-        <div key={name} className={`${COLUMNS} h-[27px] items-center`}>
-          <div style={{ paddingLeft: 31 + level * 14 }}>
+        <div key={name} className="flex h-6.75 min-w-195 items-center">
+          <div className="w-75 shrink-0" style={{ paddingLeft: 31 + level * 14 }}>
             <SkeletonBox width={name} height={9} />
           </div>
-          <SkeletonBox width={54} height={9} />
-          <SkeletonBox width={42} height={9} className="mr-3.5 ml-auto" />
-          <div className={`${TIMELINE} flex items-center`}>
+          <div className="w-24 shrink-0">
+            <SkeletonBox width={54} height={9} />
+          </div>
+          <div className="w-19 shrink-0 pe-3.5">
+            <SkeletonBox width={42} height={9} className="ml-auto" />
+          </div>
+          <div className="relative mr-3.5 h-full min-w-0 flex-1 border-l border-line flex items-center">
             <div style={{ marginLeft: `${start}%`, width: `${size}%` }}>
               <SkeletonBox width="100%" height={13} />
             </div>
@@ -354,9 +361,7 @@ export function WaterfallSkeleton() {
 
 /** One faint vertical line for each level above the span. */
 function TreeGuides() {
-  return (
-    <span className="absolute inset-y-0 left-[19px] w-[calc((var(--waterfall-level)-1)*14px)] bg-[repeating-linear-gradient(to_right,var(--color-line)_0_1px,transparent_1px_14px)]" />
-  );
+  return <span className="tree-guides absolute inset-y-0 left-4.75" />;
 }
 
 /** Tracks which rows are in view, so a long trace renders only those. */

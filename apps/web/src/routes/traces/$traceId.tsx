@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
-import { CopyButton, ICON_BUTTON_CLASS } from "../../components/icon-button.tsx";
+import { CopyButton } from "../../components/icon-button.tsx";
 import { Icon } from "../../components/icon.tsx";
 import { Message, Page } from "../../components/page.tsx";
 import { ServiceName } from "../../components/service-name.tsx";
@@ -110,20 +110,18 @@ interface TraceLinkProps {
 }
 
 function TraceLink({ label, icon, trace }: TraceLinkProps) {
-  return trace ? (
+  const { traceId } = Route.useParams();
+  return (
     <Link
       to="/traces/$traceId"
-      params={{ traceId: trace.traceId }}
+      params={{ traceId: trace?.traceId ?? traceId }}
+      disabled={!trace}
       aria-label={label}
       title={label}
-      className={ICON_BUTTON_CLASS}
+      className="flex size-6.5 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink aria-disabled:pointer-events-none aria-disabled:opacity-40"
     >
       <Icon name={icon} />
     </Link>
-  ) : (
-    <span role="link" aria-disabled="true" aria-label={label} className={ICON_BUTTON_CLASS}>
-      <Icon name={icon} />
-    </span>
   );
 }
 

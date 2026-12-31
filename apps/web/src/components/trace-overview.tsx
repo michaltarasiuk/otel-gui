@@ -89,7 +89,7 @@ export function TraceOverview({ tree, full, range, onRangeChange }: TraceOvervie
         {ticks.map(({ time, label }) => (
           <div
             key={time}
-            className="absolute inset-y-0 border-l border-grid ps-1 text-[11px] leading-[18px] whitespace-nowrap text-muted tabular-nums"
+            className="absolute inset-y-0 border-l border-grid ps-1 text-tiny leading-4.5 whitespace-nowrap text-muted tabular-nums"
             style={{ left: `${shareOf(time) * 100}%` }}
           >
             {shareOf(time) < LAST_LABEL_AT && label}
@@ -100,7 +100,7 @@ export function TraceOverview({ tree, full, range, onRangeChange }: TraceOvervie
           preserveAspectRatio="none"
           shapeRendering="crispEdges"
           aria-hidden="true"
-          className="absolute inset-x-0 top-[18px] h-[50px] w-full"
+          className="absolute inset-x-0 top-4.5 h-12.5 w-full"
         >
           {lines.map(([className, path]) => (
             <path
@@ -152,5 +152,5 @@ function spanLines({ roots }: SpanTree, [fullStart, fullEnd]: TimeRange) {
 }
 
 function colourOf({ span }: SpanNode) {
-  return (errorLabel(span) === null && serviceClass(span.service)) || "service-error";
+  return errorLabel(span) === null ? serviceClass(span.service) : "service-error";
 }

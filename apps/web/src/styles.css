@@ -6,6 +6,8 @@
   --text-ui--line-height: 18px;
   --text-small: 12px;
   --text-small--line-height: 16px;
+  --text-tiny: 11px;
+  --text-tiny--line-height: 14px;
 
   --color-ink: #26242e;
   --color-muted: #66626f;
@@ -15,9 +17,12 @@
   --color-hover: #f4f2ee;
   --color-selected: #eceaf8;
   --color-focus: #6a5cc8;
+  --color-field: #cfcbc4;
 
   --color-error: #cf3560;
   --color-error-ink: #a81f46;
+  --color-error-soft: #fdf0f3;
+  --color-error-line: #f3cdd8;
 }
 
 @layer base {
@@ -35,6 +40,15 @@
 @layer components {
   .tab {
     @apply h-8 shrink-0 cursor-default border-b-2 border-transparent text-muted hover:text-ink aria-selected:border-ink aria-selected:font-medium aria-selected:text-ink;
+  }
+
+  .tree-indent {
+    padding-inline-start: calc(11px + (var(--waterfall-level) - 1) * 14px);
+  }
+  /* One faint line for each level above the span. */
+  .tree-guides {
+    width: calc((var(--waterfall-level) - 1) * 14px);
+    background: repeating-linear-gradient(to right, var(--color-line) 0 1px, transparent 1px 14px);
   }
 
   /* Fast loads never flash a skeleton. */

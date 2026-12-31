@@ -72,14 +72,14 @@ function TraceTable({ traces }: { traces?: TraceSummary[] }) {
     <table className="w-full min-w-190 table-fixed [&_tr>:first-child]:ps-3.5 border-separate border-spacing-0 text-left tabular-nums [&_td]:h-7.75 [&_td]:border-b [&_td]:border-grid [&_td]:px-3">
       <thead className="text-small text-muted [&_th]:sticky [&_th]:top-0 [&_th]:h-7.25 [&_th]:border-b [&_th]:border-line [&_th]:bg-white [&_th]:px-3 [&_th]:font-normal">
         <tr>
-          <th className="w-[11%]" aria-sort="descending">
+          <th className="w-39.5" aria-sort="descending">
             Started ↓
           </th>
-          <th className="w-[10%]">Service</th>
+          <th className="w-36">Service</th>
           <th>Trace</th>
-          <th className="w-[12%] text-right">Duration</th>
-          <th className="w-[10%] text-right">Spans</th>
-          <th className="w-[12%]">
+          <th className="w-43 text-right">Duration</th>
+          <th className="w-36 text-right">Spans</th>
+          <th className="w-43">
             <span className="ps-5">Errors</span>
           </th>
         </tr>

@@ -1,5 +1,5 @@
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { QuickFilter, QuickFilters } from "../lib/search.ts";
 import { IconButton } from "./icon-button.tsx";
 import { Icon } from "./icon.tsx";
@@ -25,15 +25,12 @@ interface TraceToolbarProps {
   onCollapseAll: () => void;
 }
 
-const BUTTON =
-  "h-6.5 cursor-default rounded-[5px] px-2.25 whitespace-nowrap hover:bg-hover data-pressed:bg-selected data-pressed:font-medium";
-
 export function TraceToolbar(props: TraceToolbarProps) {
   const { filterMatches, matchCount, matchPosition, onStep } = props;
 
   return (
     <div className="flex min-h-9.5 shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-line px-2.5 py-1.25">
-      <label className="flex h-6.5 min-w-0 flex-[0_1_300px] items-center gap-1.5 rounded-[5px] border border-[#cfcbc4] px-2 text-muted focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-focus">
+      <label className="flex h-6.5 min-w-0 basis-75 items-center gap-1.5 rounded-md border border-field px-2 text-muted focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-focus">
         <Icon name="find" size={14} />
         <input
           type="search"
@@ -48,14 +45,13 @@ export function TraceToolbar(props: TraceToolbarProps) {
         />
       </label>
       <Separator />
-      <Toggle
+      <ToolbarToggle
         pressed={props.showCritical}
         onPressedChange={props.onShowCriticalChange}
         title="Underline the time that decided how long the trace took"
-        className={BUTTON}
       >
         Critical path
-      </Toggle>
+      </ToolbarToggle>
       <ToggleGroup
         multiple
         aria-label="Filters"
@@ -63,12 +59,12 @@ export function TraceToolbar(props: TraceToolbarProps) {
         onValueChange={props.onFiltersChange}
         className="flex items-center gap-1.5"
       >
-        <Toggle value="errors" className={BUTTON}>
+        <ToolbarToggle value="errors">
           Errors <Count>{filterMatches.errors.size}</Count>
-        </Toggle>
-        <Toggle value="slowest" title="By self time" className={BUTTON}>
+        </ToolbarToggle>
+        <ToolbarToggle value="slowest" title="By self time">
           Slowest 10% <Count>{filterMatches.slowest.size}</Count>
-        </Toggle>
+        </ToolbarToggle>
       </ToggleGroup>
       {matchCount !== null && (
         <>
@@ -80,18 +76,18 @@ export function TraceToolbar(props: TraceToolbarProps) {
             <IconButton icon="chevronUp" label="Previous match" onClick={() => onStep(-1)} />
             <IconButton icon="chevronDown" label="Next match" onClick={() => onStep(1)} />
           </span>
-          <Toggle
-            pressed={props.hideOthers}
-            onPressedChange={props.onHideOthersChange}
-            className={BUTTON}
-          >
+          <ToolbarToggle pressed={props.hideOthers} onPressedChange={props.onHideOthersChange}>
             Hide others
-          </Toggle>
+          </ToolbarToggle>
         </>
       )}
       <span className="ml-auto flex items-center gap-0.5">
         {props.isZoomed && (
-          <button type="button" onClick={props.onResetZoom} className={BUTTON}>
+          <button
+            type="button"
+            onClick={props.onResetZoom}
+            className="h-6.5 cursor-default rounded-md px-2.25 whitespace-nowrap hover:bg-hover"
+          >
             Reset zoom
           </button>
         )}
@@ -99,6 +95,15 @@ export function TraceToolbar(props: TraceToolbarProps) {
         <IconButton icon="collapse" label="Collapse all" onClick={props.onCollapseAll} />
       </span>
     </div>
+  );
+}
+
+function ToolbarToggle(props: ComponentProps<typeof Toggle>) {
+  return (
+    <Toggle
+      {...props}
+      className="h-6.5 cursor-default rounded-md px-2.25 whitespace-nowrap hover:bg-hover data-pressed:bg-selected data-pressed:font-medium"
+    />
   );
 }
 

@@ -8,8 +8,6 @@ interface IconButtonProps {
   onClick: () => void;
 }
 
-export const ICON_BUTTON_CLASS =
-  "flex size-6.5 shrink-0 items-center justify-center rounded-[5px] text-muted hover:bg-hover hover:text-ink aria-disabled:pointer-events-none aria-disabled:opacity-40";
 const COPIED_MS = 1500;
 
 export function IconButton({ icon, label, onClick }: IconButtonProps) {
@@ -19,7 +17,7 @@ export function IconButton({ icon, label, onClick }: IconButtonProps) {
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={ICON_BUTTON_CLASS}
+      className="flex size-6.5 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink"
     >
       <Icon name={icon} />
     </button>
