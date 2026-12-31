@@ -1,4 +1,5 @@
 import type { Database } from "better-sqlite3";
+import { attributeText } from "./attributes.ts";
 import { addServices } from "./db.ts";
 import type { KeyValueJson } from "./gen/opentelemetry/proto/common/v1/common_pb.js";
 import { histogramRange, millisToNanos } from "./histogram.ts";
@@ -316,9 +317,7 @@ function toSample(point: StoredPoint): Sample {
 function groupOf({ service, attributes }: StoredSeries, key: string | undefined) {
   if (key === undefined) return "";
   if (key === SERVICE_KEY) return service;
-  const { value } =
-    (JSON.parse(attributes) as KeyValueJson[]).find((item) => item.key === key) ?? {};
-  return String(Object.values(value ?? {})[0] ?? "");
+  return attributeText(JSON.parse(attributes) as KeyValueJson[], key);
 }
 
 function groupKeys(stored: StoredSeries[]) {

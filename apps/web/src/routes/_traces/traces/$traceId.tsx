@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { CopyButton } from "../../../components/icon-button.tsx";
 import { Icon } from "../../../components/icon.tsx";
-import { Message, Page } from "../../../components/page.tsx";
+import { Message, Page, Unreachable } from "../../../components/page.tsx";
 import { ServiceName } from "../../../components/service-name.tsx";
 import { TraceView } from "../../../components/trace-view.tsx";
 import { TRACE_VIEWS } from "../../../components/trace-toolbar.tsx";
@@ -121,9 +121,7 @@ function TracePage({ traceId }: { traceId: string }) {
             It may have been cleared, or its spans haven't arrived yet.
           </Message>
         ) : isError ? (
-          <Message title="Can't reach the API">
-            Start it with <code className="font-mono">pnpm dev</code>. This page keeps trying.
-          </Message>
+          <Unreachable />
         ) : (
           <WaterfallSkeleton />
         )}

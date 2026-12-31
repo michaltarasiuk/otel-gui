@@ -1,0 +1,38 @@
+import { parseTimeWindow } from "./time-window.ts";
+import type { TimeWindow } from "./time-window.ts";
+
+const ERROR_SORTS = ["last", "count"] as const;
+const CALL_SORTS = ["calls", "failed", "median", "p95"] as const;
+
+export type ErrorSort = (typeof ERROR_SORTS)[number];
+export type CallSort = (typeof CALL_SORTS)[number];
+
+export interface ErrorFilters extends TimeWindow {
+  query?: string;
+  sort?: ErrorSort;
+  error?: string;
+}
+
+export interface ServiceFilters extends TimeWindow {
+  sort?: CallSort;
+  service?: string;
+}
+
+export function parseErrorFilters(search: Record<string, unknown>): ErrorFilters {
+  const { query, sort, error } = search;
+  return {
+    ...parseTimeWindow(search),
+    query: query === undefined ? undefined : String(query),
+    sort: ERROR_SORTS.find((name) => name === sort),
+    error: error === undefined ? undefined : String(error),
+  };
+}
+
+export function parseServiceFilters(search: Record<string, unknown>): ServiceFilters {
+  const { sort, service } = search;
+  return {
+    ...parseTimeWindow(search),
+    sort: CALL_SORTS.find((name) => name === sort),
+    service: service === undefined ? undefined : String(service),
+  };
+}

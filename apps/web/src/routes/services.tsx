@@ -1,0 +1,101 @@
+import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
+import { useQuery } from "@tanstack/react-query";
+import { createFileRoute } from "@tanstack/react-router";
+import { CallTable } from "../components/call-table.tsx";
+import { ClearData } from "../components/clear-data.tsx";
+import { ListStatus, Message, Page, ReceiverAddress, Unreachable } from "../components/page.tsx";
+import { ServiceDetails } from "../components/service-details.tsx";
+import { ServiceName } from "../components/service-name.tsx";
+import { SidePanel } from "../components/side-panel.tsx";
+import { TimeRangeToggle } from "../components/time-range-toggle.tsx";
+import { Separator, Toolbar } from "../components/toolbar.tsx";
+import { parseServiceFilters } from "../lib/overview-filters.ts";
+import type { ServiceFilters } from "../lib/overview-filters.ts";
+import { callsQuery } from "../lib/queries.ts";
+import { useShortcuts } from "../lib/shortcuts.ts";
+
+export const Route = createFileRoute("/services")({
+  validateSearch: parseServiceFilters,
+  component: ServicesPage,
+});
+
+function ServicesPage() {
+  const filters = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const { data: rows, isError } = useQuery(callsQuery(filters));
+  const selected = rows?.find(({ name }) => name === filters.service)?.name;
+
+  function changeFilters(changed: ServiceFilters) {
+    void navigate({ search: changed, replace: true });
+  }
+
+  function select(service: string | undefined) {
+    changeFilters({ ...filters, service });
+  }
+
+  useShortcuts(selected === undefined ? {} : { Escape: () => select(undefined) });
+
+  return (
+    <Page
+      section="services"
+      path={<h1 className="sr-only">Services</h1>}
+      aside={<ReceiverAddress />}
+      status={<ListStatus count={rows?.length} noun="service" isError={isError} />}
+    >
+      <Toolbar>
+        <span className="px-1 text-muted">Requests and messages each service handled</span>
+        <span className="ml-auto" />
+        <TimeRangeToggle
+          value={filters}
+          onChange={(window) => changeFilters({ ...filters, ...window })}
+        />
+        <Separator />
+        <ClearData onCleared={() => changeFilters({})} />
+      </Toolbar>
+      <Resizable autoSaveId="service-details" className="min-h-0 flex-1">
+        <ResizablePanel id="services" minSize="320px" className="min-w-0">
+          <main className="@container h-full scroll-pt-7.25 overflow-auto">
+            {isError && !rows ? (
+              <Unreachable />
+            ) : rows?.length === 0 ? (
+              <Message title="No calls in this time">
+                Services appear here when they handle a request or a message.
+              </Message>
+            ) : (
+              <CallTable
+                firstColumn="Service"
+                rows={rows}
+                selected={selected}
+                serviceOf={({ name }) => name}
+                sort={filters.sort ?? "calls"}
+                onSortChange={(sort) =>
+                  changeFilters({ ...filters, sort: sort === "calls" ? undefined : sort })
+                }
+                renderName={({ name }) => (
+                  <button
+                    type="button"
+                    data-row
+                    onClick={() => select(name)}
+                    className="flex max-w-full cursor-default font-medium outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+                  >
+                    <ServiceName service={name} />
+                  </button>
+                )}
+              />
+            )}
+          </main>
+        </ResizablePanel>
+        {selected !== undefined && (
+          <SidePanel size="600px">
+            <ServiceDetails
+              key={selected}
+              service={selected}
+              filters={filters}
+              onClose={() => select(undefined)}
+            />
+          </SidePanel>
+        )}
+      </Resizable>
+    </Page>
+  );
+}

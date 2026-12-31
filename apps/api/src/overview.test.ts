@@ -1,0 +1,122 @@
+import { ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
+import type { Context } from "@opentelemetry/api";
+import { hc } from "hono/client";
+import { beforeEach, expect, it } from "vitest";
+import type { AppType } from "./app.ts";
+import { openDatabase } from "./db.ts";
+import { createSdk, exportSpans } from "./test/otel.ts";
+import { startServer } from "./test/server.ts";
+
+let url: string;
+let api: ReturnType<typeof hc<AppType>>["api"];
+let sdk: ReturnType<typeof createSdk>;
+
+beforeEach(async () => {
+  const db = openDatabase(":memory:");
+  const { origin, close } = await startServer(db);
+  url = `${origin}/v1/traces`;
+  api = hc<AppType>(origin).api;
+  sdk = createSdk();
+  return () => {
+    close();
+    db.close();
+  };
+});
+
+function fail(name: string, second: number, message: string, parent: Context = ROOT_CONTEXT) {
+  const span = sdk.tracer.startSpan(name, { startTime: [second, 0] }, parent);
+  span.recordException(new TypeError(message), [second, 0]);
+  span.setStatus({ code: SpanStatusCode.ERROR });
+  span.end([second + 1, 0]);
+}
+
+async function send() {
+  await exportSpans("json", url, await sdk.finishedSpans());
+}
+
+async function listErrors(query: { from?: string; to?: string } = {}) {
+  const res = await api.errors.$get({ query });
+  if (!res.ok) throw new Error(`API responded with ${res.status}`);
+  return (await res.json()).found;
+}
+
+async function summarize(query: { service?: string; from?: string; to?: string } = {}) {
+  const res = await api.calls.$get({ query });
+  if (!res.ok) throw new Error(`API responded with ${res.status}`);
+  return (await res.json()).summary;
+}
+
+it("puts the same error in one row", async () => {
+  fail("load", 1000, "Order 1 not found");
+  fail("load", 1090, "Order 2 not found");
+  fail("load", 1090, "Out of memory");
+  await send();
+
+  const found = await listErrors();
+
+  expect(found?.errors).toMatchObject([
+    { type: "TypeError", message: "Out of memory", count: 1 },
+    {
+      type: "TypeError",
+      message: "Order 2 not found",
+      operation: "load",
+      count: 2,
+      traceCount: 2,
+      firstSeen: "1000000000000",
+      lastSeen: "1090000000000",
+      occurrences: [{ message: "Order 2 not found" }, { message: "Order 1 not found" }],
+    },
+  ]);
+  expect(found?.errors[1]?.counts.filter((count) => count > 0)).toEqual([1, 1]);
+});
+
+it("counts an error where it started, not in every span it went through", async () => {
+  const parent = sdk.tracer.startSpan("request", { startTime: [1000, 0] });
+  fail("query", 1000, "Connection refused", trace.setSpan(ROOT_CONTEXT, parent));
+  parent.setStatus({ code: SpanStatusCode.ERROR, message: "Internal error" });
+  parent.end([1002, 0]);
+  await send();
+
+  expect((await listErrors())?.errors).toMatchObject([{ operation: "query", count: 1 }]);
+});
+
+it("lists errors of the requested time only", async () => {
+  fail("early", 1000, "Early");
+  fail("late", 2000, "Late");
+  await send();
+
+  const found = await listErrors({ from: "1500000", to: "2500000" });
+
+  expect(found?.errors.map(({ message }) => message)).toEqual(["Late"]);
+  expect(await listErrors({ from: "3000000" })).toBeNull();
+});
+
+it("summarizes the calls a service received", async () => {
+  for (const [name, seconds] of [
+    ["GET /", 1],
+    ["GET /", 3],
+    ["GET /slow", 9],
+  ] as const) {
+    const request = sdk.tracer.startSpan(name, { kind: SpanKind.SERVER, startTime: [1000, 0] });
+    const context = trace.setSpan(ROOT_CONTEXT, request);
+    sdk.tracer.startSpan("query", { startTime: [1000, 0] }, context).end([1001, 0]);
+    if (seconds === 9) request.setStatus({ code: SpanStatusCode.ERROR });
+    request.end([1000 + seconds, 0]);
+  }
+  await send();
+
+  const summary = await summarize();
+  const [service] = summary?.rows ?? [];
+
+  expect(summary?.rows).toHaveLength(1);
+  expect(service).toMatchObject({ calls: 3, failed: 1, median: 3000 });
+  expect(service?.callCounts.filter((count) => count > 0)).toEqual([3]);
+  expect(service?.failedCounts.filter((count) => count > 0)).toEqual([1]);
+
+  const operations = await summarize({ service: service?.name });
+  expect(operations?.rows).toMatchObject([
+    { name: "GET /", calls: 2, failed: 0, median: 2000 },
+    { name: "GET /slow", calls: 1, failed: 1, p95: 9000 },
+  ]);
+  expect(await summarize({ service: "unknown" })).toBeNull();
+});

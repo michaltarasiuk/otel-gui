@@ -1,14 +1,14 @@
-import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
+import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { SkeletonBox } from "skullet/react";
-import { DataTable } from "../components/data-table.tsx";
+import { DataTable, SkeletonRows } from "../components/data-table.tsx";
 import { LogDetails } from "../components/log-details.tsx";
 import { LogLevel } from "../components/log-level.tsx";
 import { LogToolbar } from "../components/log-toolbar.tsx";
-import { Message, Page, ReceiverAddress } from "../components/page.tsx";
+import { Message, Page, ReceiverAddress, Unreachable } from "../components/page.tsx";
 import { ServiceName } from "../components/service-name.tsx";
+import { SidePanel } from "../components/side-panel.tsx";
 import { TimeHistogram } from "../components/time-histogram.tsx";
 import { OTLP_ADDRESS } from "../lib/api.ts";
 import { formatRecentTime } from "../lib/format.ts";
@@ -28,7 +28,9 @@ export const Route = createFileRoute("/logs")({
 });
 
 const MAX_LISTED = 500;
-const SKELETON_WIDTHS = [220, 340, 180, 290, 260, 400, 210, 320, 240, 370, 200, 310, 280, 350];
+const SKELETON_ROWS = [220, 340, 180, 290, 260, 400, 210, 320, 240, 370, 200, 310, 280, 350].map(
+  (width) => [78, 50, 54, width],
+);
 const HISTOGRAM_SERIES = [
   { name: "errors", className: "bg-error" },
   { name: "warnings", className: "bg-yellow" },
@@ -93,9 +95,7 @@ function LogsPage() {
         <ResizablePanel id="logs" minSize="320px" className="min-w-0">
           <main className="h-full scroll-pt-7.25 overflow-auto">
             {isError && !list ? (
-              <Message title="Can't reach the API">
-                Start it with <code className="font-mono">pnpm dev</code>. This page keeps trying.
-              </Message>
+              <Unreachable />
             ) : list?.logs.length === 0 && isFiltered ? (
               <Message title="No matching logs">
                 New ones appear here as they arrive.
@@ -129,32 +129,16 @@ function LogsPage() {
                     onSelect={setSelected}
                   />
                 ) : (
-                  <tbody aria-hidden="true" className="appear-late">
-                    {SKELETON_WIDTHS.map((width) => (
-                      <tr key={width}>
-                        {[78, 50, 54, width].map((size) => (
-                          <td key={size}>
-                            <SkeletonBox width={size} height={9} />
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
+                  <SkeletonRows rows={SKELETON_ROWS} />
                 )}
               </DataTable>
             )}
           </main>
         </ResizablePanel>
         {selected && (
-          <>
-            <ResizableHandle
-              aria-label="Resize details"
-              className="w-px bg-line focus-visible:bg-focus data-dragging:bg-focus data-hovering:bg-focus"
-            />
-            <ResizablePanel id="details" defaultSize="392px" minSize="280px" className="min-w-0">
-              <LogDetails key={selected.id} log={selected} onClose={() => setSelected(null)} />
-            </ResizablePanel>
-          </>
+          <SidePanel size="392px">
+            <LogDetails key={selected.id} log={selected} onClose={() => setSelected(null)} />
+          </SidePanel>
         )}
       </Resizable>
     </Page>
@@ -191,7 +175,7 @@ function LogRows({ logs, selectedId, onSelect }: LogRowsProps) {
               type="button"
               data-row
               onClick={() => onSelect(log)}
-              className="cursor-default outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+              className="block w-full cursor-default truncate text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
             >
               {log.body || log.eventName}
             </button>

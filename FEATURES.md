@@ -61,9 +61,9 @@
 
 ## Overview
 
-- [ ] Errors page: the same error in one row, with a count and its traces
-- [ ] Services page: traffic, error rate and p95
-- [ ] Small charts in tables
+- [x] Errors page: the same error in one row, with a count and its traces
+- [x] Services page: traffic, error rate and p95
+- [x] Small charts in tables
 - [ ] Service map
 
 ## Whole app

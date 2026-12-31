@@ -1,4 +1,5 @@
 import Database from "better-sqlite3";
+import { IS_ENTRY } from "./calls.ts";
 import type { KeyValueJson } from "./gen/opentelemetry/proto/common/v1/common_pb.js";
 import type { Span_EventJson, Span_LinkJson } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
 import { histogramRange, millisToNanos, NANOS_PER_MILLI } from "./histogram.ts";
@@ -99,6 +100,14 @@ export function openDatabase(path: string) {
     CREATE INDEX IF NOT EXISTS spans_summary ON spans (
       project_id, trace_id, start_time_unix_nano, end_time_unix_nano, status_code, service, name
     );
+    CREATE INDEX IF NOT EXISTS spans_failed ON spans (project_id, start_time_unix_nano)
+    WHERE status_code = 2;
+    CREATE INDEX IF NOT EXISTS spans_failed_parents ON spans (project_id, trace_id, parent_span_id)
+    WHERE status_code = 2;
+    CREATE INDEX IF NOT EXISTS spans_entries ON spans (
+      project_id, start_time_unix_nano, end_time_unix_nano, service, name, status_code,
+      parent_span_id, kind
+    ) WHERE ${IS_ENTRY};
     CREATE TABLE IF NOT EXISTS services (
       project_id TEXT NOT NULL,
       service TEXT NOT NULL,

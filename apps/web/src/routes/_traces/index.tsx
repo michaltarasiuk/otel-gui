@@ -6,7 +6,7 @@ import { CommonAttributes } from "../../components/common-attributes.tsx";
 import { DataTable, SortableHeader } from "../../components/data-table.tsx";
 import { DurationChart } from "../../components/duration-chart.tsx";
 import { Icon } from "../../components/icon.tsx";
-import { Message, Page, ReceiverAddress } from "../../components/page.tsx";
+import { Message, Page, ReceiverAddress, Unreachable } from "../../components/page.tsx";
 import { ServiceName } from "../../components/service-name.tsx";
 import { TimeHistogram } from "../../components/time-histogram.tsx";
 import { TraceListToolbar } from "../../components/trace-list-toolbar.tsx";
@@ -120,9 +120,7 @@ function TracesPage() {
       )}
       <main className="min-h-0 flex-1 scroll-pt-7.25 overflow-auto">
         {isError && !traces ? (
-          <Message title="Can't reach the API">
-            Start it with <code className="font-mono">pnpm dev</code>. This page keeps trying.
-          </Message>
+          <Unreachable />
         ) : traces?.length === 0 && isFiltering(filters) ? (
           <Message title="No matching traces">
             New ones appear here as they arrive.

@@ -10,12 +10,19 @@ import type { MetricFilters } from "./metric-filters.ts";
 import { loadServices, rememberServices } from "./services.ts";
 import type { Timeline } from "./timeline.ts";
 import { timeLimits } from "./time-window.ts";
+import type { TimeWindow } from "./time-window.ts";
 import type { TraceFilters } from "./trace-filters.ts";
 
 export type TraceSummary = InferResponseType<typeof api.traces.$get, 200>["traces"][number];
 export type Log = InferResponseType<typeof api.logs.$get, 200>["logs"][number];
 export type Metric = NonNullable<InferResponseType<typeof api.metrics.data.$get, 200>["metric"]>;
 export type MetricSummary = InferResponseType<typeof api.metrics.$get, 200>["metrics"][number];
+export type ErrorGroup = NonNullable<
+  InferResponseType<typeof api.errors.$get, 200>["found"]
+>["errors"][number];
+export type CallSummary = NonNullable<
+  InferResponseType<typeof api.calls.$get, 200>["summary"]
+>["rows"][number];
 export type CommonAttribute = InferResponseType<
   typeof api.traces.common.$get,
   200
@@ -93,6 +100,27 @@ export function metricQuery(name: string, { groupBy, last, from, to }: MetricFil
     });
     if (!res.ok) throw new Error(`API responded with ${res.status}`);
     return (await res.json()).metric;
+  });
+}
+
+export function errorsQuery({ last, from, to }: TimeWindow) {
+  return liveQuery(["errors", { last, from, to }], async () => {
+    const res = await api.errors.$get({ query: timeLimits({ last, from, to }) });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    const { found } = await res.json();
+    const errors = found?.errors ?? [];
+    await rememberServices(errors.map(({ service }) => service));
+    return { errors, isCut: found?.isCut ?? false };
+  });
+}
+
+export function callsQuery({ last, from, to }: TimeWindow, service?: string) {
+  return liveQuery(["calls", { service, last, from, to }], async () => {
+    const res = await api.calls.$get({ query: { service, ...timeLimits({ last, from, to }) } });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    const rows = (await res.json()).summary?.rows ?? [];
+    if (service === undefined) await rememberServices(rows.map(({ name }) => name));
+    return rows;
   });
 }
 

@@ -8,6 +8,8 @@ const SECTIONS = [
   { name: "traces", label: "Traces", to: "/" },
   { name: "logs", label: "Logs", to: "/logs" },
   { name: "metrics", label: "Metrics", to: "/metrics" },
+  { name: "errors", label: "Errors", to: "/errors" },
+  { name: "services", label: "Services", to: "/services" },
 ] as const;
 
 type Section = (typeof SECTIONS)[number]["name"];
@@ -68,5 +70,34 @@ export function Message({ title, children }: { title: string; children: ReactNod
       <h2 className="mb-1 text-sm font-semibold text-ink">{title}</h2>
       {children}
     </div>
+  );
+}
+
+export function Unreachable() {
+  return (
+    <Message title="Can't reach the API">
+      Start it with <code className="font-mono">pnpm dev</code>. This page keeps trying.
+    </Message>
+  );
+}
+
+interface ListStatusProps {
+  count?: number;
+  noun: string;
+  isError: boolean;
+  children?: ReactNode;
+}
+
+export function ListStatus({ count, noun, isError, children }: ListStatusProps) {
+  return (
+    <>
+      {count !== undefined && (
+        <span>
+          <span className="text-ink">{count}</span> {count === 1 ? noun : `${noun}s`}
+        </span>
+      )}
+      {isError && <span className="text-error-ink">Can't reach the API, retrying</span>}
+      {children}
+    </>
   );
 }

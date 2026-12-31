@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SkeletonBox } from "skullet/react";
 
 interface DataTableProps {
   className?: string;
@@ -41,5 +42,21 @@ export function SortableHeader(props: SortableHeaderProps) {
         </span>
       </button>
     </th>
+  );
+}
+
+export function SkeletonRows({ rows }: { rows: number[][] }) {
+  return (
+    <tbody aria-hidden="true" className="appear-late">
+      {rows.map((widths, row) => (
+        <tr key={row}>
+          {widths.map((width, column) => (
+            <td key={column}>
+              <SkeletonBox width={width} height={9} />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
   );
 }

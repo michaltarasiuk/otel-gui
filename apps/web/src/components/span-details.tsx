@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsList, TabsPanel } from "@ui-sdk/react/tabs";
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { errorLabel, findAttribute, isException } from "../lib/attributes.ts";
 import type { SpanEvent } from "../lib/attributes.ts";
 import { curlCommand } from "../lib/curl.ts";
@@ -10,11 +9,11 @@ import { traceLogsQuery, usualDurationQuery } from "../lib/queries.ts";
 import type { Span } from "../lib/queries.ts";
 import type { SpanNode } from "../lib/span-tree.ts";
 import { AttributeList, DetailsHeader, Empty, Facts, Row, Tab } from "./details.tsx";
+import { ErrorBox } from "./error-box.tsx";
 import { CopyButton } from "./icon-button.tsx";
 import { SpanLogs } from "./span-logs.tsx";
 
 const SPAN_KINDS = ["", "internal", "server", "client", "producer", "consumer"];
-const FRAMES_SHOWN = 3;
 const MIN_SLOWDOWN = 2;
 
 interface SpanDetailsProps {
@@ -163,44 +162,16 @@ export function GroupDetails({ node, onClose }: SpanDetailsProps) {
 }
 
 function Failure({ span }: { span: Span }) {
-  const [showAll, setShowAll] = useState(false);
   const exception = span.events.find(isException)?.attributes;
   const title = findAttribute(exception, "exception.type") || errorLabel(span);
-  const message = findAttribute(exception, "exception.message") || span.statusMessage;
-  const stack = findAttribute(exception, "exception.stacktrace");
   if (!title) return null;
 
-  const lines = stack.split("\n").filter((line) => line.trim() !== "");
-  // JavaScript and Java repeat the error above its frames.
-  const frames = lines[0]?.includes(title) ? lines.slice(1) : lines;
-  const hiddenCount = showAll ? 0 : Math.max(frames.length - FRAMES_SHOWN, 0);
-
   return (
-    <div className="group relative border-y border-error-line bg-error-soft px-3.5 pt-2 pb-2.5">
-      <p className="wrap-anywhere">
-        <span className="font-semibold text-error-ink">{title}</span> {message}
-      </p>
-      {frames.length > 0 && (
-        <div className="mt-1 font-mono text-small leading-4.5 text-muted">
-          <pre className="wrap-anywhere whitespace-pre-wrap">
-            {frames
-              .slice(0, frames.length - hiddenCount)
-              .map((frame) => frame.replace(/^\s+at /, "at "))
-              .join("\n")}
-          </pre>
-          {hiddenCount > 0 && (
-            <button type="button" onClick={() => setShowAll(true)} className="text-ink underline">
-              {hiddenCount} more {hiddenCount === 1 ? "frame" : "frames"}
-            </button>
-          )}
-        </div>
-      )}
-      <HoverCopy
-        text={stack || [title, message].filter(Boolean).join(": ")}
-        label="Copy error"
-        className="top-1 right-2 bg-error-soft"
-      />
-    </div>
+    <ErrorBox
+      title={title}
+      message={findAttribute(exception, "exception.message") || span.statusMessage}
+      stack={findAttribute(exception, "exception.stacktrace")}
+    />
   );
 }
 
@@ -219,15 +190,5 @@ function Event({ event, span }: { event: SpanEvent; span: Span }) {
       </h3>
       <AttributeList attributes={event.attributes ?? []} />
     </div>
-  );
-}
-
-function HoverCopy({ text, label, className }: { text: string; label: string; className: string }) {
-  return (
-    <span
-      className={`absolute opacity-0 group-hover:opacity-100 focus-within:opacity-100 ${className}`}
-    >
-      <CopyButton text={text} label={label} />
-    </span>
   );
 }

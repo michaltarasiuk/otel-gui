@@ -2,6 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import type { Database } from "better-sqlite3";
 import { Hono } from "hono";
 import * as z from "zod";
+import { summarizeCalls } from "./calls.ts";
 import {
   commonAttributes,
   countSpans,
@@ -13,6 +14,7 @@ import {
   traceHistogram,
   usualDuration,
 } from "./db.ts";
+import { listErrors } from "./errors.ts";
 import { listLogs, logHistogram } from "./log-store.ts";
 import { listMetrics, readMetric } from "./metric-store.ts";
 import { requireLocalHost } from "./middleware.ts";
@@ -67,6 +69,10 @@ const MetricQuery = z.object({
   to: TimeLimit,
 });
 
+const ErrorsQuery = z.object({ from: TimeLimit, to: TimeLimit });
+
+const CallsQuery = z.object({ service: z.string().optional(), from: TimeLimit, to: TimeLimit });
+
 export function createApp(db: Database) {
   // Keep routes chained: the web app's typed client is inferred from this expression.
   return new Hono()
@@ -83,6 +89,12 @@ export function createApp(db: Database) {
     .get("/metrics", (c) => c.json({ metrics: listMetrics(db, DEFAULT_PROJECT_ID) }, 200))
     .get("/metrics/data", zValidator("query", MetricQuery), (c) =>
       c.json({ metric: readMetric(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+    )
+    .get("/errors", zValidator("query", ErrorsQuery), (c) =>
+      c.json({ found: listErrors(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+    )
+    .get("/calls", zValidator("query", CallsQuery), (c) =>
+      c.json({ summary: summarizeCalls(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
     )
     .get("/usual-duration", zValidator("query", OperationQuery), (c) =>
       c.json(usualDuration(db, DEFAULT_PROJECT_ID, c.req.valid("query")), 200),

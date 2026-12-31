@@ -4,7 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { ClearData } from "../components/clear-data.tsx";
 import { MetricDetails } from "../components/metric-details.tsx";
-import { Message, Page, ReceiverAddress } from "../components/page.tsx";
+import { ListStatus, Message, Page, ReceiverAddress, Unreachable } from "../components/page.tsx";
 import { TimeRangeToggle } from "../components/time-range-toggle.tsx";
 import { SearchField, Separator, Toolbar } from "../components/toolbar.tsx";
 import { OTLP_ADDRESS } from "../lib/api.ts";
@@ -40,17 +40,7 @@ function MetricsPage() {
       section="metrics"
       path={<h1 className="sr-only">Metrics</h1>}
       aside={<ReceiverAddress />}
-      status={
-        <>
-          {metrics && (
-            <span>
-              <span className="text-ink">{found?.length}</span>{" "}
-              {found?.length === 1 ? "metric" : "metrics"}
-            </span>
-          )}
-          {isError && <span className="text-error-ink">Can't reach the API, retrying</span>}
-        </>
-      }
+      status={<ListStatus count={found?.length} noun="metric" isError={isError} />}
     >
       <Toolbar>
         <SearchField
@@ -70,9 +60,7 @@ function MetricsPage() {
       </Toolbar>
       {isError && !metrics ? (
         <main className="min-h-0 flex-1 overflow-auto">
-          <Message title="Can't reach the API">
-            Start it with <code className="font-mono">pnpm dev</code>. This page keeps trying.
-          </Message>
+          <Unreachable />
         </main>
       ) : metrics?.length === 0 ? (
         <main className="min-h-0 flex-1 overflow-auto">
