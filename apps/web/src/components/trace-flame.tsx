@@ -31,6 +31,7 @@ export function TraceFlame(props: TraceFlameProps) {
   const bars = useMemo(() => flameBars(roots), [roots]);
   useWheelZoom({ scroller, timeline, range, full, onRangeChange });
 
+  const matchIds = matches && new Set([...matches].map(({ value }) => value));
   const [start, end] = range;
   const size = end - start;
   const rowCount = bars.reduce((count, { row }) => Math.max(count, row + 1), 0);
@@ -56,7 +57,7 @@ export function TraceFlame(props: TraceFlameProps) {
         <div className="relative" style={{ height: rowCount * ROW_HEIGHT }}>
           {visibleBars(bars, range).map(({ node, row }) => {
             const { value, label, duration, span } = node;
-            const isDimmed = matches !== null && !matches.has(node);
+            const isDimmed = matchIds !== null && !matchIds.has(value);
             const left = Math.max(node.start, start);
             return (
               <button

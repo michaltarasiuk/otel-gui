@@ -8,18 +8,18 @@ export interface FlameBar {
 
 export function flameBars(roots: SpanNode[]) {
   const bars: FlameBar[] = [];
-  const rowOf = new Map<SpanNode, number>();
+  const rowOf = new Map<string, number>();
   const placed: SpanNode[][] = [];
 
   for (const node of rowsInOrder(roots)) {
     if (node.isGroup) continue;
     const parent = node.parent?.isGroup ? node.parent.parent : node.parent;
-    let row = parent ? (rowOf.get(parent) ?? 0) + 1 : 0;
+    let row = parent ? (rowOf.get(parent.value) ?? 0) + 1 : 0;
     while (!insert((placed[row] ??= []), node)) row += 1;
-    rowOf.set(node, row);
+    rowOf.set(node.value, row);
     bars.push({ node, row });
   }
-  return bars;
+  return bars.toSorted((a, b) => a.node.start - b.node.start);
 }
 
 function insert(row: SpanNode[], node: SpanNode) {

@@ -13,10 +13,16 @@ mkdirSync(dirname(env.DATABASE_PATH), { recursive: true });
 const db = openDatabase(env.DATABASE_PATH);
 const root = createRoot(db);
 
-setInterval(() => {
-  deleteOldTraces(db, DEFAULT_PROJECT_ID, env.MAX_SPANS);
-  deleteOldLogs(db, DEFAULT_PROJECT_ID, env.MAX_LOGS);
-}, CLEANUP_MS);
+function cleanUp() {
+  try {
+    deleteOldTraces(db, DEFAULT_PROJECT_ID, env.MAX_SPANS);
+    deleteOldLogs(db, DEFAULT_PROJECT_ID, env.MAX_LOGS);
+  } catch (error) {
+    console.error("Couldn't delete old data, trying again in a minute.", error);
+  }
+}
+
+setInterval(cleanUp, CLEANUP_MS);
 
 serve({ fetch: root.fetch, hostname: LOOPBACK_HOST, port: env.PORT }, (info) => {
   console.log(`api listening on http://${LOOPBACK_HOST}:${info.port}`);

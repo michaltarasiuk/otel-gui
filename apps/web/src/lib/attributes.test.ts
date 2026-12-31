@@ -30,6 +30,7 @@ test("writes a search for an attribute", () => {
 test("writes a search for a name", () => {
   expect(wordTerm("checkout")).toBe("checkout");
   expect(wordTerm("SELECT users WHERE id=$1")).toBe('"SELECT users WHERE id=$1"');
+  expect(wordTerm("a".repeat(2000))).toBeNull();
 });
 
 test("names the reason a span failed", () => {

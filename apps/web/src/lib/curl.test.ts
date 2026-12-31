@@ -20,7 +20,7 @@ test("repeats a client request with its headers", () => {
       ],
     }),
   ).toBe(
-    String.raw`curl -X GET 'https://example.com/orders?id=1&all=true' \
+    String.raw`curl --globoff -X GET 'https://example.com/orders?id=1&all=true' \
   -H 'accept: it'\''s/json'`,
   );
 });
@@ -35,7 +35,15 @@ test("builds the address of a server request", () => {
         text("url.path", "/orders"),
       ],
     }),
-  ).toBe("curl -X POST http://localhost:3000/orders");
+  ).toBe("curl --globoff -X POST http://localhost:3000/orders");
+});
+
+test("asks only for headers in a HEAD request", () => {
+  expect(
+    curlCommand({
+      attributes: [text("http.request.method", "HEAD"), text("url.full", "https://example.com")],
+    }),
+  ).toBe("curl --globoff --head https://example.com");
 });
 
 test("skips spans that aren't HTTP requests", () => {

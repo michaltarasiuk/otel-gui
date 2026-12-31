@@ -54,7 +54,9 @@ function TracesPage() {
     enabled: filters.chart === "duration",
   });
   const livePage = { list: liveList, histogram: liveHistogram, points: livePoints };
-  const { list, histogram, points } = paused ?? livePage;
+  const list = paused?.list ?? liveList;
+  const histogram = paused?.histogram ?? liveHistogram;
+  const points = paused?.points ?? livePoints;
   const [selection, setSelection] = useState<DurationSelection | null>(null);
   const traces = list?.traces;
 
@@ -126,7 +128,9 @@ function TracesPage() {
             New ones appear here as they arrive.
             <button
               type="button"
-              onClick={() => changeFilters({ ...NO_FILTERS, sort: filters.sort })}
+              onClick={() =>
+                changeFilters({ ...NO_FILTERS, sort: filters.sort, chart: filters.chart })
+              }
               className="mt-3 block h-6.5 cursor-default rounded-md border border-field px-2.25 text-ink hover:bg-hover"
             >
               Clear filters

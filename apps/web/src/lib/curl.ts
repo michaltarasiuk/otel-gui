@@ -22,7 +22,7 @@ export function curlCommand({ attributes }: Pick<Span, "attributes">) {
     .filter(({ name }) => !HIDDEN_HEADERS.has(name));
 
   return [
-    `curl -X ${quote(method)} ${quote(url)}`,
+    `curl --globoff ${method === "HEAD" ? "--head" : `-X ${quote(method)}`} ${quote(url)}`,
     ...headers.flatMap(({ name, values }) =>
       values.map((value) => `-H ${quote(`${name}: ${value}`)}`),
     ),

@@ -51,7 +51,8 @@ function LogsPage() {
   const [paused, setPaused] = useState<PausedPage | null>(null);
   const [selected, setSelected] = useState<Log | null>(null);
   const livePage = { list: liveList, histogram: liveHistogram };
-  const { list, histogram } = paused ?? livePage;
+  const list = paused?.list ?? liveList;
+  const histogram = paused?.histogram ?? liveHistogram;
   const isFiltered = Object.values(draft).some((value) => value !== undefined);
 
   useShortcuts(selected ? { Escape: () => setSelected(null) } : {});

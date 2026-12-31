@@ -27,33 +27,39 @@ export function searchSql(query: string, textColumns: string[]) {
 }
 
 function attributeMatches(index: number) {
-  const isEqual = STORED_VALUES.map((_, i) => `stored LIKE @value${index}_${i} ESCAPE '\\'`);
+  const indexes = STORED_VALUES.map((_, i) => `${index}_${i}`);
+  const isFirst = indexes.map((i) => `rest LIKE @value${i} ESCAPE '\\'`).join(" OR ");
+  const isLater = indexes.map((i) => `rest LIKE @later${i} ESCAPE '\\'`).join(" OR ");
   const matches = ["attributes", "resource_attributes"].map((column) => {
     const position = `instr(${column}, @key${index})`;
     // LIMIT stops SQLite from inlining the subquery and finding the key again for every LIKE.
     return `EXISTS (
       SELECT 1
       FROM (
-        SELECT substr(${column}, ${position} + length(@key${index}), @length${index}) AS stored
+        SELECT substr(${column}, ${position} + length(@key${index})) AS rest
         WHERE ${position} > 0
         LIMIT 1
       )
-      WHERE ${isEqual.join(" OR ")}
+      WHERE ${isFirst} OR (instr(rest, @key${index}) > 0 AND (${isLater}))
     )`;
   });
   return `(${matches.join(" OR ")})`;
 }
 
 function attributeParameters({ key, value }: { key: string; value: string }, index: number) {
+  const storedKey = `"key":${JSON.stringify(key)},"value":{`;
   const values = STORED_VALUES.map((toStored) => toStored(JSON.stringify(value)));
   return {
-    [`key${index}`]: `"key":${JSON.stringify(key)},"value":{`,
-    [`length${index}`]: Math.max(...values.map(({ length }) => length)),
+    [`key${index}`]: storedKey,
     ...Object.fromEntries(
-      values.map((stored, i) => [
-        `value${index}_${i}`,
-        `${stored.replaceAll(/[%_\\]/g, String.raw`\$&`)}%`,
+      values.flatMap((stored, i) => [
+        [`value${index}_${i}`, `${escapeLike(stored)}%`],
+        [`later${index}_${i}`, `%${escapeLike(storedKey + stored)}%`],
       ]),
     ),
   };
+}
+
+function escapeLike(text: string) {
+  return text.replaceAll(/[%_\\]/g, String.raw`\$&`);
 }

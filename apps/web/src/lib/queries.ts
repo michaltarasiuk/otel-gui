@@ -25,6 +25,7 @@ export interface TraceList {
 }
 
 const REFRESH_MS = 1000;
+const MAX_REFRESH_MS = 10_000;
 const WAIT_FACTOR = 10;
 const MAX_TRACE_LOGS = "2000";
 const MIN_USUAL_CALLS = 3;
@@ -152,7 +153,8 @@ function liveQuery<Data>(queryKey: QueryKey, load: () => Promise<Data>) {
     queryFn: async () => {
       const started = performance.now();
       const data = await load();
-      refreshWaits.set(hash, Math.max(REFRESH_MS, (performance.now() - started) * WAIT_FACTOR));
+      const wait = (performance.now() - started) * WAIT_FACTOR;
+      refreshWaits.set(hash, Math.min(Math.max(wait, REFRESH_MS), MAX_REFRESH_MS));
       return data;
     },
     placeholderData: keepPreviousData,

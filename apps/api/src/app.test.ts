@@ -152,6 +152,45 @@ describe("filters", () => {
     }
   });
 
+  it("finds an attribute whose key also appears inside another one", async () => {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        resourceSpans: [
+          {
+            scopeSpans: [
+              {
+                spans: [
+                  {
+                    traceId: "1".repeat(32),
+                    spanId: "1".repeat(16),
+                    name: "nested",
+                    startTimeUnixNano: "1",
+                    endTimeUnixNano: "2",
+                    attributes: [
+                      {
+                        key: "response",
+                        value: {
+                          kvlistValue: { values: [{ key: "status", value: { intValue: 1 } }] },
+                        },
+                      },
+                      { key: "status", value: { intValue: 500 } },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    expect(await listNames({ query: "status=500" })).toEqual(["nested"]);
+    expect(await listNames({ query: "status=5" })).toEqual([]);
+  });
+
   it("ignores case in every alphabet", async () => {
     const { tracer, finishedSpans } = createSdk();
     tracer.startSpan("Łódź").end();

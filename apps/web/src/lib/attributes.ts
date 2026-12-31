@@ -30,6 +30,7 @@ export function attributeTerm(key: string, text: string) {
 }
 
 export function wordTerm(text: string) {
+  if (text.length > MAX_SEARCHED_LENGTH) return null;
   return /[\s="]/.test(text) ? quote(text) : text;
 }
 
