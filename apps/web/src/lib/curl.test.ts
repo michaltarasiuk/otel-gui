@@ -1,4 +1,6 @@
+import { hideSpanSecrets } from "@otel-gui/api/hide-secrets";
 import { expect, test } from "vitest";
+import { testSpan } from "../test/spans.ts";
 import { curlCommand } from "./curl.ts";
 
 function text(key: string, stringValue: string) {
@@ -48,4 +50,20 @@ test("asks only for headers in a HEAD request", () => {
 
 test("skips spans that aren't HTTP requests", () => {
   expect(curlCommand({ attributes: [text("db.system.name", "postgresql")] })).toBeNull();
+});
+
+test("keeps its shape when secrets are hidden", () => {
+  const attributes = [
+    text("http.request.method", "GET"),
+    text("url.full", "https://example.com/?token=abc&id=1"),
+    {
+      key: "http.request.header.authorization",
+      value: { arrayValue: { values: [{ stringValue: "Bearer abcdefghijk" }] } },
+    },
+  ];
+
+  expect(curlCommand(hideSpanSecrets(testSpan("get", null, 0, 1, { attributes })))).toBe(
+    String.raw`curl --globoff -X GET 'https://example.com/?token=[hidden]&id=1' \
+  -H 'authorization: [hidden]'`,
+  );
 });

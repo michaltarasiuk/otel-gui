@@ -74,7 +74,7 @@
 - [ ] Stay fast with a trace of 10,000 spans and a full database
 - [x] Run everything with one command on one port
 - [x] OTLP over gRPC on port 4317
-- [ ] MCP server, so a coding agent can read traces, logs and metrics
+- [x] MCP server, so a coding agent can read traces, logs and metrics
 - [x] Setup guide with code to copy for Node, Python, Go and Java
 - [x] Compare an operation before and after a change, by service version
 - [x] Notification about an error that never happened before
@@ -87,7 +87,7 @@
 - [x] Hint about broken traces, when a service doesn't pass the context on
 - [x] Similar logs in one row
 - [x] Search traces and logs at once from the command menu
-- [ ] Hide passwords, tokens and emails in everything that leaves the app
+- [x] Hide passwords, tokens and emails in everything that leaves the app
 - [ ] End-to-end tests of the most important flows
 - [ ] README and screenshots for everything above
 

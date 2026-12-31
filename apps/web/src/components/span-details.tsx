@@ -1,3 +1,4 @@
+import { hideSpanSecrets } from "@otel-gui/api/hide-secrets";
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsList, TabsPanel } from "@ui-sdk/react/tabs";
 import { Link } from "@tanstack/react-router";
@@ -26,9 +27,10 @@ interface SpanDetailsProps {
 export function SpanDetails({ node, onClose }: SpanDetailsProps) {
   const { span, start, duration, selfTime } = node;
   const { attributes, events, links, resourceAttributes } = span;
-  const json = JSON.stringify(span, null, 2);
+  const shared = hideSpanSecrets(span);
+  const json = JSON.stringify(shared, null, 2);
   const aiCall = readAiCall(span);
-  const curl = curlCommand(span);
+  const curl = curlCommand(shared);
   const { data: usual = null } = useQuery(usualDurationQuery(span));
   const { data: traceLogs = [] } = useQuery(traceLogsQuery(span.traceId));
   const logs = traceLogs.filter(({ spanId }) => spanId === span.spanId);
@@ -37,13 +39,15 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
   return (
     <section aria-label="Span details" className="h-full overflow-auto">
       <DetailsHeader
-        title={span.name}
+        title={node.label}
         service={span.service}
         kind={SPAN_KINDS[span.kind]}
         actions={
           <>
-            {curl && <CopyButton text={curl} label="Copy as cURL" icon="terminal" />}
-            <CopyButton text={json} label="Copy span" />
+            {curl && (
+              <CopyButton text={curl} label="Copy as cURL, without secrets" icon="terminal" />
+            )}
+            <CopyButton text={json} label="Copy span, without secrets" />
           </>
         }
         onClose={onClose}

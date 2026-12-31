@@ -156,3 +156,8 @@ function environment({ address, project }: Receiver, rest: string[]) {
 function projectHeaders(project: string) {
   return project === DEFAULT_PROJECT_ID ? null : `${PROJECT_HEADER}=${project}`;
 }
+
+export function mcpCommand(address: string, project: string) {
+  const header = project === DEFAULT_PROJECT_ID ? "" : ` --header "${PROJECT_HEADER}: ${project}"`;
+  return `claude mcp add --transport http otel-gui http://${address}/mcp${header}`;
+}

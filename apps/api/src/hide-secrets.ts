@@ -27,6 +27,23 @@ export function hideSecrets(text: string) {
   ).replaceAll(SECRET_PARAMETER, `$1${HIDDEN}`);
 }
 
+export function hideSecretsIn(value: unknown): unknown {
+  if (typeof value === "string") {
+    return hideSecrets(value);
+  } else if (Array.isArray(value)) {
+    return value.map(hideSecretsIn);
+  } else if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, inner]) => [
+        key,
+        SECRET_KEY.test(key) ? HIDDEN : hideSecretsIn(inner),
+      ]),
+    );
+  } else {
+    return value;
+  }
+}
+
 export function hideSpanSecrets(span: Span): Span {
   return {
     ...span,

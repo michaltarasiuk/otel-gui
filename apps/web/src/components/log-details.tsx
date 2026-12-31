@@ -1,3 +1,4 @@
+import { hideLogSecrets } from "@otel-gui/api/hide-secrets";
 import { Link } from "@tanstack/react-router";
 import { Tabs, TabsList, TabsPanel } from "@ui-sdk/react/tabs";
 import { formatDateTime } from "../lib/format.ts";
@@ -15,7 +16,7 @@ interface LogDetailsProps {
 export function LogDetails({ log, onClose }: LogDetailsProps) {
   const { body, eventName, service, severity, severityText, traceId, spanId } = log;
   const { attributes, resourceAttributes, scopeName, scopeVersion } = log;
-  const json = JSON.stringify(log, null, 2);
+  const json = JSON.stringify(hideLogSecrets(log), null, 2);
 
   return (
     <section aria-label="Log details" className="h-full overflow-auto">
@@ -25,7 +26,7 @@ export function LogDetails({ log, onClose }: LogDetailsProps) {
           `${levelOf(severity).name === "unknown" ? "" : levelOf(severity).label} log`.trim()
         }
         service={service}
-        actions={<CopyButton text={json} label="Copy log" />}
+        actions={<CopyButton text={json} label="Copy log, without secrets" />}
         onClose={onClose}
       />
       <div className="flex flex-wrap gap-x-4.5 px-3.5 pt-0.5 pb-2.5 text-muted tabular-nums">

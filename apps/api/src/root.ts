@@ -4,6 +4,7 @@ import type { Database } from "better-sqlite3";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { createApp } from "./app.ts";
+import { createMcp } from "./mcp.ts";
 import { LOCAL_HOSTNAMES } from "./middleware.ts";
 import { createReceiver } from "./receiver.ts";
 import { logsSignal, metricsSignal, tracesSignal } from "./signals.ts";
@@ -27,6 +28,7 @@ export function createRoot(db: Database, { webRoot, allowedOrigins = [] }: RootO
     .route("/v1/traces", createReceiver(tracesSignal(db)))
     .route("/v1/logs", createReceiver(logsSignal(db)))
     .route("/v1/metrics", createReceiver(metricsSignal(db)))
+    .route("/mcp", createMcp(db))
     .all("/v1/*", (c) => c.notFound())
     .all("/api/*", (c) => c.notFound());
 

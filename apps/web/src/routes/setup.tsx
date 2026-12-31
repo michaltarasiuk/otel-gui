@@ -6,7 +6,7 @@ import { Page } from "../components/page.tsx";
 import { ToolbarToggle } from "../components/toolbar.tsx";
 import { OTLP_ADDRESS, OTLP_GRPC_ADDRESS } from "../lib/api.ts";
 import { currentProject } from "../lib/projects.ts";
-import { LANGUAGES, setupGuides } from "../lib/setup-guides.ts";
+import { LANGUAGES, mcpCommand, setupGuides } from "../lib/setup-guides.ts";
 import type { Language } from "../lib/setup-guides.ts";
 
 export const Route = createFileRoute("/setup")({
@@ -83,6 +83,15 @@ function SetupPage() {
             code={`OTEL_EXPORTER_OTLP_HEADERS=${PROJECT_HEADER}=shop`}
             label="Copy the header"
           />
+          <h2 className="mt-10 text-sm font-semibold">Let a coding agent read it</h2>
+          <p className="mt-1 mb-1.5 text-muted">
+            The MCP server gives an agent your traces, logs, errors, queries and metrics to read.
+            Passwords, tokens and emails are hidden.
+          </p>
+          <CodeBlock code={mcpCommand(OTLP_ADDRESS, currentProject())} label="Copy the command" />
+          <p className="mt-1.5 text-muted">
+            This is for Claude Code. Other agents need the address http://{OTLP_ADDRESS}/mcp.
+          </p>
           <p className="mt-10">
             <Link to="/" className="underline">
               Back to traces

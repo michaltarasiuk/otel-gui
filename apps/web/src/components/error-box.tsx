@@ -1,3 +1,4 @@
+import { hideSecrets } from "@otel-gui/api/hide-secrets";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useState } from "react";
 import {
@@ -69,8 +70,8 @@ export function ErrorBox({ title, message, stack }: ErrorBoxProps) {
       )}
       <span className="absolute top-1 right-2 bg-error-soft opacity-0 group-hover:opacity-100 focus-within:opacity-100">
         <CopyButton
-          text={stack || [title, message].filter(Boolean).join(": ")}
-          label="Copy error"
+          text={hideSecrets(stack || [title, message].filter(Boolean).join(": "))}
+          label="Copy error, without secrets"
         />
       </span>
     </div>
