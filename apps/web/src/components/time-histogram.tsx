@@ -73,6 +73,12 @@ export function TimeHistogram(props: TimeHistogramProps) {
       onPointerLeave={() => setHovered(null)}
     >
       <div ref={chart} className="relative h-full">
+        {marked && (
+          <div
+            className="absolute inset-y-0 bg-selected"
+            style={{ left: percent(marked[0]), right: `calc(100% - ${percent(marked[1])})` }}
+          />
+        )}
         {clockTicks(range, MAX_TICKS).map(({ time, label: tick }) => (
           <div
             key={time}
@@ -82,12 +88,6 @@ export function TimeHistogram(props: TimeHistogramProps) {
             {(time - start) / (end - start) < MAX_LABEL_SHARE && tick}
           </div>
         ))}
-        {marked && (
-          <div
-            className="absolute inset-y-0 bg-selected"
-            style={{ left: percent(marked[0]), right: `calc(100% - ${percent(marked[1])})` }}
-          />
-        )}
         <div className="absolute inset-x-0 top-5 bottom-0">
           {buckets.map(({ start: time, counts }) => (
             <div
