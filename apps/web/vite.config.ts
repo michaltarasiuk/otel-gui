@@ -4,6 +4,8 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+const API_ADDRESS = `http://${LOOPBACK_HOST}:${OTLP_HTTP_DEFAULT_PORT}`;
+
 export default defineConfig({
   // The router plugin must run before React's.
   plugins: [
@@ -11,5 +13,5 @@ export default defineConfig({
     react({ compiler: true }),
     tailwindcss(),
   ],
-  server: { proxy: { "/api": `http://${LOOPBACK_HOST}:${OTLP_HTTP_DEFAULT_PORT}` } },
+  server: { proxy: { "/api": API_ADDRESS, "/v1": API_ADDRESS } },
 });

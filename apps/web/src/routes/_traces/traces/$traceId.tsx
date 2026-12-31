@@ -4,7 +4,9 @@ import { useEffect, useMemo } from "react";
 import { CopyButton } from "../../../components/icon-button.tsx";
 import { Icon } from "../../../components/icon.tsx";
 import { Message, Page, Unreachable } from "../../../components/page.tsx";
+import { SaveTrace } from "../../../components/save-trace.tsx";
 import { ServiceName } from "../../../components/service-name.tsx";
+import { TracePicker } from "../../../components/trace-picker.tsx";
 import { TraceView } from "../../../components/trace-view.tsx";
 import { TRACE_VIEWS } from "../../../components/trace-toolbar.tsx";
 import type { TraceViewName } from "../../../components/trace-toolbar.tsx";
@@ -12,7 +14,7 @@ import { WaterfallSkeleton } from "../../../components/trace-waterfall.tsx";
 import { errorLabel } from "../../../lib/attributes.ts";
 import { criticalShares } from "../../../lib/critical-path.ts";
 import { formatDateTime, formatDuration, nanosToMillis } from "../../../lib/format.ts";
-import { spanCountQuery, traceQuery, tracesQuery } from "../../../lib/queries.ts";
+import { spanCountQuery, traceLogsQuery, traceQuery, tracesQuery } from "../../../lib/queries.ts";
 import type { TraceSummary } from "../../../lib/queries.ts";
 import { queryClient } from "../../../lib/query-client.ts";
 import { useShortcuts } from "../../../lib/shortcuts.ts";
@@ -56,6 +58,7 @@ function TracePage({ traceId }: { traceId: string }) {
   const name = summary?.name ?? tree?.roots[0]?.label ?? "Trace";
   const startTime = tree?.roots[0]?.span.startTimeUnixNano ?? summary?.startTimeUnixNano;
 
+  const { data: logs = [] } = useQuery(traceLogsQuery(traceId));
   const { data: spanCount } = useQuery(spanCountQuery(traceId));
   useEffect(() => {
     if (spanCount !== undefined) void refetch({ cancelRefetch: false });
@@ -99,6 +102,8 @@ function TracePage({ traceId }: { traceId: string }) {
       aside={
         <>
           {startTime && <span className="tabular-nums">{formatDateTime(startTime)}</span>}
+          <TracePicker label="Compare" traceId={traceId} name={name} />
+          {spans && <SaveTrace name={name} trace={{ spans, logs }} />}
           <nav aria-label="Other traces" className="flex">
             <TraceLink label="Previous trace in the list" icon="chevronUp" trace={previous} />
             <TraceLink label="Next trace in the list" icon="chevronDown" trace={next} />

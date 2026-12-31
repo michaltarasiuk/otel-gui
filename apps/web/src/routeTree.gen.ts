@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TracesRouteImport } from './routes/_traces'
+import { Route as CompareRouteImport } from './routes/compare'
 import { Route as ErrorsRouteImport } from './routes/errors'
 import { Route as LogsRouteImport } from './routes/logs'
 import { Route as MetricsRouteImport } from './routes/metrics'
@@ -19,6 +20,11 @@ import { Route as TracesTracesTraceIdRouteImport } from './routes/_traces/traces
 
 const TracesRoute = TracesRouteImport.update({
   id: '/_traces',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompareRoute = CompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ErrorsRoute = ErrorsRouteImport.update({
@@ -54,6 +60,7 @@ const TracesTracesTraceIdRoute = TracesTracesTraceIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof TracesIndexRoute
+  '/compare': typeof CompareRoute
   '/errors': typeof ErrorsRoute
   '/logs': typeof LogsRoute
   '/metrics': typeof MetricsRoute
@@ -61,6 +68,7 @@ export interface FileRoutesByFullPath {
   '/traces/$traceId': typeof TracesTracesTraceIdRoute
 }
 export interface FileRoutesByTo {
+  '/compare': typeof CompareRoute
   '/errors': typeof ErrorsRoute
   '/logs': typeof LogsRoute
   '/metrics': typeof MetricsRoute
@@ -71,6 +79,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_traces': typeof TracesRouteWithChildren
+  '/compare': typeof CompareRoute
   '/errors': typeof ErrorsRoute
   '/logs': typeof LogsRoute
   '/metrics': typeof MetricsRoute
@@ -81,12 +90,26 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/errors' | '/logs' | '/metrics' | '/services' | '/traces/$traceId'
+    | '/'
+    | '/compare'
+    | '/errors'
+    | '/logs'
+    | '/metrics'
+    | '/services'
+    | '/traces/$traceId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/errors' | '/logs' | '/metrics' | '/services' | '/' | '/traces/$traceId'
+  to:
+    | '/compare'
+    | '/errors'
+    | '/logs'
+    | '/metrics'
+    | '/services'
+    | '/'
+    | '/traces/$traceId'
   id:
     | '__root__'
     | '/_traces'
+    | '/compare'
     | '/errors'
     | '/logs'
     | '/metrics'
@@ -97,6 +120,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   TracesRoute: typeof TracesRouteWithChildren
+  CompareRoute: typeof CompareRoute
   ErrorsRoute: typeof ErrorsRoute
   LogsRoute: typeof LogsRoute
   MetricsRoute: typeof MetricsRoute
@@ -110,6 +134,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof TracesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare': {
+      id: '/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof CompareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/errors': {
@@ -172,6 +203,7 @@ const TracesRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   TracesRoute: TracesRouteWithChildren,
+  CompareRoute: CompareRoute,
   ErrorsRoute: ErrorsRoute,
   LogsRoute: LogsRoute,
   MetricsRoute: MetricsRoute,

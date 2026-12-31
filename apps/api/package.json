@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/app.ts",
-    "./constants": "./src/constants.ts"
+    "./constants": "./src/constants.ts",
+    "./hide-secrets": "./src/hide-secrets.ts",
+    "./trace-file": "./src/trace-file.ts"
   },
   "scripts": {
     "dev": "node --watch src/server.ts",

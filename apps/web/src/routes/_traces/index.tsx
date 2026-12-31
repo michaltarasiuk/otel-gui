@@ -6,6 +6,7 @@ import { CommonAttributes } from "../../components/common-attributes.tsx";
 import { DataTable, SortableHeader } from "../../components/data-table.tsx";
 import { DurationChart } from "../../components/duration-chart.tsx";
 import { Icon } from "../../components/icon.tsx";
+import { ImportTraces } from "../../components/import-traces.tsx";
 import { Message, Page, ReceiverAddress, Unreachable } from "../../components/page.tsx";
 import { ServiceName } from "../../components/service-name.tsx";
 import { TimeHistogram } from "../../components/time-histogram.tsx";
@@ -73,7 +74,12 @@ function TracesPage() {
     <Page
       section="traces"
       path={<h1 className="sr-only">Traces</h1>}
-      aside={<ReceiverAddress />}
+      aside={
+        <>
+          <ReceiverAddress />
+          <ImportTraces />
+        </>
+      }
       status={<Status traces={traces} isFiltered={isFiltering(filters)} isError={isError} />}
     >
       <TraceListToolbar
