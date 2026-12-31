@@ -28,6 +28,11 @@ export type CallSummary = NonNullable<
   InferResponseType<typeof api.calls.$get, 200>["summary"]
 >["rows"][number];
 export type ServiceVersion = InferResponseType<typeof api.versions.$get, 200>["versions"][number];
+export type SeparatedTraces = InferResponseType<
+  (typeof api.traces)[":traceId"]["separated"]["$get"],
+  200
+>;
+export type NewError = InferResponseType<typeof api.errors.new.$get, 200>["errors"][number];
 export type ServiceMap = InferResponseType<(typeof api)["service-map"]["$get"], 200>;
 export type CommonAttribute = InferResponseType<
   typeof api.traces.common.$get,
@@ -122,6 +127,25 @@ export function metricQuery(
     });
     if (!res.ok) throw new Error(`API responded with ${res.status}`);
     return (await res.json()).metric;
+  });
+}
+
+export function newErrorsQuery(since: number) {
+  return {
+    ...liveQuery(["errors", "new", since], async () => {
+      const res = await api.errors.new.$get({ query: { since: String(since) } });
+      if (!res.ok) throw new Error(`API responded with ${res.status}`);
+      return (await res.json()).errors;
+    }),
+    refetchIntervalInBackground: true,
+  };
+}
+
+export function separatedTracesQuery(traceId: string) {
+  return liveQuery(["traces", traceId, "separated"], async () => {
+    const res = await api.traces[":traceId"].separated.$get({ param: { traceId } });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    return await res.json();
   });
 }
 

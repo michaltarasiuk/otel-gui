@@ -14,6 +14,7 @@ import {
   searchTexts,
 } from "../lib/search.ts";
 import type { QuickFilter } from "../lib/search.ts";
+import type { SeparatedTraces } from "../lib/queries.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import type { SpanTree } from "../lib/span-tree.ts";
 import { GroupDetails, SpanDetails } from "./span-details.tsx";
@@ -29,6 +30,7 @@ const KEY_ZOOM = 0.8;
 
 interface TraceViewProps {
   tree: SpanTree;
+  separated?: SeparatedTraces;
   selected: string | null;
   onSelect: (value: string | null) => void;
   view: TraceViewName;
@@ -36,7 +38,7 @@ interface TraceViewProps {
 }
 
 export function TraceView(props: TraceViewProps) {
-  const { tree, selected, onSelect, view, onViewChange } = props;
+  const { tree, separated, selected, onSelect, view, onViewChange } = props;
   const [toggled, setToggled] = useState(() => reveal(findRow(tree, selected), new Set()));
   const [revealed, setRevealed] = useState(selected);
   const [query, setQuery] = useState("");
@@ -54,7 +56,7 @@ export function TraceView(props: TraceViewProps) {
 
   const full: TimeRange = [0, tree.duration || MIN_RANGE_MS];
   const searched = useDeferredValue(query.trim());
-  const hints = useMemo(() => findHints(tree), [tree]);
+  const hints = useMemo(() => findHints(tree, separated), [tree, separated]);
   const aiCalls = useMemo(() => aiCallsOf(tree.nodes.values()), [tree]);
   const filterMatches = useMemo(() => quickFilters(tree), [tree]);
   const isSearching = searched !== "";

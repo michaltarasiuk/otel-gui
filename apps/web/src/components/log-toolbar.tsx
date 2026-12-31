@@ -36,7 +36,7 @@ export function LogToolbar(props: LogToolbarProps) {
     <Toolbar>
       <SearchField
         label="Find logs"
-        placeholder="Find by text, trace ID or key=value"
+        placeholder="Text, trace ID or key=value"
         value={query}
         onValueChange={(value) => onFiltersChange({ ...filters, query: value || undefined })}
         onEnter={(input) => input.blur()}

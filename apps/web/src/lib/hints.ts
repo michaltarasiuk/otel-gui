@@ -1,21 +1,56 @@
 import { errorLabel } from "./attributes.ts";
 import { formatDuration } from "./format.ts";
+import type { SeparatedTraces } from "./queries.ts";
 import type { SpanNode, SpanTree } from "./span-tree.ts";
 
 export interface Hint {
   title: string;
   detail: string;
   target: string;
+  traceId?: string;
 }
 
 const MIN_SHARE = 0.05;
 const MIN_GAP_SHARE = 0.1;
 const MAX_HINTS_OF_A_KIND = 3;
 
-export function findHints(tree: SpanTree): Hint[] {
-  return [failures(tree), repeats(tree), sequences(tree), gaps(tree)].flatMap((hints) =>
-    hints.slice(0, MAX_HINTS_OF_A_KIND),
-  );
+export function findHints(tree: SpanTree, separated?: SeparatedTraces): Hint[] {
+  return [
+    separations(separated),
+    orphans(tree),
+    failures(tree),
+    repeats(tree),
+    sequences(tree),
+    gaps(tree),
+  ].flatMap((hints) => hints.slice(0, MAX_HINTS_OF_A_KIND));
+}
+
+function separations({ called, caller }: SeparatedTraces = { called: [], caller: null }): Hint[] {
+  const hints = called.map(({ traceId, spanId, service, name }) => ({
+    title: `${name} in ${service} has a trace of its own`,
+    detail: `Its call is here, but ${service} started a new trace. Check that the call sends the traceparent header and ${service} reads it.`,
+    target: spanId,
+    traceId,
+  }));
+  if (caller) {
+    hints.unshift({
+      title: `${caller.service} made this request in another trace`,
+      detail: "The request came without a trace to continue, so it became a separate one.",
+      target: caller.spanId,
+      traceId: caller.traceId,
+    });
+  }
+  return hints;
+}
+
+function orphans({ roots }: SpanTree) {
+  return roots
+    .filter(({ span }) => span.parentSpanId !== null)
+    .map(({ label, value, span }) => ({
+      title: `The span above ${label} is missing`,
+      detail: `${span.service} got its ID, but the span hasn't arrived. It may still run, or its service doesn't export spans.`,
+      target: value,
+    }));
 }
 
 function failures({ nodes }: SpanTree) {

@@ -13,5 +13,7 @@ export default defineConfig({
     react({ compiler: true }),
     tailwindcss(),
   ],
+  // It runs on the same computer, so splitting further saves nothing.
+  build: { chunkSizeWarningLimit: 800 },
   server: { proxy: { "/api": API_ADDRESS, "/v1": API_ADDRESS } },
 });

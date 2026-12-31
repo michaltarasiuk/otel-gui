@@ -1,4 +1,5 @@
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
+import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Hint } from "../lib/hints.ts";
 
@@ -9,6 +10,13 @@ interface TraceHintsProps {
 
 export function TraceHints({ hints, onSelect }: TraceHintsProps) {
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+
+  function show({ target, traceId }: Hint) {
+    if (traceId === undefined) onSelect(target);
+    else void navigate({ to: "/traces/$traceId", params: { traceId }, search: { span: target } });
+    setOpen(false);
+  }
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -27,18 +35,18 @@ export function TraceHints({ hints, onSelect }: TraceHintsProps) {
           What to look at first
         </PopoverTitle>
         <ul>
-          {hints.map(({ title, detail, target }) => (
-            <li key={title + target}>
+          {hints.map((hint) => (
+            <li key={hint.title + hint.target}>
               <button
                 type="button"
-                onClick={() => {
-                  onSelect(target);
-                  setOpen(false);
-                }}
+                onClick={() => show(hint)}
                 className="w-full cursor-default rounded-lg px-2 py-1.5 text-left hover:bg-hover"
               >
-                <span className="block font-medium wrap-anywhere">{title}</span>
-                <span className="block text-muted">{detail}</span>
+                <span className="block font-medium wrap-anywhere">{hint.title}</span>
+                <span className="block text-muted">
+                  {hint.detail}
+                  {hint.traceId !== undefined && " Opens the other trace."}
+                </span>
               </button>
             </li>
           ))}

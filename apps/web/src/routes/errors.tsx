@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { ClearData } from "../components/clear-data.tsx";
 import { DataTable, SkeletonRows, SortableHeader } from "../components/data-table.tsx";
 import { ErrorDetails } from "../components/error-details.tsx";
+import { NotifyToggle } from "../components/new-errors.tsx";
 import { ListStatus, Message, Page, ReceiverAddress, Unreachable } from "../components/page.tsx";
 import { ServiceName } from "../components/service-name.tsx";
 import { SidePanel } from "../components/side-panel.tsx";
@@ -73,6 +74,7 @@ function ErrorsPage() {
           onEnter={(input) => input.blur()}
         />
         <span className="ml-auto" />
+        <NotifyToggle />
         <TimeRangeToggle
           value={filters}
           onChange={(window) => changeFilters({ ...filters, ...window })}

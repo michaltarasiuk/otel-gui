@@ -7,6 +7,7 @@
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
     "build": "pnpm --filter @otel-gui/web build",
     "start": "pnpm build && pnpm --filter @otel-gui/api start",
+    "check-limits": "node apps/api/src/check-limits.ts",
     "seed": "pnpm --filter @otel-gui/api seed",
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "vitest run",

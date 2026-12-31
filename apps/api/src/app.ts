@@ -17,11 +17,14 @@ import { listQueries } from "./database-queries.ts";
 import { listErrors } from "./errors.ts";
 import { listLogs, logHistogram } from "./log-store.ts";
 import { listMetrics, readMetric } from "./metric-store.ts";
+import { checkLimits, Limits } from "./limits.ts";
 import { logPatterns } from "./log-patterns.ts";
 import { requireLocalHost } from "./middleware.ts";
 import { PROJECT_HEADER } from "./constants.ts";
+import { newErrors } from "./new-errors.ts";
 import { listPins, pinTrace, unpinTrace } from "./pins.ts";
 import { listProjects, projectOf } from "./projects.ts";
+import { separatedTraces } from "./separated-traces.ts";
 import { serviceMap } from "./service-map.ts";
 import { compareVersions } from "./versions.ts";
 
@@ -82,6 +85,8 @@ const Pin = z.object({ note: z.string().max(MAX_NOTE_LENGTH) });
 
 const TimeQuery = z.object({ from: TimeLimit, to: TimeLimit });
 
+const NewErrorsQuery = z.object({ since: z.coerce.number().int().nonnegative() });
+
 const CallsQuery = z.object({ service: z.string().optional(), from: TimeLimit, to: TimeLimit });
 
 const VersionsQuery = z.object({ service: z.string(), from: TimeLimit, to: TimeLimit });
@@ -114,11 +119,17 @@ export function createApp(db: Database) {
     .get("/errors", zValidator("query", TimeQuery), (c) =>
       c.json({ found: listErrors(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
+    .get("/errors/new", zValidator("query", NewErrorsQuery), (c) =>
+      c.json({ errors: newErrors(db, c.var.projectId, c.req.valid("query").since) }, 200),
+    )
     .get("/queries", zValidator("query", TimeQuery), (c) =>
       c.json({ found: listQueries(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
     .get("/calls", zValidator("query", CallsQuery), (c) =>
       c.json({ summary: summarizeCalls(db, c.var.projectId, c.req.valid("query")) }, 200),
+    )
+    .post("/limits/check", zValidator("json", Limits), (c) =>
+      c.json({ results: checkLimits(db, c.var.projectId, c.req.valid("json").limits) }, 200),
     )
     .get("/versions", zValidator("query", VersionsQuery), (c) =>
       c.json({ versions: compareVersions(db, c.var.projectId, c.req.valid("query")) }, 200),
@@ -151,6 +162,9 @@ export function createApp(db: Database) {
       unpinTrace(db, c.var.projectId, c.req.param("traceId"));
       return c.body(null, 204);
     })
+    .get("/traces/:traceId/separated", (c) =>
+      c.json(separatedTraces(db, c.var.projectId, c.req.param("traceId")), 200),
+    )
     .get("/traces/:traceId/span-count", (c) =>
       c.json({ spanCount: countSpans(db, c.var.projectId, c.req.param("traceId")) }, 200),
     )

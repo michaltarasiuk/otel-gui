@@ -7,6 +7,7 @@ import { histogramRange, millisToNanos, NANOS_PER_MILLI } from "./histogram.ts";
 import type { SpanRow } from "./otlp.ts";
 import { IS_PINNED } from "./pins.ts";
 import { IS_DATABASE_CALL } from "./service-map.ts";
+import { IS_CLIENT_CALL } from "./separated-traces.ts";
 import { searchSql } from "./search-sql.ts";
 
 const MAX_COMPARED_SPANS = 1000;
@@ -127,6 +128,14 @@ export function openDatabase(path: string) {
       trace_id TEXT NOT NULL,
       note TEXT NOT NULL,
       PRIMARY KEY (project_id, trace_id)
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS spans_calls ON spans (project_id, start_time_unix_nano)
+    WHERE ${IS_CLIENT_CALL};
+    CREATE TABLE IF NOT EXISTS known_errors (
+      project_id TEXT NOT NULL,
+      error_id TEXT NOT NULL,
+      first_seen INTEGER NOT NULL,
+      PRIMARY KEY (project_id, error_id)
     ) STRICT;
     CREATE TABLE IF NOT EXISTS logs (
       id INTEGER PRIMARY KEY,
@@ -443,6 +452,7 @@ export function deleteAll(db: Database.Database, projectId: string) {
     db.prepare(
       `DELETE FROM logs WHERE project_id = @projectId AND (trace_id IS NULL OR NOT ${IS_PINNED})`,
     ).run({ projectId });
+    db.prepare("DELETE FROM known_errors WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM metric_series WHERE project_id = ?").run(projectId);
     db.prepare(`
       DELETE FROM services

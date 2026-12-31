@@ -55,3 +55,21 @@ test("finds time that no span covers", () => {
   ]);
   expect(titles(testSpan("root", null, 0, 100))).toEqual([]);
 });
+
+test("points at a span without its parent", () => {
+  expect(titles(testSpan("orphan", "lost", 0, 10))).toEqual([
+    ["The span above orphan is missing", "orphan"],
+  ]);
+});
+
+test("leads to the traces that should be one with this one", () => {
+  const request = { traceId: "other", spanId: "request", service: "catalog", name: "GET /prices" };
+  const tree = buildSpanTree([testSpan("root", null, 0, 10)]);
+
+  expect(
+    findHints(tree, { called: [{ ...request, callId: "root" }], caller: request }),
+  ).toMatchObject([
+    { title: "catalog made this request in another trace", target: "request", traceId: "other" },
+    { title: "GET /prices in catalog has a trace of its own", traceId: "other" },
+  ]);
+});

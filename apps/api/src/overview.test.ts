@@ -3,16 +3,19 @@ import type { Context } from "@opentelemetry/api";
 import { hc } from "hono/client";
 import { beforeEach, expect, it } from "vitest";
 import type { AppType } from "./app.ts";
+import { DEFAULT_PROJECT_ID } from "./constants.ts";
 import { openDatabase } from "./db.ts";
+import { newErrors } from "./new-errors.ts";
 import { createSdk, exportSpans } from "./test/otel.ts";
 import { startServer } from "./test/server.ts";
 
+let db: ReturnType<typeof openDatabase>;
 let url: string;
 let api: ReturnType<typeof hc<AppType>>["api"];
 let sdk: ReturnType<typeof createSdk>;
 
 beforeEach(async () => {
-  const db = openDatabase(":memory:");
+  db = openDatabase(":memory:");
   const { origin, close } = await startServer(db);
   url = `${origin}/v1/traces`;
   api = hc<AppType>(origin).api;
@@ -44,6 +47,14 @@ async function summarize(query: { service?: string; from?: string; to?: string }
   const res = await api.calls.$get({ query });
   if (!res.ok) throw new Error(`API responded with ${res.status}`);
   return (await res.json()).summary;
+}
+
+function listNew(since: number, now: number) {
+  return newErrors(db, DEFAULT_PROJECT_ID, since * 1000, now * 1000).map(({ message }) => message);
+}
+
+async function separatedOf({ traceId }: { traceId: string }) {
+  return (await api.traces[":traceId"].separated.$get({ param: { traceId } })).json();
 }
 
 it("puts the same error in one row", async () => {
@@ -237,4 +248,50 @@ it("compares the versions of a service", async () => {
       operations: [{ name: "GET /", calls: 1, failed: 0, median: 3000, p95: 3000 }],
     },
   ]);
+});
+
+it("reports an error that never happened before once it had time to arrive", async () => {
+  fail("load", 1000, "Order 1 not found");
+  await send();
+  expect(listNew(2000, 2000)).toEqual([]);
+
+  fail("load", 2010, "Order 2 not found");
+  fail("load", 2011, "Out of memory");
+  await send();
+
+  expect(listNew(2000, 2012)).toEqual([]);
+  expect(listNew(2000, 2020)).toEqual(["Out of memory"]);
+  expect(listNew(2015, 2020)).toEqual([]);
+});
+
+it("finds the trace of a service that didn't continue the caller's trace", async () => {
+  const request = { "http.request.method": "GET" };
+  const web = createSdk("web");
+  const call = web.tracer.startSpan("GET", {
+    kind: SpanKind.CLIENT,
+    startTime: [1000, 0],
+    attributes: { ...request, "url.full": "http://localhost:3001/prices?id=1" },
+  });
+  call.end([1005, 0]);
+  const catalog = createSdk("catalog");
+  const [prices] = ["/prices", "/health"].map((path) => {
+    const span = catalog.tracer.startSpan(`GET ${path}`, {
+      kind: SpanKind.SERVER,
+      startTime: [1001, 0],
+      attributes: { ...request, "url.path": path },
+    });
+    span.end([1004, 0]);
+    return span.spanContext();
+  });
+  await exportSpans("json", url, await web.finishedSpans());
+  await exportSpans("json", url, await catalog.finishedSpans());
+
+  expect(await separatedOf(call.spanContext())).toMatchObject({
+    called: [{ traceId: prices?.traceId, service: "catalog", callId: call.spanContext().spanId }],
+    caller: null,
+  });
+  expect(await separatedOf(prices!)).toMatchObject({
+    called: [],
+    caller: { traceId: call.spanContext().traceId, service: "web" },
+  });
 });

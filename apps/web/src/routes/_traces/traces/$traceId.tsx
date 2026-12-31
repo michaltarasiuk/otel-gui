@@ -15,7 +15,13 @@ import { WaterfallSkeleton } from "../../../components/trace-waterfall.tsx";
 import { errorLabel } from "../../../lib/attributes.ts";
 import { criticalShares } from "../../../lib/critical-path.ts";
 import { formatDateTime, formatDuration, formatName, nanosToMillis } from "../../../lib/format.ts";
-import { spanCountQuery, traceLogsQuery, traceQuery, tracesQuery } from "../../../lib/queries.ts";
+import {
+  separatedTracesQuery,
+  spanCountQuery,
+  traceLogsQuery,
+  traceQuery,
+  tracesQuery,
+} from "../../../lib/queries.ts";
 import type { TraceSummary } from "../../../lib/queries.ts";
 import { queryClient } from "../../../lib/query-client.ts";
 import { useShortcuts } from "../../../lib/shortcuts.ts";
@@ -62,6 +68,7 @@ function TracePage({ traceId }: { traceId: string }) {
   const startTime = tree?.roots[0]?.span.startTimeUnixNano ?? summary?.startTimeUnixNano;
 
   const { data: logs = [] } = useQuery(traceLogsQuery(traceId));
+  const { data: separated } = useQuery(separatedTracesQuery(traceId));
   const { data: spanCount } = useQuery(spanCountQuery(traceId));
   useEffect(() => {
     if (spanCount !== undefined) void refetch({ cancelRefetch: false });
@@ -122,6 +129,7 @@ function TracePage({ traceId }: { traceId: string }) {
         {tree ? (
           <TraceView
             tree={tree}
+            separated={separated}
             selected={selected}
             onSelect={select}
             view={view ?? "waterfall"}
