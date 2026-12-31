@@ -59,11 +59,6 @@ OTEL_EXPORTER_OTLP_HEADERS=x-otel-gui-project=shop
 
 ## Find the cause
 
-<p>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/hints-dark.png"><img alt="Hints for a slow checkout: the span that failed first, a query that ran 24 times and calls that could run together" src="docs/hints.png" width="49%"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/flame-graph-dark.png"><img alt="The same checkout as a flame graph" src="docs/flame-graph.png" width="49%"></picture>
-</p>
-
 - **Critical path** fades every span that didn't affect how long the trace took.
 - **Hints** point out repeated queries, calls that could run in parallel and time that no span covers.
 - Identical calls share one row, such as `SELECT products ×24`.
@@ -71,14 +66,11 @@ OTEL_EXPORTER_OTLP_HEADERS=x-otel-gui-project=shop
 - The same trace is also available as a flame graph and as a table of operations.
 - **Compare** puts two traces side by side and lists what got slower.
 - Save a trace as an HTML file that anyone can open, or as JSON to import later.
-
-Calls to AI models have their own view with messages, tokens and cost.
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/ai-calls-dark.png"><img alt="Calls of an AI agent with their tokens, and the messages of the selected call beside them" src="docs/ai-calls.png" width="800"></picture>
+- Calls to AI models have their own view with messages, tokens and cost.
 
 ## See the whole app
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/service-map-dark.png"><img alt="A map of services and databases with the number of calls between them, the failing one in red" src="docs/service-map.png" width="800"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/metrics-dark.png"><img alt="Percentiles of request duration over half an hour" src="docs/metrics.png" width="800"></picture>
 
 | Page     | What it shows                                                                               |
 | -------- | ------------------------------------------------------------------------------------------- |
@@ -87,15 +79,6 @@ Calls to AI models have their own view with messages, tokens and cost.
 | Errors   | The same error in one row, with its traces. You get a notice when a new one appears         |
 | Queries  | Database queries of all traces, with the slowest and the most repeated                      |
 | Services | Traffic, failures and p95 of each service, a map of calls, and a comparison of two versions |
-
-<p>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/logs-dark.png"><img alt="Live logs under a chart of errors and warnings over time" src="docs/logs.png" width="49%"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/metrics-dark.png"><img alt="Percentiles of request duration over half an hour" src="docs/metrics.png" width="49%"></picture>
-</p>
-<p>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/errors-dark.png"><img alt="Errors grouped by type and message, with the stack trace of the selected one" src="docs/errors.png" width="49%"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/queries-dark.png"><img alt="Database queries sorted by total time" src="docs/queries.png" width="49%"></picture>
-</p>
 
 ## Let a coding agent read it
 
