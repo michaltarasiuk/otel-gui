@@ -1,3 +1,4 @@
+import { noop } from "@tanstack/react-query";
 import { api } from "./api.ts";
 
 const COLORS = ["blue", "green", "orange", "violet", "yellow"];
@@ -9,10 +10,18 @@ export async function loadServices() {
   const res = await api.services.$get();
   if (!res.ok) throw new Error(`API responded with ${res.status}`);
   const { services } = await res.json();
-  rememberServices(services);
+  assignColors(services);
 }
 
-export function rememberServices(services: string[]) {
+export async function rememberServices(services: string[]) {
+  if (services.some((service) => !slots.has(service))) await loadServices().catch(noop);
+}
+
+export function forgetServices() {
+  slots.clear();
+}
+
+export function assignColors(services: string[]) {
   for (const service of services) {
     if (slots.has(service)) continue;
     const taken = new Set(slots.values());

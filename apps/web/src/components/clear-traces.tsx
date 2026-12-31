@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../lib/api.ts";
+import { forgetServices } from "../lib/services.ts";
 import { Modal } from "./modal.tsx";
 
-export function ClearTraces() {
+export function ClearTraces({ onCleared }: { onCleared: () => void }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const clear = useMutation({
@@ -12,6 +13,8 @@ export function ClearTraces() {
       if (!res.ok) throw new Error(`API responded with ${res.status}`);
     },
     onSuccess: async () => {
+      forgetServices();
+      onCleared();
       await queryClient.invalidateQueries({ queryKey: ["traces"] });
       setOpen(false);
     },

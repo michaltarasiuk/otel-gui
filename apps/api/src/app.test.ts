@@ -126,6 +126,52 @@ describe("filters", () => {
     expect(await listNames({ query: "status=500 other" })).toEqual([]);
   });
 
+  it("finds a trace by every kind of attribute value", async () => {
+    const { tracer, finishedSpans } = createSdk();
+    const attributes = {
+      text: 'say "100%"',
+      count: 42,
+      cached: true,
+      tiny: 0.000025,
+      huge: 1e21,
+      "key.with_mark": "a_b",
+    };
+    tracer.startSpan("match", { attributes }).end();
+    tracer.startSpan("other", { attributes: { count: 421, "key.with_mark": "axb" } }).end();
+    await exportSpans("protobuf", url, await finishedSpans());
+
+    for (const query of [
+      String.raw`text="SAY \"100%\""`,
+      "count=42",
+      "cached=true",
+      "tiny=0.000025",
+      "huge=1e+21",
+      "key.with_mark=a_b",
+    ]) {
+      expect(await listNames({ query })).toEqual(["match"]);
+    }
+  });
+
+  it("ignores case in every alphabet", async () => {
+    const { tracer, finishedSpans } = createSdk();
+    tracer.startSpan("Łódź").end();
+    await exportSpans("protobuf", url, await finishedSpans());
+
+    expect(await listNames({ query: "ŁÓDŹ" })).toEqual(["Łódź"]);
+  });
+
+  it("keeps the same traces for a time range as the histogram counts", async () => {
+    const { tracer, finishedSpans } = createSdk();
+    const start = 1_767_225_600_000;
+    for (let i = 0; i < 80; i++) tracer.startSpan("GET /", { startTime: start + i }).end();
+    await exportSpans("protobuf", url, await finishedSpans());
+
+    for (let from = start; from < start + 80; from++) {
+      const query = { from: String(from), to: String(from + 1) };
+      expect(await listTraces(query)).toHaveLength(1);
+    }
+  });
+
   it("keeps only traces with errors", async () => {
     const { tracer, finishedSpans } = createSdk();
     tracer.startSpan("passed").end();
@@ -323,6 +369,19 @@ it("finds what slow traces have in common", async () => {
   });
 });
 
+it("compares every trace it can select, down to no duration at all", async () => {
+  const { tracer, finishedSpans } = createSdk();
+  tracer.startSpan("instant", { startTime: [1, 0] }).end([1, 0]);
+  tracer.startSpan("slow", { startTime: [2, 0] }).end([3, 0]);
+  await exportSpans("protobuf", url, await finishedSpans());
+
+  const res = await api.traces.common.$get({
+    query: { startedFrom: "1000", startedTo: "2000", shortest: "0", longest: "1000" },
+  });
+
+  expect(await res.json()).toMatchObject({ selected: 2, others: 0 });
+});
+
 it("compares nothing when no trace is selected", async () => {
   const res = await api.traces.common.$get({
     query: { startedFrom: "0", startedTo: "1", shortest: "0", longest: "1" },
@@ -358,6 +417,20 @@ it("lists services in the order they arrived", async () => {
   const res = await api.services.$get();
 
   expect(await res.json()).toEqual({ services: ["web", "checkout"] });
+});
+
+it("counts the spans of one trace", async () => {
+  const { tracer, finishedSpans } = createSdk();
+  const span = tracer.startSpan("GET /");
+  span.end();
+  await exportSpans("protobuf", url, await finishedSpans());
+
+  const { traceId } = span.spanContext();
+  const count = await api.traces[":traceId"]["span-count"].$get({ param: { traceId } });
+  const missing = await api.traces[":traceId"]["span-count"].$get({ param: { traceId: "none" } });
+
+  expect(await count.json()).toEqual({ spanCount: 1 });
+  expect(await missing.json()).toEqual({ spanCount: 0 });
 });
 
 it("deletes every trace", async () => {

@@ -17,13 +17,19 @@ export function SavedViews({ filters, onFiltersChange }: SavedViewsProps) {
   const [views, setViews] = useState(readViews);
   const [name, setName] = useState("");
 
-  function change(changed: SavedView[]) {
+  function changeOpen(isOpen: boolean) {
+    if (isOpen) setViews(readViews());
+    setOpen(isOpen);
+  }
+
+  function change(changeStored: (stored: SavedView[]) => SavedView[]) {
+    const changed = changeStored(readViews());
     setViews(changed);
     writeViews(changed);
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={changeOpen}>
       <PopoverTrigger className="h-6.5 cursor-default rounded-md px-2.25 hover:bg-hover aria-expanded:bg-hover">
         Views
       </PopoverTrigger>
@@ -57,7 +63,9 @@ export function SavedViews({ filters, onFiltersChange }: SavedViewsProps) {
               <IconButton
                 icon="close"
                 label={`Delete ${view.name}`}
-                onClick={() => change(views.filter((other) => other !== view))}
+                onClick={() =>
+                  change((stored) => stored.filter((other) => other.name !== view.name))
+                }
               />
             </li>
           ))}
@@ -67,7 +75,7 @@ export function SavedViews({ filters, onFiltersChange }: SavedViewsProps) {
           onSubmit={(event) => {
             event.preventDefault();
             if (name.trim() === "") return;
-            change(withView(views, { name: name.trim(), filters }));
+            change((stored) => withView(stored, { name: name.trim(), filters }));
             setName("");
           }}
         >

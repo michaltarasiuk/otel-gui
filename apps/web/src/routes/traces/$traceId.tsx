@@ -12,7 +12,7 @@ import { WaterfallSkeleton } from "../../components/trace-waterfall.tsx";
 import { errorLabel } from "../../lib/attributes.ts";
 import { criticalShares } from "../../lib/critical-path.ts";
 import { formatDateTime, formatDuration, nanosToMillis } from "../../lib/format.ts";
-import { traceQuery, tracesQuery } from "../../lib/queries.ts";
+import { spanCountQuery, traceQuery, tracesQuery } from "../../lib/queries.ts";
 import type { TraceSummary } from "../../lib/queries.ts";
 import { queryClient } from "../../lib/query-client.ts";
 import { useShortcuts } from "../../lib/shortcuts.ts";
@@ -56,7 +56,7 @@ function TracePage({ traceId }: { traceId: string }) {
   const name = summary?.name ?? tree?.roots[0]?.label ?? "Trace";
   const startTime = tree?.roots[0]?.span.startTimeUnixNano ?? summary?.startTimeUnixNano;
 
-  const spanCount = summary?.spanCount;
+  const { data: spanCount } = useQuery(spanCountQuery(traceId));
   useEffect(() => {
     if (spanCount !== undefined) void refetch({ cancelRefetch: false });
   }, [spanCount, refetch]);

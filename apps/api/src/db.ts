@@ -1,13 +1,14 @@
 import Database from "better-sqlite3";
 import type { KeyValueJson } from "./gen/opentelemetry/proto/common/v1/common_pb.js";
 import type { Span_EventJson, Span_LinkJson } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
-import { histogramRange, NANOS_PER_MILLI } from "./histogram.ts";
+import { histogramRange, millisToNanos, NANOS_PER_MILLI } from "./histogram.ts";
 import type { SpanRow } from "./otlp.ts";
 import { parseQuery } from "./search-query.ts";
 
 export const DEFAULT_PROJECT_ID = "local";
 const MAX_COMPARED_SPANS = 1000;
 const MAX_COMPARED_TRACES = 500;
+const MAX_COMPARED_TRACE_SPANS = 5000;
 const MAX_COMMON_ATTRIBUTES = 15;
 const MIN_SHARE_DIFFERENCE = 0.2;
 const TRACE_ORDER = {
@@ -19,10 +20,18 @@ const TRACE_ORDER = {
 
 const ATTRIBUTE_TEXT = `
   CASE content.type
-    WHEN 'true' THEN 'true'
-    WHEN 'false' THEN 'false'
-    ELSE CAST(content.value AS TEXT)
+    WHEN 'text' THEN content.value
+    ELSE attribute.value -> content.fullkey
   END`;
+const STORED_VALUES = [
+  (json: string) => `"stringValue":${json}}`,
+  (json: string) => `"intValue":${json}}`,
+  (json: string) => `"boolValue":${json.slice(1, -1)}}`,
+  (json: string) => `"doubleValue":${json.slice(1, -1)}}`,
+  (json: string) => `"doubleValue":${json}}`,
+  (json: string) => `"bytesValue":${json}}`,
+];
+const ASCII = /^\p{ASCII}*$/u;
 
 export interface TraceFilters {
   query: string;
@@ -51,6 +60,8 @@ interface CommonAttribute {
   others: bigint;
   totalSelected: bigint | null;
   totalOthers: bigint | null;
+  foundSelected: bigint | null;
+  foundOthers: bigint | null;
 }
 
 interface TraceSummary {
@@ -72,6 +83,7 @@ export function openDatabase(path: string) {
   const db = new Database(path);
   db.pragma("journal_mode = WAL");
   db.defaultSafeIntegers();
+  db.function("unicode_lower", { deterministic: true }, (text) => String(text).toLowerCase());
   db.exec(`
     CREATE TABLE IF NOT EXISTS spans (
       project_id TEXT NOT NULL,
@@ -95,7 +107,14 @@ export function openDatabase(path: string) {
     ) STRICT;
     CREATE INDEX IF NOT EXISTS spans_summary ON spans (
       project_id, trace_id, start_time_unix_nano, end_time_unix_nano, status_code, service, name
-    )
+    );
+    CREATE TABLE IF NOT EXISTS services (
+      project_id TEXT NOT NULL,
+      service TEXT NOT NULL,
+      PRIMARY KEY (project_id, service)
+    ) STRICT;
+    INSERT OR IGNORE INTO services (project_id, service)
+    SELECT project_id, service FROM spans GROUP BY project_id, service ORDER BY min(rowid)
   `);
   return db;
 }
@@ -127,8 +146,14 @@ export function upsertSpans(db: Database.Database, projectId: string, spans: Spa
       links = excluded.links,
       resource_attributes = excluded.resource_attributes
   `);
+  const addService = db.prepare(
+    "INSERT OR IGNORE INTO services (project_id, service) VALUES (?, ?)",
+  );
   db.transaction(() => {
     for (const span of spans) upsert.run({ ...span, projectId });
+    for (const service of new Set(spans.map((span) => span.service))) {
+      addService.run(projectId, service);
+    }
   })();
 }
 
@@ -222,8 +247,9 @@ export function commonAttributes(
         SELECT
           trace_id,
           start_time,
-          start_time BETWEEN @startedFrom * 1000000 AND @startedTo * 1000000
-            AND end_time - start_time BETWEEN @shortest * 1000000 AND @longest * 1000000
+          span_count,
+          start_time BETWEEN @startedFrom AND @startedTo
+            AND end_time - start_time BETWEEN @shortest AND @longest
             AS is_selected
         FROM matching
       ),
@@ -231,11 +257,17 @@ export function commonAttributes(
         SELECT
           trace_id,
           is_selected,
-          row_number() OVER (PARTITION BY is_selected ORDER BY start_time DESC) AS position
+          row_number() OVER newest AS position,
+          sum(span_count) OVER newest - span_count AS newer_spans
         FROM flagged
+        WINDOW newest AS (
+          PARTITION BY is_selected ORDER BY start_time DESC ROWS UNBOUNDED PRECEDING
+        )
       ),
       compared AS MATERIALIZED (
-        SELECT trace_id, is_selected FROM ranked WHERE position <= @limit
+        SELECT trace_id, is_selected
+        FROM ranked
+        WHERE position <= @maxTraces AND newer_spans < @maxSpans
       ),
       traits AS (
         SELECT trace_id, is_selected, 'span' AS key, name AS value
@@ -255,6 +287,9 @@ export function commonAttributes(
       ),
       totals AS (
         SELECT sum(is_selected) AS selected, sum(NOT is_selected) AS others FROM compared
+      ),
+      found AS (
+        SELECT sum(is_selected) AS selected, sum(NOT is_selected) AS others FROM flagged
       )
       SELECT
         key,
@@ -262,24 +297,27 @@ export function commonAttributes(
         count(DISTINCT CASE WHEN is_selected THEN trace_id END) AS selected,
         count(DISTINCT CASE WHEN NOT is_selected THEN trace_id END) AS others,
         totals.selected AS totalSelected,
-        totals.others AS totalOthers
-      FROM totals LEFT JOIN traits
+        totals.others AS totalOthers,
+        found.selected AS foundSelected,
+        found.others AS foundOthers
+      FROM totals JOIN found LEFT JOIN traits
       GROUP BY key, value`,
     )
     .all({
       ...parameters,
-      startedFrom,
-      startedTo,
-      shortest,
-      longest,
-      limit: MAX_COMPARED_TRACES,
+      startedFrom: millisToNanos(startedFrom),
+      startedTo: millisToNanos(startedTo),
+      shortest: millisToNanos(shortest),
+      longest: millisToNanos(longest),
+      maxTraces: MAX_COMPARED_TRACES,
+      maxSpans: MAX_COMPARED_TRACE_SPANS,
     });
 
   const totalSelected = Number(rows[0]?.totalSelected ?? 0);
   const totalOthers = Number(rows[0]?.totalOthers ?? 0);
   return {
-    selected: totalSelected,
-    others: totalOthers,
+    selected: Number(rows[0]?.foundSelected ?? 0),
+    others: Number(rows[0]?.foundOthers ?? 0),
     attributes: rows
       .map(({ key, value, selected, others }) => ({
         key: key ?? "",
@@ -294,29 +332,48 @@ export function commonAttributes(
 }
 
 function tracesWithAttribute(index: number) {
-  const matches = ["attributes", "resource_attributes"].map(
-    (column) => `
-      instr(${column}, json_quote(@key${index})) > 0 AND EXISTS (
-        SELECT 1
-        FROM json_each(${column}) AS attribute, json_each(attribute.value, '$.value') AS content
-        WHERE attribute.value ->> 'key' = @key${index}
-          AND ${ATTRIBUTE_TEXT} = @value${index} COLLATE NOCASE
-      )`,
-  );
+  const isEqual = STORED_VALUES.map((_, i) => `stored LIKE @value${index}_${i} ESCAPE '\\'`);
+  const matches = ["attributes", "resource_attributes"].map((column) => {
+    const position = `instr(${column}, @key${index})`;
+    // LIMIT stops SQLite from inlining the subquery and finding the key again for every LIKE.
+    return `EXISTS (
+      SELECT 1
+      FROM (
+        SELECT substr(${column}, ${position} + length(@key${index}), @length${index}) AS stored
+        WHERE ${position} > 0
+        LIMIT 1
+      )
+      WHERE ${isEqual.join(" OR ")}
+    )`;
+  });
   return `SELECT trace_id FROM spans WHERE project_id = @projectId AND (${matches.join(" OR ")})`;
+}
+
+function attributeParameters({ key, value }: { key: string; value: string }, index: number) {
+  const values = STORED_VALUES.map((toStored) => toStored(JSON.stringify(value)));
+  return {
+    [`key${index}`]: `"key":${JSON.stringify(key)},"value":{`,
+    [`length${index}`]: Math.max(...values.map(({ length }) => length)),
+    ...Object.fromEntries(
+      values.map((stored, i) => [
+        `value${index}_${i}`,
+        `${stored.replaceAll(/[%_\\]/g, String.raw`\$&`)}%`,
+      ]),
+    ),
+  };
 }
 
 function matchingTraces(projectId: string, filters: TraceFilters) {
   const { query, errors, longerThan, from, to } = filters;
   const { words, attributes } = parseQuery(query);
-  const conditions = words.map(
-    (_, i) =>
-      `max(instr(lower(name || char(10) || service || char(10) || trace_id), lower(@word${i}))) > 0`,
-  );
+  const conditions = words.map((word, i) => {
+    const lower = ASCII.test(word) ? "lower" : "unicode_lower";
+    return `max(instr(${lower}(name || char(10) || service || char(10) || trace_id), @word${i})) > 0`;
+  });
   if (errors) conditions.push("error_count > 0");
-  if (longerThan !== undefined) conditions.push("end_time - start_time > @longerThan * 1000000");
-  if (from !== undefined) conditions.push("start_time >= @from * 1000000");
-  if (to !== undefined) conditions.push("start_time < @to * 1000000");
+  if (longerThan !== undefined) conditions.push("end_time - start_time > @longerThan");
+  if (from !== undefined) conditions.push("start_time >= @from");
+  if (to !== undefined) conditions.push("start_time < @to");
 
   return {
     sql: `
@@ -334,22 +391,20 @@ function matchingTraces(projectId: string, filters: TraceFilters) {
     `,
     parameters: {
       projectId,
-      longerThan,
-      from,
-      to,
-      ...Object.fromEntries(words.map((word, i) => [`word${i}`, word])),
-      ...Object.fromEntries(
-        attributes.flatMap(({ key, value }, i) => [
-          [`key${i}`, key],
-          [`value${i}`, value],
-        ]),
-      ),
+      longerThan: longerThan === undefined ? undefined : millisToNanos(longerThan),
+      from: from === undefined ? undefined : millisToNanos(from),
+      to: to === undefined ? undefined : millisToNanos(to),
+      ...Object.fromEntries(words.map((word, i) => [`word${i}`, word.toLowerCase()])),
+      ...Object.assign({}, ...attributes.map(attributeParameters)),
     },
   };
 }
 
 export function deleteTraces(db: Database.Database, projectId: string) {
-  db.prepare("DELETE FROM spans WHERE project_id = ?").run(projectId);
+  db.transaction(() => {
+    db.prepare("DELETE FROM spans WHERE project_id = ?").run(projectId);
+    db.prepare("DELETE FROM services WHERE project_id = ?").run(projectId);
+  })();
   db.exec("VACUUM");
 }
 
@@ -379,9 +434,7 @@ export function deleteOldTraces(db: Database.Database, projectId: string, maxSpa
 
 export function listServices(db: Database.Database, projectId: string) {
   return db
-    .prepare<[string], string>(
-      "SELECT service FROM spans WHERE project_id = ? GROUP BY service ORDER BY min(rowid)",
-    )
+    .prepare<[string], string>("SELECT service FROM services WHERE project_id = ? ORDER BY rowid")
     .pluck()
     .all(projectId);
 }
@@ -409,6 +462,16 @@ export function usualDuration(
     calls: durations.length,
     medianNano: String(durations[Math.floor(durations.length / 2)] ?? 0),
   };
+}
+
+export function countSpans(db: Database.Database, projectId: string, traceId: string) {
+  const spanCount = db
+    .prepare<[string, string], bigint>(
+      "SELECT count(*) FROM spans WHERE project_id = ? AND trace_id = ?",
+    )
+    .pluck()
+    .get(projectId, traceId)!;
+  return Number(spanCount);
 }
 
 export function getSpans(db: Database.Database, projectId: string, traceId: string) {

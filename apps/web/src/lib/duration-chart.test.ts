@@ -27,3 +27,9 @@ test("places points and reads a selected box back", () => {
     { from: 125, to: 175, shortest: 100, longest: 1000 },
   );
 });
+
+test("reaches traces that took no time at all", () => {
+  const box = { left: 0, right: 1, top: 0.5, bottom: 1 };
+
+  expect(selectionOf(box, [100, 200], [-3, 3])).toMatchObject({ shortest: 0, longest: 1 });
+});

@@ -89,7 +89,7 @@ export function TraceListToolbar(props: TraceListToolbarProps) {
       />
       <Separator />
       <SavedViews filters={filters} onFiltersChange={onFiltersChange} />
-      <ClearTraces />
+      <ClearTraces onCleared={() => onPausedChange(false)} />
     </Toolbar>
   );
 }

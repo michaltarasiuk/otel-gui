@@ -10,6 +10,10 @@ import type { TraceFilters } from "./trace-filters.ts";
 
 export type TraceSummary = InferResponseType<typeof api.traces.$get, 200>["traces"][number];
 export type TraceHistogram = InferResponseType<typeof api.traces.histogram.$get, 200>["histogram"];
+export type CommonAttribute = InferResponseType<
+  typeof api.traces.common.$get,
+  200
+>["attributes"][number];
 export type Span = InferResponseType<(typeof api.traces)[":traceId"]["$get"], 200>["spans"][number];
 
 export interface TraceList {
@@ -30,7 +34,7 @@ export function tracesQuery(filters: TraceFilters, limit?: number) {
     });
     if (!res.ok) throw new Error(`API responded with ${res.status}`);
     const { traces } = await res.json();
-    rememberServices(traces.map(({ service }) => service));
+    await rememberServices(traces.map(({ service }) => service));
     return { filters, traces };
   });
 }
@@ -105,6 +109,15 @@ function filterParameters({ query, errors, longerThan, last, from, to }: TraceFi
   };
 }
 
+export function spanCountQuery(traceId: string) {
+  return liveQuery(["traces", traceId, "span-count"], async () => {
+    const res = await api.traces[":traceId"]["span-count"].$get({ param: { traceId } });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    const { spanCount } = await res.json();
+    return spanCount;
+  });
+}
+
 export function traceQuery(traceId: string) {
   return queryOptions({
     queryKey: ["traces", traceId],
@@ -114,7 +127,7 @@ export function traceQuery(traceId: string) {
       if (status === 404) return null;
       if (!ok) throw new Error(`API responded with ${status}`);
       const { spans } = await res.json();
-      rememberServices(spans.map(({ service }) => service));
+      await rememberServices(spans.map(({ service }) => service));
       return spans;
     },
     staleTime: TRACE_STALE_MS,

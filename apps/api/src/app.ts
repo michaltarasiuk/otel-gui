@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import * as z from "zod";
 import {
   commonAttributes,
+  countSpans,
   DEFAULT_PROJECT_ID,
   deleteTraces,
   getSpans,
@@ -29,10 +30,10 @@ const TraceFiltersQuery = z.object({
 });
 
 const ComparedTracesQuery = TraceFiltersQuery.extend({
-  startedFrom: z.coerce.number(),
-  startedTo: z.coerce.number(),
-  shortest: z.coerce.number(),
-  longest: z.coerce.number(),
+  startedFrom: z.coerce.number().nonnegative(),
+  startedTo: z.coerce.number().nonnegative(),
+  shortest: z.coerce.number().nonnegative(),
+  longest: z.coerce.number().nonnegative(),
 });
 
 const OperationQuery = z.object({ service: z.string(), name: z.string(), traceId: z.string() });
@@ -65,6 +66,9 @@ export function createApp(db: Database) {
       deleteTraces(db, DEFAULT_PROJECT_ID);
       return c.body(null, 204);
     })
+    .get("/traces/:traceId/span-count", (c) =>
+      c.json({ spanCount: countSpans(db, DEFAULT_PROJECT_ID, c.req.param("traceId")) }, 200),
+    )
     .get("/traces/:traceId", (c) => {
       const spans = getSpans(db, DEFAULT_PROJECT_ID, c.req.param("traceId"));
       if (spans.length > 0) {

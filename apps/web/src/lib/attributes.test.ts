@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { testSpan } from "../test/spans.ts";
-import { attributeQuery, errorLabel, formatAttribute } from "./attributes.ts";
+import { attributeQuery, errorLabel, formatAttribute, wordTerm } from "./attributes.ts";
 
 test("formats every kind of attribute value", () => {
   expect(formatAttribute({ stringValue: "text" })).toBe("text");
@@ -20,8 +20,16 @@ test("writes a search for an attribute", () => {
   expect(attributeQuery({ key: "user", value: { stringValue: "Jan Nowak" } })).toBe(
     'user="Jan Nowak"',
   );
-  expect(attributeQuery({ key: "quote", value: { stringValue: 'say "hi"' } })).toBeNull();
+  expect(attributeQuery({ key: "quote", value: { stringValue: 'say "hi"' } })).toBe(
+    String.raw`quote="say \"hi\""`,
+  );
+  expect(attributeQuery({ key: "long", value: { stringValue: "a".repeat(2000) } })).toBeNull();
   expect(attributeQuery({ key: "list", value: { arrayValue: { values: [] } } })).toBeNull();
+});
+
+test("writes a search for a name", () => {
+  expect(wordTerm("checkout")).toBe("checkout");
+  expect(wordTerm("SELECT users WHERE id=$1")).toBe('"SELECT users WHERE id=$1"');
 });
 
 test("names the reason a span failed", () => {

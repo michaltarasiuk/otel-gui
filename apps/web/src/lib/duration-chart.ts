@@ -51,10 +51,11 @@ export function placePoints(traces: TraceSummary[], [from, to]: TimeRange, scale
 
 export function selectionOf(box: Box, [from, to]: TimeRange, scale: TimeRange): DurationSelection {
   const durationAt = (y: number) => 10 ** (scale[0] + (1 - y) * (scale[1] - scale[0]));
+  const shortest = durationAt(box.bottom);
   return {
     from: Math.floor(from + box.left * (to - from)),
     to: Math.ceil(from + box.right * (to - from)),
-    shortest: durationAt(box.bottom),
+    shortest: shortest <= SHORTEST_MS ? 0 : shortest,
     longest: durationAt(box.top),
   };
 }

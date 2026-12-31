@@ -5,6 +5,7 @@ export type SpanEvent = Span["events"][number];
 type AttributeValue = NonNullable<Attribute["value"]>;
 
 const STATUS_ERROR = 2;
+const MAX_SEARCHED_LENGTH = 1000;
 
 export function formatAttribute(value: AttributeValue | undefined): string {
   if (value?.arrayValue) {
@@ -18,10 +19,22 @@ export function formatAttribute(value: AttributeValue | undefined): string {
 }
 
 export function attributeQuery({ key = "", value }: Attribute) {
-  const text = formatAttribute(value);
-  const isPlain = !value?.arrayValue && !value?.kvlistValue && !/[\s="]/.test(key);
-  if (!isPlain || text === "" || text.includes('"')) return null;
-  return /\s/.test(text) ? `${key}="${text}"` : `${key}=${text}`;
+  return value?.arrayValue || value?.kvlistValue
+    ? null
+    : attributeTerm(key, formatAttribute(value));
+}
+
+export function attributeTerm(key: string, text: string) {
+  const isSearchable = !/[\s="]/.test(key) && text.length <= MAX_SEARCHED_LENGTH;
+  return isSearchable ? `${key}=${text === "" || /[\s"]/.test(text) ? quote(text) : text}` : null;
+}
+
+export function wordTerm(text: string) {
+  return /[\s="]/.test(text) ? quote(text) : text;
+}
+
+function quote(text: string) {
+  return `"${text.replaceAll(/["\\]/g, String.raw`\$&`)}"`;
 }
 
 export function errorLabel({ statusCode, attributes, events }: Span) {

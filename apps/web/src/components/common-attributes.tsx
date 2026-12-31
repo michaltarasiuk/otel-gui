@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { attributeTerm, wordTerm } from "../lib/attributes.ts";
 import type { DurationSelection } from "../lib/duration-chart.ts";
 import { formatDuration } from "../lib/format.ts";
 import { commonAttributesQuery } from "../lib/queries.ts";
+import type { CommonAttribute } from "../lib/queries.ts";
 import type { TraceFilters } from "../lib/trace-filters.ts";
 import { IconButton } from "./icon-button.tsx";
 
@@ -52,27 +54,45 @@ export function CommonAttributes(props: CommonAttributesProps) {
             </tr>
           </thead>
           <tbody>
-            {data.attributes.map(({ key, value, selected, others }) => (
-              <tr key={`${key}=${value}`} className="hover:bg-hover">
-                <td>
-                  <button
-                    type="button"
-                    title="Add to the search"
-                    onClick={() => onFilter(searchTerm(key, value))}
-                    className="flex h-6 w-full min-w-0 cursor-default items-center gap-2 text-left"
-                  >
-                    <span className="shrink-0 text-muted">{key}</span>
-                    <span className="truncate font-mono text-small">{value}</span>
-                  </button>
-                </td>
-                <Share value={selected} className="bg-focus/40" />
-                <Share value={others} className="bg-field" />
-              </tr>
+            {data.attributes.map((attribute) => (
+              <AttributeRow
+                key={`${attribute.key}=${attribute.value}`}
+                attribute={attribute}
+                onFilter={onFilter}
+              />
             ))}
           </tbody>
         </table>
       )}
     </section>
+  );
+}
+
+interface AttributeRowProps {
+  attribute: CommonAttribute;
+  onFilter: (term: string) => void;
+}
+
+function AttributeRow({ attribute, onFilter }: AttributeRowProps) {
+  const { key, value, selected, others } = attribute;
+  const term = key === "span" ? wordTerm(value) : attributeTerm(key, value);
+  return (
+    <tr className="hover:bg-hover">
+      <td>
+        <button
+          type="button"
+          title={term === null ? "Too long to search for" : "Add to the search"}
+          disabled={term === null}
+          onClick={() => term !== null && onFilter(term)}
+          className="flex h-6 w-full min-w-0 cursor-default items-center gap-2 text-left"
+        >
+          <span className="shrink-0 text-muted">{key}</span>
+          <span className="truncate font-mono text-small">{value}</span>
+        </button>
+      </td>
+      <Share value={selected} className="bg-focus/40" />
+      <Share value={others} className="bg-field" />
+    </tr>
   );
 }
 
@@ -90,9 +110,4 @@ function Share({ value, className }: { value: number; className: string }) {
       </span>
     </td>
   );
-}
-
-function searchTerm(key: string, value: string) {
-  if (key === "span") return value;
-  return /\s/.test(value) ? `${key}="${value}"` : `${key}=${value}`;
 }

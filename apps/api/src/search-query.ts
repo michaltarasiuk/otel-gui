@@ -1,14 +1,14 @@
-const TERMS = /([^\s="]+)="([^"]*)"|([^\s="]+)=(\S+)|(\S+)/g;
+const TERMS = /(?:([^\s="]+)=)?(?:"((?:[^"\\]|\\.)*)"|(\S+))/gs;
 
 export function parseQuery(query: string) {
   const words: string[] = [];
   const attributes: { key: string; value: string }[] = [];
-  for (const [, quotedKey, quotedValue, plainKey, plainValue, word] of query.matchAll(TERMS)) {
-    const key = quotedKey ?? plainKey;
+  for (const [, key, quoted, plain = ""] of query.matchAll(TERMS)) {
+    const value = quoted?.replaceAll(/\\(.)/gs, "$1") ?? plain;
     if (key === undefined) {
-      words.push(word ?? "");
+      words.push(value);
     } else {
-      attributes.push({ key, value: quotedValue ?? plainValue ?? "" });
+      attributes.push({ key, value });
     }
   }
   return { words, attributes };

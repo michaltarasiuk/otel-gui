@@ -13,8 +13,10 @@ import { TimeHistogram } from "../components/time-histogram.tsx";
 import { TraceListToolbar } from "../components/trace-list-toolbar.tsx";
 import type { DurationSelection } from "../lib/duration-chart.ts";
 import { formatDuration, formatRecentTime, nanosToMillis } from "../lib/format.ts";
+import { countNew } from "../lib/new-traces.ts";
 import { traceHistogramQuery, tracesQuery } from "../lib/queries.ts";
 import type { TraceHistogram, TraceList, TraceSummary } from "../lib/queries.ts";
+import { useSettled } from "../lib/settled.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import { isFiltering, NO_FILTERS } from "../lib/trace-filters.ts";
 import type { TraceFilters, TraceSort } from "../lib/trace-filters.ts";
@@ -41,19 +43,19 @@ function TracesPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const [filters, setFilters] = useState(search);
-  const { data: liveList, isError } = useQuery(tracesQuery(filters));
-  const { data: liveHistogram } = useQuery(traceHistogramQuery(filters));
+  const query = useSettled(filters.query);
+  const settledFilters = { ...filters, query };
+  const { data: liveList, isError } = useQuery(tracesQuery(settledFilters));
+  const { data: liveHistogram } = useQuery(traceHistogramQuery(settledFilters));
   const [paused, setPaused] = useState<PausedPage | null>(null);
   const { data: livePoints } = useQuery({
-    ...tracesQuery({ ...filters, sort: undefined, chart: undefined }, MAX_POINTS),
+    ...tracesQuery({ ...settledFilters, sort: undefined, chart: undefined }, MAX_POINTS),
     enabled: filters.chart === "duration",
   });
   const livePage = { list: liveList, histogram: liveHistogram, points: livePoints };
   const { list, histogram, points } = paused ?? livePage;
   const [selection, setSelection] = useState<DurationSelection | null>(null);
   const traces = list?.traces;
-  const seen = new Set(traces?.map(({ traceId }) => traceId));
-  const newCount = liveList?.traces.filter(({ traceId }) => !seen.has(traceId)).length ?? 0;
 
   useShortcuts(selection ? { Escape: () => setSelection(null) } : {});
 
@@ -78,7 +80,7 @@ function TracesPage() {
         filters={filters}
         onFiltersChange={changeFilters}
         isPaused={paused !== null}
-        newCount={newCount}
+        newCount={paused ? countNew(paused.histogram, liveHistogram) : 0}
         onPausedChange={(isPaused) => setPaused(isPaused ? livePage : null)}
       />
       {histogram && filters.chart === "duration" ? (
