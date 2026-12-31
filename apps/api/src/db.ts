@@ -6,6 +6,7 @@ import type { SpanRow } from "./otlp.ts";
 import { parseQuery } from "./search-query.ts";
 
 export const DEFAULT_PROJECT_ID = "local";
+const MAX_COMPARED_SPANS = 1000;
 const MAX_COMPARED_TRACES = 500;
 const MAX_COMMON_ATTRIBUTES = 15;
 const MIN_SHARE_DIFFERENCE = 0.2;
@@ -383,6 +384,31 @@ export function listServices(db: Database.Database, projectId: string) {
     )
     .pluck()
     .all(projectId);
+}
+
+export function usualDuration(
+  db: Database.Database,
+  projectId: string,
+  { service, name, traceId }: { service: string; name: string; traceId: string },
+) {
+  const durations = db
+    .prepare<Record<string, unknown>, bigint>(
+      `SELECT end_time_unix_nano - start_time_unix_nano
+      FROM spans
+      WHERE project_id = @projectId
+        AND service = @service
+        AND name = @name
+        AND trace_id <> @traceId
+      ORDER BY start_time_unix_nano DESC
+      LIMIT ${MAX_COMPARED_SPANS}`,
+    )
+    .pluck()
+    .all({ projectId, service, name, traceId })
+    .toSorted((a, b) => Number(a - b));
+  return {
+    calls: durations.length,
+    medianNano: String(durations[Math.floor(durations.length / 2)] ?? 0),
+  };
 }
 
 export function getSpans(db: Database.Database, projectId: string, traceId: string) {

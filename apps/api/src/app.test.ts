@@ -331,6 +331,23 @@ it("compares nothing when no trace is selected", async () => {
   expect(await res.json()).toEqual({ selected: 0, others: 0, attributes: [] });
 });
 
+it("finds how long an operation usually takes in other traces", async () => {
+  const { tracer, finishedSpans } = createSdk();
+  for (const milliseconds of [1, 3, 2]) {
+    tracer.startSpan("GET /", { startTime: [1, 0] }).end([1, milliseconds * 1_000_000]);
+  }
+  const current = tracer.startSpan("GET /", { startTime: [1, 0] });
+  current.end([9, 0]);
+  await exportSpans("protobuf", url, await finishedSpans());
+
+  const { traceId } = current.spanContext();
+  const res = await api["usual-duration"].$get({
+    query: { service: "my-service", name: "GET /", traceId },
+  });
+
+  expect(await res.json()).toEqual({ calls: 3, medianNano: "2000000" });
+});
+
 it("lists services in the order they arrived", async () => {
   for (const service of ["web", "checkout", "web"]) {
     const { tracer, finishedSpans } = createSdk(service);

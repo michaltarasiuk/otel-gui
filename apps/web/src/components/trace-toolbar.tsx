@@ -1,8 +1,10 @@
 import { ToggleGroup } from "@ui-sdk/react/toggle";
 import type { ReactNode } from "react";
+import type { Hint } from "../lib/hints.ts";
 import type { QuickFilter, QuickFilters } from "../lib/search.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import { IconButton } from "./icon-button.tsx";
+import { TraceHints } from "./trace-hints.tsx";
 import { SearchField, Separator, Toolbar, ToolbarToggle } from "./toolbar.tsx";
 
 export const TRACE_VIEWS = ["waterfall", "flame", "operations"] as const;
@@ -10,6 +12,8 @@ export const TRACE_VIEWS = ["waterfall", "flame", "operations"] as const;
 export type TraceViewName = (typeof TRACE_VIEWS)[number];
 
 interface TraceToolbarProps {
+  hints: Hint[];
+  onSelect: (spanId: string) => void;
   view: TraceViewName;
   onViewChange: (view: TraceViewName) => void;
   query: string;
@@ -74,6 +78,7 @@ export function TraceToolbar(props: TraceToolbarProps) {
           Slowest 10% <Count>{filterMatches.slowest.size}</Count>
         </ToolbarToggle>
       </ToggleGroup>
+      <TraceHints hints={props.hints} onSelect={props.onSelect} />
       {matchCount !== null && (
         <>
           <Separator />

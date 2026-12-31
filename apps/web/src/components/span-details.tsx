@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -10,7 +11,9 @@ import {
   isException,
 } from "../lib/attributes.ts";
 import type { Attribute, SpanEvent } from "../lib/attributes.ts";
+import { curlCommand } from "../lib/curl.ts";
 import { formatDuration, nanosToMillis } from "../lib/format.ts";
+import { usualDurationQuery } from "../lib/queries.ts";
 import type { Span } from "../lib/queries.ts";
 import type { SpanNode } from "../lib/span-tree.ts";
 import { NO_FILTERS } from "../lib/trace-filters.ts";
@@ -21,6 +24,7 @@ import { SteadyText } from "./steady-text.tsx";
 
 const SPAN_KINDS = ["", "internal", "server", "client", "producer", "consumer"];
 const FRAMES_SHOWN = 3;
+const MIN_SLOWDOWN = 2;
 
 interface SpanDetailsProps {
   node: SpanNode;
@@ -31,6 +35,9 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
   const { span, start, duration, selfTime } = node;
   const { attributes, events, links, resourceAttributes } = span;
   const json = JSON.stringify(span, null, 2);
+  const curl = curlCommand(span);
+  const { data: usual = null } = useQuery(usualDurationQuery(span));
+  const slowdown = usual ? duration / usual : 0;
 
   return (
     <section aria-label="Span details" className="h-full overflow-auto">
@@ -38,7 +45,12 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
         title={span.name}
         service={span.service}
         kind={SPAN_KINDS[span.kind]}
-        actions={<CopyButton text={json} label="Copy span" />}
+        actions={
+          <>
+            {curl && <CopyButton text={curl} label="Copy as cURL" icon="terminal" />}
+            <CopyButton text={json} label="Copy span" />
+          </>
+        }
         onClose={onClose}
       />
       <Facts
@@ -46,8 +58,15 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
           ["Start", formatDuration(start)],
           ["Duration", formatDuration(duration)],
           ["Self", formatDuration(selfTime)],
+          ["Usually", usual === null ? "–" : formatDuration(usual)],
         ]}
-      />
+      >
+        {slowdown >= MIN_SLOWDOWN && (
+          <span className="rounded-sm bg-error-soft px-1.5 font-medium text-error-ink">
+            {slowdown.toFixed(1)}× slower than usual
+          </span>
+        )}
+      </Facts>
       <Failure span={span} />
       <Tabs defaultValue="attributes">
         <TabsList
@@ -170,16 +189,24 @@ function Header({ title, service, kind, actions, onClose }: HeaderProps) {
   );
 }
 
-function Facts({ facts }: { facts: [label: string, value: string][] }) {
+interface FactsProps {
+  facts: [label: string, value: string][];
+  children?: ReactNode;
+}
+
+function Facts({ facts, children }: FactsProps) {
   return (
-    <dl className="flex flex-wrap gap-x-4.5 px-3.5 pt-0.5 pb-2.5 text-muted tabular-nums">
-      {facts.map(([label, value]) => (
-        <div key={label} className="flex gap-1">
-          <dt>{label}</dt>
-          <dd className="text-ink">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="flex flex-wrap gap-x-4.5 px-3.5 pt-0.5 pb-2.5 text-muted tabular-nums">
+      <dl className="contents">
+        {facts.map(([label, value]) => (
+          <div key={label} className="flex gap-1">
+            <dt>{label}</dt>
+            <dd className="text-ink">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {children}
+    </div>
   );
 }
 

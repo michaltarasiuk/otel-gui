@@ -1,5 +1,6 @@
 import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
 import { useDeferredValue, useMemo, useState } from "react";
+import { findHints } from "../lib/hints.ts";
 import { MIN_RANGE_MS, rangeAround, zoomRange } from "../lib/range.ts";
 import type { TimeRange } from "../lib/range.ts";
 import { branchesOf, findRow, reveal } from "../lib/rows.ts";
@@ -51,6 +52,7 @@ export function TraceView(props: TraceViewProps) {
 
   const full: TimeRange = [0, tree.duration || MIN_RANGE_MS];
   const searched = useDeferredValue(query.trim());
+  const hints = useMemo(() => findHints(tree), [tree]);
   const filterMatches = useMemo(() => quickFilters(tree), [tree]);
   const isSearching = searched !== "";
   const texts = useMemo(() => (isSearching ? searchTexts(tree) : null), [tree, isSearching]);
@@ -99,6 +101,8 @@ export function TraceView(props: TraceViewProps) {
     <div className="flex h-full flex-col">
       <TraceOverview tree={tree} full={full} range={zoom ?? full} onRangeChange={changeRange} />
       <TraceToolbar
+        hints={hints}
+        onSelect={onSelect}
         view={view}
         onViewChange={onViewChange}
         query={query}

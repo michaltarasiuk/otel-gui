@@ -24,7 +24,13 @@ export function IconButton({ icon, label, onClick }: IconButtonProps) {
   );
 }
 
-export function CopyButton({ text, label }: { text: string; label: string }) {
+interface CopyButtonProps {
+  text: string;
+  label: string;
+  icon?: IconName;
+}
+
+export function CopyButton({ text, label, icon = "copy" }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -35,7 +41,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 
   return (
     <IconButton
-      icon={copied ? "check" : "copy"}
+      icon={copied ? "check" : icon}
       label={copied ? "Copied" : label}
       onClick={() => void copy()}
     />

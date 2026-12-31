@@ -10,6 +10,7 @@ import {
   listServices,
   listTraces,
   traceHistogram,
+  usualDuration,
 } from "./db.ts";
 import { requireLocalHost } from "./middleware.ts";
 
@@ -34,6 +35,8 @@ const ComparedTracesQuery = TraceFiltersQuery.extend({
   longest: z.coerce.number(),
 });
 
+const OperationQuery = z.object({ service: z.string(), name: z.string(), traceId: z.string() });
+
 const ListedTracesQuery = TraceFiltersQuery.extend({
   sort: z.enum(["start", "duration", "spans", "errors"]).default("start"),
   limit: z.coerce.number().int().min(1).max(MAX_LISTED_TRACES).default(100),
@@ -46,6 +49,9 @@ export function createApp(db: Database) {
     .use(requireLocalHost)
     .get("/health", (c) => c.json({ status: "ok" }, 200))
     .get("/services", (c) => c.json({ services: listServices(db, DEFAULT_PROJECT_ID) }, 200))
+    .get("/usual-duration", zValidator("query", OperationQuery), (c) =>
+      c.json(usualDuration(db, DEFAULT_PROJECT_ID, c.req.valid("query")), 200),
+    )
     .get("/traces/histogram", zValidator("query", TraceFiltersQuery), (c) =>
       c.json({ histogram: traceHistogram(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
     )

@@ -2,6 +2,7 @@ import { hashKey, keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { api } from "./api.ts";
+import { nanosToMillis } from "./format.ts";
 import type { DurationSelection } from "./duration-chart.ts";
 import { rememberServices } from "./services.ts";
 import { timeLimits } from "./time-window.ts";
@@ -18,6 +19,7 @@ export interface TraceList {
 
 const REFRESH_MS = 1000;
 const WAIT_FACTOR = 10;
+const MIN_USUAL_CALLS = 3;
 const TRACE_STALE_MS = 10_000;
 const refreshWaits = new Map<string, number>();
 
@@ -63,6 +65,19 @@ export function commonAttributesQuery(filters: TraceFilters, selection: Duration
       return await res.json();
     },
     placeholderData: keepPreviousData,
+  });
+}
+
+export function usualDurationQuery({ service, name, traceId }: Span) {
+  return queryOptions({
+    queryKey: ["traces", "usual-duration", service, name, traceId],
+    queryFn: async () => {
+      const res = await api["usual-duration"].$get({ query: { service, name, traceId } });
+      if (!res.ok) throw new Error(`API responded with ${res.status}`);
+      const { calls, medianNano } = await res.json();
+      return calls < MIN_USUAL_CALLS ? null : nanosToMillis(medianNano);
+    },
+    staleTime: TRACE_STALE_MS,
   });
 }
 

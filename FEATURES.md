@@ -40,12 +40,12 @@
 - [x] `f` zooms to the selected span
 - [x] Service colours that stay the same on every page and after a reload
 - [x] Operation summary: how many times each operation ran and how long it took in total
-- [ ] Hints: repeated queries, calls that could run in parallel, time that no span covers
-- [ ] Slower than usual: compare a span with how long the same operation usually takes
+- [x] Hints: repeated queries, calls that could run in parallel, time that no span covers
+- [x] Slower than usual: compare a span with how long the same operation usually takes
 - [x] Flame graph
 - [ ] Compare two traces
 - [ ] Export a trace to a file and import it back
-- [ ] Copy an HTTP span as cURL
+- [x] Copy an HTTP span as cURL
 - [ ] Open a stack trace line in the editor
 - [ ] AI calls: prompt, response, tokens and cost
 
