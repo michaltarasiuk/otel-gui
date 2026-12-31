@@ -22,6 +22,7 @@ interface TimeHistogramProps {
 const MAX_TICKS = 10;
 const MAX_LABEL_SHARE = 0.95;
 const TOOLTIP_FLIP_SHARE = 0.6;
+const MIN_SEGMENT_PX = 2;
 
 export function TimeHistogram(props: TimeHistogramProps) {
   const { label, range, step, series, buckets, onSelect } = props;
@@ -31,6 +32,11 @@ export function TimeHistogram(props: TimeHistogramProps) {
   const [dragStart, setDragStart] = useState<number | null>(null);
 
   const highest = Math.max(1, ...buckets.map(({ counts }) => sum(counts)));
+  const steps = Array.from(
+    { length: Math.round((end - start) / step) },
+    (_, index) => start + index * step,
+  );
+  const countsByStart = new Map(buckets.map((bucket) => [bucket.start, bucket.counts]));
   const marked: TimeRange | null =
     hovered === null
       ? null
@@ -88,25 +94,34 @@ export function TimeHistogram(props: TimeHistogramProps) {
             {(time - start) / (end - start) < MAX_LABEL_SHARE && tick}
           </div>
         ))}
-        <div className="absolute inset-x-0 top-5 bottom-0">
-          {buckets.map(({ start: time, counts }) => (
-            <div
-              key={time}
-              className="absolute inset-y-0 flex flex-col-reverse pe-px"
-              style={{ left: percent(time), width: percent(start + step) }}
-            >
-              {series.map(
-                ({ name, className }, index) =>
-                  (counts[index] ?? 0) > 0 && (
+        <div key={step} className="absolute inset-x-0 top-5 bottom-0">
+          {steps.map((time) => {
+            const counts = countsByStart.get(time) ?? [];
+            return (
+              <div
+                key={time}
+                className="absolute inset-y-0 isolate overflow-hidden"
+                style={{ left: percent(time), width: percent(start + step) }}
+              >
+                {series.map(({ name, className }, index) => {
+                  const stacked = counts.slice(0, index + 1);
+                  const share = sum(stacked) / highest;
+                  const shown = stacked.filter((count) => count > 0).length;
+                  const raised = (shown - share * series.length) * MIN_SEGMENT_PX;
+                  return (
                     <div
                       key={name}
-                      className={`min-h-0.5 transition-all first:rounded-none last:rounded-t-xs ${className}`}
-                      style={{ height: `${((counts[index] ?? 0) / highest) * 100}%` }}
+                      className={`absolute inset-y-0 right-px left-0 transition-transform duration-200 ease-out motion-reduce:transition-none ${sum(stacked) === sum(counts) ? "rounded-t-xs" : ""} ${className}`}
+                      style={{
+                        zIndex: -index,
+                        transform: `translateY(calc(${(1 - share) * 100}% - ${raised}px))`,
+                      }}
                     />
-                  ),
-              )}
-            </div>
-          ))}
+                  );
+                })}
+              </div>
+            );
+          })}
         </div>
         {marked && (
           <div
