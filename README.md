@@ -48,7 +48,7 @@ OTEL_EXPORTER_OTLP_HEADERS=x-otel-gui-project=shop
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/traces-dark.png">
-  <img alt="The list of traces under a chart with one dot for each trace, placed by when it started and how long it took" src="docs/traces.png" width="800">
+  <img alt="The list of traces under a chart of how many started over time, with the failed ones in red" src="docs/traces.png" width="800">
 </picture>
 
 - New traces appear on their own. **Pause** stops the list while you read.
