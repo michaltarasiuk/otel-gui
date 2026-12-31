@@ -104,7 +104,9 @@ function TracesPage() {
           onSelect={([from, to]) => changeFilters({ ...filters, last: undefined, from, to })}
         />
       ) : (
-        histogram === undefined && <div className="h-18 shrink-0 border-b border-line" />
+        <div
+          className={`shrink-0 border-b border-line ${filters.chart === "duration" ? "h-40" : "h-18"}`}
+        />
       )}
       {selection && (
         <CommonAttributes
@@ -145,8 +147,7 @@ function TracesPage() {
           </Message>
         ) : (
           <TraceTable
-            key={JSON.stringify(list?.filters)}
-            traces={traces}
+            list={list}
             sort={filters.sort}
             onSortChange={(sort) => changeFilters({ ...filters, sort })}
           />
@@ -182,12 +183,12 @@ function Status({ traces, isFiltered, isError }: StatusProps) {
 }
 
 interface TraceTableProps {
-  traces?: TraceSummary[];
+  list?: TraceList;
   sort?: TraceSort;
   onSortChange: (sort: TraceSort) => void;
 }
 
-function TraceTable({ traces, sort = "start", onSortChange }: TraceTableProps) {
+function TraceTable({ list, sort = "start", onSortChange }: TraceTableProps) {
   function sortable(column: TraceSort) {
     return { isSorted: column === sort, onSort: () => onSortChange(column) };
   }
@@ -212,8 +213,8 @@ function TraceTable({ traces, sort = "start", onSortChange }: TraceTableProps) {
           </SortableHeader>
         </tr>
       </thead>
-      {traces ? (
-        <TraceRows traces={traces} />
+      {list ? (
+        <TraceRows key={JSON.stringify(list.filters)} traces={list.traces} />
       ) : (
         <tbody aria-hidden="true" className="appear-late">
           {SKELETON_NAME_WIDTHS.map((width) => (

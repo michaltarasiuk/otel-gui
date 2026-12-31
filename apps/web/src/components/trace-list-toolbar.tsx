@@ -72,7 +72,7 @@ export function TraceListToolbar(props: TraceListToolbarProps) {
           Duration
         </ToolbarToggle>
       </ToggleGroup>
-      <span role="status" className="ml-auto text-muted tabular-nums">
+      <span role="status" className="ml-auto min-w-14 text-right text-muted tabular-nums">
         {isPaused && `${newCount} new`}
       </span>
       <ToolbarToggle

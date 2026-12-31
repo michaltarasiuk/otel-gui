@@ -62,7 +62,7 @@ export function SearchField({
           } else if (event.key === "Escape") {
             event.preventDefault();
             if (value === "") event.currentTarget.blur();
-            onValueChange("");
+            else onValueChange("");
           }
         }}
         className="min-w-0 flex-1 bg-transparent text-ink outline-none"

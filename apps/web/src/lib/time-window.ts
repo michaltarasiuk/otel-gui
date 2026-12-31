@@ -4,6 +4,8 @@ export const TIME_WINDOWS = [
   { name: "24h", label: "24 h", milliseconds: 86_400_000 },
 ] as const;
 
+const MAX_TIME = Date.UTC(9999, 0);
+
 export type WindowName = (typeof TIME_WINDOWS)[number]["name"];
 
 export interface TimeWindow {
@@ -14,13 +16,16 @@ export interface TimeWindow {
 
 export function parseTimeWindow({ last, from, to }: Record<string, unknown>): TimeWindow {
   const window = TIME_WINDOWS.find(({ name }) => name === last);
-  if (window) {
-    return { last: window.name };
-  } else if (Number.isSafeInteger(from) && Number.isSafeInteger(to) && Number(from) < Number(to)) {
-    return { from: Number(from), to: Number(to) };
-  } else {
-    return {};
-  }
+  const isRange = !window && isTime(from) && isTime(to) && from < to;
+  return {
+    last: window?.name,
+    from: isRange ? from : undefined,
+    to: isRange ? to : undefined,
+  };
+}
+
+function isTime(value: unknown): value is number {
+  return Number.isSafeInteger(value) && Number(value) >= 0 && Number(value) <= MAX_TIME;
 }
 
 export function timeLimits({ last, from, to }: TimeWindow, now = Date.now()) {

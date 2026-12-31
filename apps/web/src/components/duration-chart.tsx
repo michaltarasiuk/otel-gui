@@ -47,18 +47,18 @@ export function DurationChart(props: DurationChartProps) {
 
   function boxFor(chosen: DurationSelection): Box {
     return {
-      left: (chosen.from - from) / (to - from),
-      right: (chosen.to - from) / (to - from),
-      top: 1 - (Math.log10(chosen.longest) - lowest) / (highest - lowest),
-      bottom: 1 - (Math.log10(chosen.shortest) - lowest) / (highest - lowest),
+      left: clampShare((chosen.from - from) / (to - from)),
+      right: clampShare((chosen.to - from) / (to - from)),
+      top: clampShare(1 - (Math.log10(chosen.longest) - lowest) / (highest - lowest)),
+      bottom: clampShare(1 - (Math.log10(chosen.shortest) - lowest) / (highest - lowest)),
     };
   }
 
   function pointAt({ clientX, clientY }: PointerEvent): Point {
     const { left, top, width, height } = chart.current!.getBoundingClientRect();
     return {
-      x: Math.min(Math.max((clientX - left) / width, 0), 1),
-      y: Math.min(Math.max((clientY - top) / height, 0), 1),
+      x: clampShare((clientX - left) / width),
+      y: clampShare((clientY - top) / height),
     };
   }
 
@@ -145,7 +145,7 @@ export function DurationChart(props: DurationChartProps) {
         </svg>
         {selected && (
           <div
-            className="absolute rounded-xs border border-focus bg-focus/10"
+            className="pointer-events-none absolute rounded-xs border border-focus bg-focus/10"
             style={{
               left: `${selected.left * 100}%`,
               right: `${(1 - selected.right) * 100}%`,
@@ -186,6 +186,10 @@ function Dots({ points, className }: { points: DurationPoint[]; className: strin
       vectorEffect="non-scaling-stroke"
     />
   );
+}
+
+function clampShare(share: number) {
+  return Math.min(Math.max(share, 0), 1);
 }
 
 function boxOf(a: Point, b: Point): Box {

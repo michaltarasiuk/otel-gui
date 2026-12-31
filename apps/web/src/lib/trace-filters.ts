@@ -22,18 +22,17 @@ export const NO_FILTERS: TraceFilters = {
   to: undefined,
 };
 
-export function parseTraceFilters(search: Record<string, unknown>) {
-  const { query, errors, longerThan } = search;
-  const filters: TraceFilters = parseTimeWindow(search);
-  if (query !== undefined) filters.query = String(query);
-  if (errors === true) filters.errors = true;
-  if (Number.isSafeInteger(longerThan) && Number(longerThan) >= 0) {
-    filters.longerThan = Number(longerThan);
-  }
-  const sort = SORTS.find((name) => name === search.sort);
-  if (sort) filters.sort = sort;
-  if (search.chart === "duration") filters.chart = "duration";
-  return filters;
+export function parseTraceFilters(search: Record<string, unknown>): TraceFilters {
+  const { query, errors, longerThan, sort, chart } = search;
+  const isLength = Number.isSafeInteger(longerThan) && Number(longerThan) >= 0;
+  return {
+    ...parseTimeWindow(search),
+    query: query === undefined ? undefined : String(query),
+    errors: errors === true ? true : undefined,
+    longerThan: isLength ? Number(longerThan) : undefined,
+    sort: SORTS.find((name) => name === sort),
+    chart: chart === "duration" ? chart : undefined,
+  };
 }
 
 export function isFiltering(filters: TraceFilters) {

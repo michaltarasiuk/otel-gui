@@ -6,8 +6,10 @@ const MINUTE = 60 * SECOND;
 const DAY = 24 * 60 * MINUTE;
 
 export function clockTicks([start, end]: TimeRange, maxTicks: number) {
+  const longest = TIME_STEPS.at(-1)!;
   const step =
-    TIME_STEPS.find((candidate) => (end - start) / candidate <= maxTicks) ?? TIME_STEPS.at(-1)!;
+    TIME_STEPS.find((candidate) => (end - start) / candidate <= maxTicks) ??
+    Math.ceil((end - start) / longest / maxTicks) * longest;
   const offset = new Date(start).getTimezoneOffset() * MINUTE;
   const first = Math.ceil((start - offset) / step) * step + offset;
   const count = Math.max(0, Math.floor((end - first) / step) + 1);
