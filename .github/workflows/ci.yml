@@ -31,5 +31,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm --filter @otel-gui/e2e exec e2e-web install chromium --with-deps
+      - run: pnpm --filter @otel-gui/e2e e2e
       - name: Check that routeTree.gen.ts is up to date
         run: git diff --exit-code

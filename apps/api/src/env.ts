@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import * as z from "zod";
 import { OTLP_GRPC_DEFAULT_PORT, OTLP_HTTP_DEFAULT_PORT } from "./constants.ts";
 
-const Port = z.coerce.number().int().min(1).max(65535);
+const Port = z.coerce.number().int().min(0).max(65535);
 
 const Env = z.object({
   PORT: Port.default(OTLP_HTTP_DEFAULT_PORT),

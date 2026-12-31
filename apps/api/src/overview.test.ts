@@ -26,11 +26,17 @@ beforeEach(async () => {
   };
 });
 
-function fail(name: string, second: number, message: string, parent: Context = ROOT_CONTEXT) {
+function fail(
+  name: string,
+  second: number,
+  message: string,
+  seconds = 1,
+  parent: Context = ROOT_CONTEXT,
+) {
   const span = sdk.tracer.startSpan(name, { startTime: [second, 0] }, parent);
   span.recordException(new TypeError(message), [second, 0]);
   span.setStatus({ code: SpanStatusCode.ERROR });
-  span.end([second + 1, 0]);
+  span.end([second + seconds, 0]);
 }
 
 async function send() {
@@ -83,7 +89,7 @@ it("puts the same error in one row", async () => {
 
 it("counts an error where it started, not in every span it went through", async () => {
   const parent = sdk.tracer.startSpan("request", { startTime: [1000, 0] });
-  fail("query", 1000, "Connection refused", trace.setSpan(ROOT_CONTEXT, parent));
+  fail("query", 1000, "Connection refused", 1, trace.setSpan(ROOT_CONTEXT, parent));
   parent.setStatus({ code: SpanStatusCode.ERROR, message: "Internal error" });
   parent.end([1002, 0]);
   await send();
@@ -262,6 +268,14 @@ it("reports an error that never happened before once it had time to arrive", asy
   expect(listNew(2000, 2012)).toEqual([]);
   expect(listNew(2000, 2020)).toEqual(["Out of memory"]);
   expect(listNew(2015, 2020)).toEqual([]);
+});
+
+it("waits for the cause of a long call that failed", async () => {
+  fail("load", 2000, "Out of memory", 20);
+  await send();
+
+  expect(listNew(2000, 2024)).toEqual([]);
+  expect(listNew(2000, 2026)).toEqual(["Out of memory"]);
 });
 
 it("finds the trace of a service that didn't continue the caller's trace", async () => {

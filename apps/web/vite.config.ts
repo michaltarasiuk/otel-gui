@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 const API_ADDRESS = `http://${LOOPBACK_HOST}:${OTLP_HTTP_DEFAULT_PORT}`;
+const LOCAL_APP_CHUNK_KB = 800;
 
 export default defineConfig({
   // The router plugin must run before React's.
@@ -13,7 +14,6 @@ export default defineConfig({
     react({ compiler: true }),
     tailwindcss(),
   ],
-  // It runs on the same computer, so splitting further saves nothing.
-  build: { chunkSizeWarningLimit: 800 },
+  build: { chunkSizeWarningLimit: LOCAL_APP_CHUNK_KB },
   server: { proxy: { "/api": API_ADDRESS, "/v1": API_ADDRESS } },
 });

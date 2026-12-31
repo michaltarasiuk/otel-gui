@@ -88,7 +88,7 @@
 - [x] Similar logs in one row
 - [x] Search traces and logs at once from the command menu
 - [x] Hide passwords, tokens and emails in everything that leaves the app
-- [ ] End-to-end tests of the most important flows
+- [x] End-to-end tests of the most important flows
 - [ ] README and screenshots for everything above
 
 ## Maybe later

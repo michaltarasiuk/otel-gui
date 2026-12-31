@@ -21,7 +21,15 @@ interface FailedSpan {
 const MAX_FAILED_SPANS = 5000;
 const MAX_OCCURRENCES = 50;
 
-export function listErrors(db: Database, projectId: string, { from, to }: TimeLimits) {
+interface ErrorFilters extends TimeLimits {
+  endedBefore?: number;
+}
+
+export function listErrors(
+  db: Database,
+  projectId: string,
+  { from, to, endedBefore }: ErrorFilters,
+) {
   const spans = db
     .prepare<Record<string, unknown>, FailedSpan>(
       `SELECT
@@ -38,6 +46,7 @@ export function listErrors(db: Database, projectId: string, { from, to }: TimeLi
         AND status_code = 2
         AND start_time_unix_nano >= @from
         AND start_time_unix_nano < @to
+        AND end_time_unix_nano < @endedBefore
         AND NOT EXISTS (
           SELECT 1
           FROM spans AS child
@@ -53,6 +62,7 @@ export function listErrors(db: Database, projectId: string, { from, to }: TimeLi
       projectId,
       from: millisToNanos(from ?? 0),
       to: millisToNanos(to ?? Number.MAX_SAFE_INTEGER),
+      endedBefore: millisToNanos(endedBefore ?? Number.MAX_SAFE_INTEGER),
     });
   const newest = spans[0];
   const oldest = spans.at(-1);

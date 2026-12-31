@@ -8,7 +8,8 @@ const ARRIVAL_MS = 5000;
 
 export function newErrors(db: Database, projectId: string, since: number, now = Date.now()) {
   const errors =
-    listErrors(db, projectId, { from: since - HISTORY_MS, to: now - ARRIVAL_MS })?.errors ?? [];
+    listErrors(db, projectId, { from: since - HISTORY_MS, endedBefore: now - ARRIVAL_MS })
+      ?.errors ?? [];
   const remember = db.prepare(`
     INSERT OR IGNORE INTO known_errors (project_id, error_id, first_seen) VALUES (?, ?, ?)
   `);
