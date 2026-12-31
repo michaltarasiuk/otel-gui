@@ -3,11 +3,6 @@ import type { SpanNode } from "./span-tree.ts";
 
 const MIN_REPEATS = 3;
 
-/**
- * Puts calls that a span repeated under one row, which exposes N+1 queries.
- *
- * Failed calls and calls with children keep their own rows.
- */
 export function groupRepeats(siblings: SpanNode[]) {
   const calls = Map.groupBy(siblings, (node) =>
     node.children || errorLabel(node.span) !== null

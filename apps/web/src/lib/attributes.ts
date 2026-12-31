@@ -13,12 +13,10 @@ export function formatAttribute(value: AttributeValue | undefined): string {
     const entries = value.kvlistValue.values ?? [];
     return `{${entries.map((entry) => `${entry.key}: ${formatAttribute(entry.value)}`).join(", ")}}`;
   } else {
-    // Each value has one field, named after its type, such as `stringValue`.
     return String(Object.values(value ?? {})[0] ?? "");
   }
 }
 
-/** A short reason for a failed span, or null for a span that didn't fail. */
 export function errorLabel({ statusCode, attributes, events }: Span) {
   if (statusCode !== STATUS_ERROR) return null;
 

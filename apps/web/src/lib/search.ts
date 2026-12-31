@@ -25,19 +25,16 @@ export function quickFilters({ nodes }: SpanTree): QuickFilters {
   };
 }
 
-/** What each span can be found by: its name, service, ID, status message and attributes. */
 export function searchTexts({ nodes }: SpanTree) {
   return new Map([...nodes.values()].map((node) => [node, searchText(node.span)]));
 }
 
-/** Spans that contain every word of the query. */
 export function findSpans(texts: Map<SpanNode, string>, query: string) {
   const words = query.toLowerCase().split(/\s+/);
   const found = [...texts].filter(([, text]) => words.every((word) => text.includes(word)));
   return new Set(found.map(([node]) => node));
 }
 
-/** The rows, from top to bottom, with everything open. */
 export function rowsInOrder(roots: SpanNode[]) {
   const rows: SpanNode[] = [];
   const pending = roots.toReversed();
@@ -48,7 +45,6 @@ export function rowsInOrder(roots: SpanNode[]) {
   return rows;
 }
 
-/** The rows above the given spans. */
 export function rowsAbove(nodes: Iterable<SpanNode>) {
   const above = new Set<SpanNode>();
   for (const node of nodes) {
@@ -57,7 +53,6 @@ export function rowsAbove(nodes: Iterable<SpanNode>) {
   return above;
 }
 
-/** Leaves out every row that isn't in `shown`. */
 export function pruneRows(roots: SpanNode[], shown: Set<SpanNode>): SpanNode[] {
   return roots
     .filter((node) => shown.has(node))

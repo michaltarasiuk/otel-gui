@@ -20,9 +20,8 @@ const CHART_WIDTH = 1000;
 const CHART_HEIGHT = 50;
 const MAX_LINE_GAP = 2;
 const MIN_LINE_WIDTH = 1.5;
-// A shorter drag is a click that slipped.
 const MIN_DRAG_SHARE = 0.005;
-const LAST_LABEL_AT = 0.95;
+const MAX_LABEL_SHARE = 0.95;
 const KEY_ZOOM = 0.8;
 const KEY_MOVE = 0.1;
 
@@ -92,7 +91,7 @@ export function TraceOverview({ tree, full, range, onRangeChange }: TraceOvervie
             className="absolute inset-y-0 border-l border-grid ps-1 text-tiny leading-4.5 whitespace-nowrap text-muted tabular-nums"
             style={{ left: `${shareOf(time) * 100}%` }}
           >
-            {shareOf(time) < LAST_LABEL_AT && label}
+            {shareOf(time) < MAX_LABEL_SHARE && label}
           </div>
         ))}
         <svg
@@ -133,9 +132,7 @@ function sorted([from, to]: TimeRange): TimeRange {
   return from <= to ? [from, to] : [to, from];
 }
 
-/** One SVG path per colour, so even a trace of thousands of spans is only a few elements. */
 function spanLines({ roots }: SpanTree, [fullStart, fullEnd]: TimeRange) {
-  // A group stands for its calls, as in the closed row of the waterfall.
   const rows = rowsInOrder(roots).filter(({ parent }) => !parent?.isGroup);
   const gap = Math.min(MAX_LINE_GAP, CHART_HEIGHT / rows.length);
   const scale = CHART_WIDTH / (fullEnd - fullStart);

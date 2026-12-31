@@ -2,7 +2,6 @@ import type { Span } from "../lib/queries.ts";
 
 const TRACE_START = 1_000_000_000_000_000_000n;
 
-/** A span from `start` to `end`, in milliseconds from the start of the trace. */
 export function testSpan(
   spanId: string,
   parentSpanId: string | null,

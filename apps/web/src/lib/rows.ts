@@ -10,15 +10,10 @@ export function ancestorsOf(node: SpanNode | undefined) {
   return ancestors;
 }
 
-/**
- * Whether a row shows its children. Spans start open and groups start closed, and `toggled`
- * holds the rows that were changed. That way spans that arrive late show up open.
- */
 export function isOpen({ value, isGroup }: SpanNode, toggled: Set<string>) {
   return isGroup === toggled.has(value);
 }
 
-/** Opens everything above a row. */
 export function reveal(node: SpanNode | undefined, toggled: Set<string>) {
   const closed = ancestorsOf(node).filter((ancestor) => !isOpen(ancestor, toggled));
   return closed.length === 0

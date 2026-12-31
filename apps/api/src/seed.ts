@@ -16,13 +16,11 @@ const URL = `http://${LOOPBACK_HOST}:${env.PORT}/v1/traces`;
 interface SeedSpan {
   name: string;
   service: string;
-  /** Milliseconds from the start of the trace. */
   start: number;
   end: number;
   kind?: SpanKind;
   scope?: string;
   attributes?: Attributes;
-  /** The status message of a failed span. */
   error?: string;
   exception?: Error;
   children?: SeedSpan[];
@@ -73,7 +71,6 @@ function record(seed: SeedSpan, traceStart: number, parent: Context = ROOT_CONTE
   span.end(traceStart + seed.end);
 }
 
-/** The usual kind, scope and attributes of a call, going by its name. */
 function knownCall(operation: string, target: string) {
   if (["SELECT", "INSERT", "UPDATE", "DELETE"].includes(operation)) {
     return {
@@ -172,7 +169,6 @@ const CHECKOUT: SeedSpan = {
                   end: 369.8,
                   children: [
                     { name: "redis MGET", service: "catalog", start: 118.9, end: 121.72 },
-                    // One query per product, end to end.
                     ...Array.from({ length: 24 }, (_, index) => ({
                       name: "SELECT products",
                       service: "catalog",
@@ -257,7 +253,6 @@ const CHECKOUT: SeedSpan = {
   ],
 };
 
-/** A trace that makes its calls one after another. The last `failed` calls fail. */
 function simpleTrace(name: string, service: string, duration: number, calls: Call[], failed = 0) {
   const all = calls.flatMap(([call, callee, count = 1]) =>
     Array.from({ length: count }, () => ({ name: call, service: callee })),
@@ -300,7 +295,6 @@ const EMAIL: Call[] = [
   ["UPDATE deliveries", "email"],
 ];
 
-// Seconds before now, and the trace that started then.
 const TRACES: [secondsAgo: number, trace: SeedSpan][] = [
   [1, CHECKOUT],
   [4.391, simpleTrace("GET /cart", "web", 186, CART)],

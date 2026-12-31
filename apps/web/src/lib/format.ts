@@ -22,7 +22,6 @@ export function formatDuration(milliseconds: number) {
   const totalSeconds = Math.round(milliseconds / 1000);
   if (totalSeconds >= 60) return `${Math.floor(totalSeconds / 60)} min ${totalSeconds % 60} s`;
 
-  // Round first, so 999.9 µs becomes 1.00 ms and not 1000 µs.
   const rounded = Number(milliseconds.toPrecision(3));
   if (rounded === 0) return "0 ms";
 

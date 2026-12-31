@@ -44,7 +44,6 @@ function TracePage({ traceId }: { traceId: string }) {
   const name = summary?.name ?? tree?.roots[0]?.label ?? "Trace";
   const startTime = tree?.roots[0]?.span.startTimeUnixNano ?? summary?.startTimeUnixNano;
 
-  // Spans of one trace can arrive in several requests.
   const spanCount = summary?.spanCount;
   useEffect(() => {
     if (spanCount !== undefined) void refetch({ cancelRefetch: false });

@@ -8,33 +8,26 @@ import type { Span } from "./queries.ts";
 export interface SpanNode {
   value: string;
   label: string;
-  /** Milliseconds from the start of the trace. */
   start: number;
   end: number;
   duration: number;
   children?: SpanNode[];
   parent: SpanNode | null;
-  /** The span itself, or the first span of a group. */
   span: Span;
-  /** Time spent on its own work, not waiting for its children. */
   selfTime: number;
   events: SpanEventMark[];
-  /** Stands for repeated calls, which are its children. */
   isGroup: boolean;
-  /** The span names a parent, but is shown at the top level. */
   hasMissingParent: boolean;
 }
 
 export interface SpanEventMark {
   name: string;
-  /** Milliseconds from the start of the trace. */
   time: number;
 }
 
 export interface SpanTree {
   roots: SpanNode[];
   nodes: Map<string, SpanNode>;
-  /** Rows that stand for repeated calls, by their own ID. */
   groups: Map<string, SpanNode>;
   duration: number;
   criticalPath: Map<string, TimeSection[]>;
@@ -50,16 +43,30 @@ export function buildSpanTree(spans: Span[]): SpanTree {
     .toSorted((a, b) => a.start - b.start);
   const nodes = new Map(sorted.map((node) => [node.value, node]));
 
+  const roots = linkSpans(sorted, nodes);
+
+  for (const node of sorted) node.selfTime = selfTime(node);
+  const critical = criticalPath(roots);
+
+  const groups = groupChildren(sorted);
+
+  return {
+    roots: roots.toSorted((a, b) => a.start - b.start),
+    criticalPath: critical,
+    nodes,
+    groups,
+    duration: sorted.reduce((end, node) => Math.max(end, node.end), 0),
+  };
+}
+
+function linkSpans(sorted: SpanNode[], nodes: Map<string, SpanNode>) {
   const childrenOf = Map.groupBy(sorted, ({ span }) =>
     span.parentSpanId !== null && nodes.has(span.parentSpanId) ? span.parentSpanId : null,
   );
   const roots: SpanNode[] = [];
   const placed = new Set<SpanNode>();
 
-  // Whatever is still unplaced after the real roots has parents that form a loop.
-  for (const root of [...(childrenOf.get(null) ?? []), ...sorted]) {
-    if (placed.has(root)) continue;
-    root.hasMissingParent = root.span.parentSpanId !== null;
+  function placeRoot(root: SpanNode) {
     roots.push(root);
     placed.add(root);
 
@@ -75,25 +82,26 @@ export function buildSpanTree(spans: Span[]): SpanTree {
     }
   }
 
-  // Both need the real children, so they come before the grouping.
-  for (const node of sorted) node.selfTime = selfTime(node);
-  const critical = criticalPath(roots);
-
-  const groups = new Map<string, SpanNode>();
+  for (const root of childrenOf.get(null) ?? []) {
+    root.hasMissingParent = root.span.parentSpanId !== null;
+    placeRoot(root);
+  }
   for (const node of sorted) {
+    const isInParentLoop = !placed.has(node);
+    if (isInParentLoop) placeRoot(node);
+  }
+  return roots;
+}
+
+function groupChildren(nodes: SpanNode[]) {
+  const groups = new Map<string, SpanNode>();
+  for (const node of nodes) {
     node.children = node.children && groupRepeats(node.children);
     for (const child of node.children ?? []) {
       if (child.isGroup) groups.set(child.value, child);
     }
   }
-
-  return {
-    roots: roots.toSorted((a, b) => a.start - b.start),
-    criticalPath: critical,
-    nodes,
-    groups,
-    duration: sorted.reduce((end, node) => Math.max(end, node.end), 0),
-  };
+  return groups;
 }
 
 function toNode(span: Span, traceStart: bigint): SpanNode {
@@ -109,7 +117,6 @@ function toNode(span: Span, traceStart: bigint): SpanNode {
     parent: null,
     span,
     selfTime: 0,
-    // A failed span already has its exception written on the bar.
     events: span.events
       .filter((event) => !isException(event))
       .map(({ name = "", timeUnixNano }) => ({

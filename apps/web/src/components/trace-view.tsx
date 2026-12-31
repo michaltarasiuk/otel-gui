@@ -36,7 +36,6 @@ export function TraceView({ tree, selected, onSelect }: TraceViewProps) {
   const selectedRow = findRow(tree, selected);
   const Details = selectedRow?.isGroup ? GroupDetails : SpanDetails;
 
-  // Links and search can select a span inside a closed row.
   if (revealed !== selected) {
     setRevealed(selected);
     setToggled(reveal(selectedRow, toggled));
