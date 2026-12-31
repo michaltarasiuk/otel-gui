@@ -8,7 +8,7 @@ import { ListStatus, Message, Page, ReceiverAddress, Unreachable } from "#/compo
 import { QueryDetails } from "#/components/query-details.tsx";
 import { ServiceName } from "#/components/service-name.tsx";
 import { SidePanel } from "#/components/side-panel.tsx";
-import { SparkBars } from "#/components/spark.tsx";
+import { SparkArea } from "#/components/spark.tsx";
 import { TimeRangeToggle } from "#/components/time-range-toggle.tsx";
 import { SearchField, Separator, Toolbar } from "#/components/toolbar.tsx";
 import { cn } from "#/lib/cn.ts";
@@ -194,7 +194,7 @@ function QueryTable({ queries, selectedId, sort, onSelect, onSortChange }: Query
                 <ServiceName service={query.service} />
               </td>
               <td className="hidden @5xl:table-cell">
-                <SparkBars
+                <SparkArea
                   label="Calls over time"
                   counts={query.counts}
                   failedCounts={query.failedCounts}

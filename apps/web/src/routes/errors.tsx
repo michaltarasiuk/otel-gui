@@ -9,7 +9,7 @@ import { NotifyToggle } from "#/components/new-errors.tsx";
 import { ListStatus, Message, Page, ReceiverAddress, Unreachable } from "#/components/page.tsx";
 import { ServiceName } from "#/components/service-name.tsx";
 import { SidePanel } from "#/components/side-panel.tsx";
-import { SparkBars } from "#/components/spark.tsx";
+import { SparkArea } from "#/components/spark.tsx";
 import { TimeRangeToggle } from "#/components/time-range-toggle.tsx";
 import { SearchField, Separator, Toolbar } from "#/components/toolbar.tsx";
 import { cn } from "#/lib/cn.ts";
@@ -187,7 +187,7 @@ function ErrorTable({ errors, selectedId, sort, onSelect, onSortChange }: ErrorT
                   <ServiceName service={service} />
                 </td>
                 <td>
-                  <SparkBars label="Failures over time" counts={counts} failedCounts={counts} />
+                  <SparkArea label="Failures over time" counts={counts} failedCounts={counts} />
                 </td>
                 <td className="text-end font-medium">{count}</td>
                 <td className="text-end">{traceCount}</td>

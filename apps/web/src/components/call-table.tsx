@@ -6,7 +6,7 @@ import type { CallSort } from "#/lib/overview-filters.ts";
 import type { CallSummary } from "#/lib/queries.ts";
 import { useRowKeys } from "#/lib/row-keys.ts";
 import { DataTable, SkeletonRows, SortableHeader } from "./data-table.tsx";
-import { SparkBars, SparkLine } from "./spark.tsx";
+import { SparkArea, SparkLine } from "./spark.tsx";
 
 interface CallTableProps {
   firstColumn: string;
@@ -64,7 +64,7 @@ export function CallTable(props: CallTableProps) {
               <td>{renderName(row)}</td>
               <td className="text-end font-medium">{row.calls}</td>
               <td>
-                <SparkBars
+                <SparkArea
                   label="Calls over time"
                   counts={row.callCounts}
                   failedCounts={row.failedCounts}

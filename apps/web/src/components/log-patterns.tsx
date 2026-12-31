@@ -9,7 +9,7 @@ import { DataTable, SkeletonRows } from "./data-table.tsx";
 import { DetailsHeader, Facts } from "./details.tsx";
 import { LogLevel } from "./log-level.tsx";
 import { ServiceName } from "./service-name.tsx";
-import { SparkBars } from "./spark.tsx";
+import { SparkArea } from "./spark.tsx";
 
 const ERROR = 17;
 const SKELETON_ROWS = [340, 260, 400, 310, 280, 360].map((width) => [78, 50, 54, width, 110, 20]);
@@ -65,7 +65,7 @@ export function LogPatternTable({ patterns, selectedId, onSelect }: LogPatternTa
                   </button>
                 </td>
                 <td className="hidden @5xl:table-cell">
-                  <SparkBars
+                  <SparkArea
                     label="Logs over time"
                     counts={counts}
                     failedCounts={severity >= ERROR ? counts : undefined}

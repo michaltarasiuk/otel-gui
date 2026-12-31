@@ -3,21 +3,57 @@ import { cn } from "#/lib/cn.ts";
 import { serviceClass } from "#/lib/services.ts";
 
 const HEIGHT = 20;
-const BAR_WIDTH = 0.8;
 
-interface SparkBarsProps {
+interface SparkAreaProps {
   label: string;
   counts: number[];
   failedCounts?: number[];
 }
 
-export function SparkBars({ label, counts, failedCounts = [] }: SparkBarsProps) {
+export function SparkArea({ label, counts, failedCounts = [] }: SparkAreaProps) {
   const highest = Math.max(1, ...counts);
+  const isAllFailed = counts.every((count, i) => count === failedCounts[i]);
   return (
-    <Spark label={label} width={counts.length}>
-      <path d={barsPath(counts, highest)} className="fill-field" />
-      <path d={barsPath(failedCounts, highest)} className="fill-error" />
+    <Spark label={label} width={counts.length - 1}>
+      {!isAllFailed && (
+        <Area counts={counts} highest={highest} className="fill-grid stroke-field" />
+      )}
+      <Area
+        counts={failedCounts}
+        highest={highest}
+        hidesZeros={!isAllFailed}
+        className="fill-error-fill stroke-error-mid"
+      />
     </Spark>
+  );
+}
+
+interface AreaProps {
+  counts: number[];
+  highest: number;
+  hidesZeros?: boolean;
+  className: string;
+}
+
+function Area({ counts, highest, hidesZeros = false, className }: AreaProps) {
+  if (counts.length === 0) return null;
+  const points = counts.map((count, i) => `${i} ${HEIGHT - 1 - (count / highest) * (HEIGHT - 3)}`);
+  const bottom = hidesZeros ? HEIGHT - 1 : HEIGHT;
+  const line = points.map((point, i) => {
+    const isHidden = hidesZeros && counts[i] === 0 && counts[i - 1] === 0;
+    return `${i === 0 || isHidden ? "M" : "L"}${point}`;
+  });
+  return (
+    <g className={className}>
+      <path d={`M0 ${bottom}L${points.join("L")}V${bottom}z`} className="stroke-none" />
+      <path
+        d={line.join("")}
+        className="fill-none"
+        strokeWidth={1.5}
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
+      />
+    </g>
   );
 }
 
@@ -64,14 +100,4 @@ function Spark({ label, width, children }: SparkProps) {
       {children}
     </svg>
   );
-}
-
-function barsPath(counts: number[], highest: number) {
-  return counts
-    .map((count, i) => {
-      if (count === 0) return "";
-      const height = Math.max((count / highest) * HEIGHT, 1.5);
-      return `M${i} ${HEIGHT}v${-height}h${BAR_WIDTH}v${height}z`;
-    })
-    .join("");
 }

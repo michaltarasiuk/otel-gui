@@ -24,6 +24,7 @@
   --color-error-ink: #a81f46;
   --color-error-soft: #fdf0f3;
   --color-error-line: #f3cdd8;
+  --color-error-mid: #e57f9b;
 
   --color-violet: #7c6fd6;
   --color-violet-fill: #e4e0fa;
@@ -63,6 +64,7 @@
       --color-error-ink: #f2b8b5;
       --color-error-soft: #3f2b2a;
       --color-error-line: #6a3b38;
+      --color-error-mid: #b65751;
 
       --color-violet: #d3b8ff;
       --color-violet-fill: #4e4759;
