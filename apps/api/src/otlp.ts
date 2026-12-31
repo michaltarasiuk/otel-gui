@@ -6,6 +6,7 @@ import type {
   InstrumentationScope,
   KeyValue,
 } from "./gen/opentelemetry/proto/common/v1/common_pb.js";
+import type { Resource } from "./gen/opentelemetry/proto/resource/v1/resource_pb.js";
 import { Span_EventSchema, Span_LinkSchema } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
 import type { Span, Span_Link } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
 
@@ -15,12 +16,14 @@ export interface Violation {
   description: string;
 }
 
-const MAX_REPORTED_VIOLATIONS = 20;
-const NON_ZERO = /[^0]/;
+export const MAX_REPORTED_VIOLATIONS = 20;
+export const NON_ZERO = /[^0]/;
 
 const traceId = hexId(32);
 const spanId = hexId(16);
-const unixNano = z.int64("must be between 1 and 2^63-1").positive("must be between 1 and 2^63-1");
+export const unixNano = z
+  .int64("must be between 1 and 2^63-1")
+  .positive("must be between 1 and 2^63-1");
 
 const ValidSpan = z.object({
   traceId,
@@ -41,12 +44,7 @@ export function parseTraces({ resourceSpans }: ExportTraceServiceRequest) {
   let rejectedSpans = 0;
 
   for (const [r, { resource, scopeSpans }] of resourceSpans.entries()) {
-    const resourceAttributes = resource?.attributes ?? [];
-    const service = resourceAttributes.find(({ key }) => key === "service.name")?.value?.value;
-    const resourceFields = {
-      service: (service?.case === "stringValue" && service.value) || "unknown_service",
-      resourceAttributes: attributesToJson(resourceAttributes),
-    };
+    const resourceFields = describeResource(resource);
 
     for (const [s, { scope, spans: candidates }] of scopeSpans.entries()) {
       for (const [i, candidate] of candidates.entries()) {
@@ -68,6 +66,15 @@ export function parseTraces({ resourceSpans }: ExportTraceServiceRequest) {
   }
 
   return { spans, rejectedSpans, violations };
+}
+
+export function describeResource(resource: Resource | undefined) {
+  const attributes = resource?.attributes ?? [];
+  const service = attributes.find(({ key }) => key === "service.name")?.value?.value;
+  return {
+    service: (service?.case === "stringValue" && service.value) || "unknown_service",
+    resourceAttributes: attributesToJson(attributes),
+  };
 }
 
 function toRow(
@@ -95,7 +102,7 @@ function toRow(
   };
 }
 
-function attributesToJson(attributes: KeyValue[]) {
+export function attributesToJson(attributes: KeyValue[]) {
   return JSON.stringify(attributes.map((attribute) => toJson(KeyValueSchema, attribute)));
 }
 
@@ -107,6 +114,6 @@ function linkToJson(link: Span_Link) {
   };
 }
 
-function toHex(bytes: Uint8Array) {
+export function toHex(bytes: Uint8Array) {
   return Buffer.from(bytes).toString("hex");
 }

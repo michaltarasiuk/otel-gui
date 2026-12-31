@@ -3,7 +3,7 @@ import type { KeyValueJson } from "./gen/opentelemetry/proto/common/v1/common_pb
 import type { Span_EventJson, Span_LinkJson } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
 import { histogramRange, millisToNanos, NANOS_PER_MILLI } from "./histogram.ts";
 import type { SpanRow } from "./otlp.ts";
-import { parseQuery } from "./search-query.ts";
+import { searchSql } from "./search-sql.ts";
 
 export const DEFAULT_PROJECT_ID = "local";
 const MAX_COMPARED_SPANS = 1000;
@@ -23,15 +23,6 @@ const ATTRIBUTE_TEXT = `
     WHEN 'text' THEN content.value
     ELSE attribute.value -> content.fullkey
   END`;
-const STORED_VALUES = [
-  (json: string) => `"stringValue":${json}}`,
-  (json: string) => `"intValue":${json}}`,
-  (json: string) => `"boolValue":${json.slice(1, -1)}}`,
-  (json: string) => `"doubleValue":${json.slice(1, -1)}}`,
-  (json: string) => `"doubleValue":${json}}`,
-  (json: string) => `"bytesValue":${json}}`,
-];
-const ASCII = /^\p{ASCII}*$/u;
 
 export interface TraceFilters {
   query: string;
@@ -113,6 +104,24 @@ export function openDatabase(path: string) {
       service TEXT NOT NULL,
       PRIMARY KEY (project_id, service)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS logs (
+      id INTEGER PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      time_unix_nano INTEGER NOT NULL,
+      severity INTEGER NOT NULL,
+      severity_text TEXT NOT NULL,
+      event_name TEXT NOT NULL,
+      body TEXT NOT NULL,
+      service TEXT NOT NULL,
+      trace_id TEXT,
+      span_id TEXT,
+      scope_name TEXT NOT NULL,
+      scope_version TEXT NOT NULL,
+      attributes TEXT NOT NULL,
+      resource_attributes TEXT NOT NULL
+    ) STRICT;
+    CREATE INDEX IF NOT EXISTS logs_time ON logs (project_id, time_unix_nano);
+    CREATE INDEX IF NOT EXISTS logs_trace ON logs (project_id, trace_id, time_unix_nano);
     INSERT OR IGNORE INTO services (project_id, service)
     SELECT project_id, service FROM spans GROUP BY project_id, service ORDER BY min(rowid)
   `);
@@ -146,15 +155,15 @@ export function upsertSpans(db: Database.Database, projectId: string, spans: Spa
       links = excluded.links,
       resource_attributes = excluded.resource_attributes
   `);
-  const addService = db.prepare(
-    "INSERT OR IGNORE INTO services (project_id, service) VALUES (?, ?)",
-  );
   db.transaction(() => {
     for (const span of spans) upsert.run({ ...span, projectId });
-    for (const service of new Set(spans.map((span) => span.service))) {
-      addService.run(projectId, service);
-    }
+    addServices(db, projectId, spans);
   })();
+}
+
+export function addServices(db: Database.Database, projectId: string, rows: { service: string }[]) {
+  const add = db.prepare("INSERT OR IGNORE INTO services (project_id, service) VALUES (?, ?)");
+  for (const service of new Set(rows.map((row) => row.service))) add.run(projectId, service);
 }
 
 export function listTraces(db: Database.Database, projectId: string, filters: ListedTraces) {
@@ -331,45 +340,10 @@ export function commonAttributes(
   };
 }
 
-function tracesWithAttribute(index: number) {
-  const isEqual = STORED_VALUES.map((_, i) => `stored LIKE @value${index}_${i} ESCAPE '\\'`);
-  const matches = ["attributes", "resource_attributes"].map((column) => {
-    const position = `instr(${column}, @key${index})`;
-    // LIMIT stops SQLite from inlining the subquery and finding the key again for every LIKE.
-    return `EXISTS (
-      SELECT 1
-      FROM (
-        SELECT substr(${column}, ${position} + length(@key${index}), @length${index}) AS stored
-        WHERE ${position} > 0
-        LIMIT 1
-      )
-      WHERE ${isEqual.join(" OR ")}
-    )`;
-  });
-  return `SELECT trace_id FROM spans WHERE project_id = @projectId AND (${matches.join(" OR ")})`;
-}
-
-function attributeParameters({ key, value }: { key: string; value: string }, index: number) {
-  const values = STORED_VALUES.map((toStored) => toStored(JSON.stringify(value)));
-  return {
-    [`key${index}`]: `"key":${JSON.stringify(key)},"value":{`,
-    [`length${index}`]: Math.max(...values.map(({ length }) => length)),
-    ...Object.fromEntries(
-      values.map((stored, i) => [
-        `value${index}_${i}`,
-        `${stored.replaceAll(/[%_\\]/g, String.raw`\$&`)}%`,
-      ]),
-    ),
-  };
-}
-
 function matchingTraces(projectId: string, filters: TraceFilters) {
   const { query, errors, longerThan, from, to } = filters;
-  const { words, attributes } = parseQuery(query);
-  const conditions = words.map((word, i) => {
-    const lower = ASCII.test(word) ? "lower" : "unicode_lower";
-    return `max(instr(${lower}(name || char(10) || service || char(10) || trace_id), @word${i})) > 0`;
-  });
+  const search = searchSql(query, ["name", "service", "trace_id"]);
+  const conditions = search.words.map((matches) => `max(${matches})`);
   if (errors) conditions.push("error_count > 0");
   if (longerThan !== undefined) conditions.push("end_time - start_time > @longerThan");
   if (from !== undefined) conditions.push("start_time >= @from");
@@ -385,7 +359,12 @@ function matchingTraces(projectId: string, filters: TraceFilters) {
         sum(status_code = 2) AS error_count
       FROM spans
       WHERE project_id = @projectId
-        ${attributes.map((_, i) => `AND trace_id IN (${tracesWithAttribute(i)})`).join("\n")}
+        ${search.attributes
+          .map(
+            (matches) =>
+              `AND trace_id IN (SELECT trace_id FROM spans WHERE project_id = @projectId AND ${matches})`,
+          )
+          .join("\n")}
       GROUP BY trace_id
       ${conditions.length > 0 ? `HAVING ${conditions.join(" AND ")}` : ""}
     `,
@@ -394,15 +373,15 @@ function matchingTraces(projectId: string, filters: TraceFilters) {
       longerThan: longerThan === undefined ? undefined : millisToNanos(longerThan),
       from: from === undefined ? undefined : millisToNanos(from),
       to: to === undefined ? undefined : millisToNanos(to),
-      ...Object.fromEntries(words.map((word, i) => [`word${i}`, word.toLowerCase()])),
-      ...Object.assign({}, ...attributes.map(attributeParameters)),
+      ...search.parameters,
     },
   };
 }
 
-export function deleteTraces(db: Database.Database, projectId: string) {
+export function deleteAll(db: Database.Database, projectId: string) {
   db.transaction(() => {
     db.prepare("DELETE FROM spans WHERE project_id = ?").run(projectId);
+    db.prepare("DELETE FROM logs WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM services WHERE project_id = ?").run(projectId);
   })();
   db.exec("VACUUM");

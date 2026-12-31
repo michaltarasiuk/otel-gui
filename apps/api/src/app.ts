@@ -6,18 +6,21 @@ import {
   commonAttributes,
   countSpans,
   DEFAULT_PROJECT_ID,
-  deleteTraces,
+  deleteAll,
   getSpans,
   listServices,
   listTraces,
   traceHistogram,
   usualDuration,
 } from "./db.ts";
+import { listLogs, logHistogram } from "./log-store.ts";
 import { requireLocalHost } from "./middleware.ts";
 
 export type AppType = ReturnType<typeof createApp>;
 
 const MAX_LISTED_TRACES = 2000;
+const MAX_LISTED_LOGS = 2000;
+const MAX_SEVERITY = 24;
 
 const TimeLimit = z.coerce.number().int().nonnegative().optional();
 
@@ -43,6 +46,19 @@ const ListedTracesQuery = TraceFiltersQuery.extend({
   limit: z.coerce.number().int().min(1).max(MAX_LISTED_TRACES).default(100),
 });
 
+const LogFiltersQuery = z.object({
+  query: z.string().default(""),
+  minSeverity: z.coerce.number().int().min(0).max(MAX_SEVERITY).default(0),
+  service: z.string().optional(),
+  traceId: z.string().optional(),
+  from: TimeLimit,
+  to: TimeLimit,
+});
+
+const ListedLogsQuery = LogFiltersQuery.extend({
+  limit: z.coerce.number().int().min(1).max(MAX_LISTED_LOGS).default(500),
+});
+
 export function createApp(db: Database) {
   // Keep routes chained: the web app's typed client is inferred from this expression.
   return new Hono()
@@ -50,6 +66,12 @@ export function createApp(db: Database) {
     .use(requireLocalHost)
     .get("/health", (c) => c.json({ status: "ok" }, 200))
     .get("/services", (c) => c.json({ services: listServices(db, DEFAULT_PROJECT_ID) }, 200))
+    .get("/logs", zValidator("query", ListedLogsQuery), (c) =>
+      c.json({ logs: listLogs(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+    )
+    .get("/logs/histogram", zValidator("query", LogFiltersQuery), (c) =>
+      c.json({ histogram: logHistogram(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+    )
     .get("/usual-duration", zValidator("query", OperationQuery), (c) =>
       c.json(usualDuration(db, DEFAULT_PROJECT_ID, c.req.valid("query")), 200),
     )
@@ -62,8 +84,8 @@ export function createApp(db: Database) {
     .get("/traces", zValidator("query", ListedTracesQuery), (c) =>
       c.json({ traces: listTraces(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
     )
-    .delete("/traces", (c) => {
-      deleteTraces(db, DEFAULT_PROJECT_ID);
+    .delete("/data", (c) => {
+      deleteAll(db, DEFAULT_PROJECT_ID);
       return c.body(null, 204);
     })
     .get("/traces/:traceId/span-count", (c) =>

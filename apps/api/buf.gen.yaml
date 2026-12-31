@@ -6,6 +6,10 @@ inputs:
     paths:
       - opentelemetry/proto/collector/trace
       - opentelemetry/proto/trace
+      - opentelemetry/proto/collector/logs
+      - opentelemetry/proto/logs
+      - opentelemetry/proto/collector/metrics
+      - opentelemetry/proto/metrics
       - opentelemetry/proto/resource
       - opentelemetry/proto/common
   - module: buf.build/googleapis/googleapis

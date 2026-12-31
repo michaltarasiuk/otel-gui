@@ -1,6 +1,14 @@
+import { OTLPLogExporter as JsonLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
+import { OTLPLogExporter as ProtobufLogExporter } from "@opentelemetry/exporter-logs-otlp-proto";
 import { OTLPTraceExporter as JsonExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { OTLPTraceExporter as ProtobufExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { resourceFromAttributes } from "@opentelemetry/resources";
+import {
+  InMemoryLogRecordExporter,
+  LoggerProvider,
+  SimpleLogRecordProcessor,
+} from "@opentelemetry/sdk-logs";
+import type { ReadableLogRecord } from "@opentelemetry/sdk-logs";
 import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
@@ -9,6 +17,7 @@ import {
 import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 
 export const EXPORTERS = { json: JsonExporter, protobuf: ProtobufExporter };
+export const LOG_EXPORTERS = { json: JsonLogExporter, protobuf: ProtobufLogExporter };
 
 export function createSdk(service = "my-service") {
   const exporter = new InMemorySpanExporter();
@@ -24,6 +33,33 @@ export function createSdk(service = "my-service") {
       return [...exporter.getFinishedSpans()];
     },
   };
+}
+
+export function createLogSdk(service = "my-service") {
+  const exporter = new InMemoryLogRecordExporter();
+  const provider = new LoggerProvider({
+    resource: resourceFromAttributes({ "service.name": service }),
+    processors: [new SimpleLogRecordProcessor({ exporter })],
+  });
+
+  return {
+    logger: provider.getLogger("test"),
+    async finishedLogs() {
+      await provider.forceFlush();
+      return [...exporter.getFinishedLogRecords()];
+    },
+  };
+}
+
+export function exportLogs(
+  format: keyof typeof LOG_EXPORTERS,
+  url: string,
+  logs: ReadableLogRecord[],
+) {
+  const exporter = new LOG_EXPORTERS[format]({ url });
+  return new Promise<void>((resolve, reject) => {
+    exporter.export(logs, ({ error }) => (error ? reject(error) : resolve()));
+  });
 }
 
 export function exportSpans(format: keyof typeof EXPORTERS, url: string, spans: ReadableSpan[]) {

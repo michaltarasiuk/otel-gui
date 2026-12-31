@@ -438,7 +438,7 @@ it("deletes every trace", async () => {
   tracer.startSpan("span").end();
   await exportSpans("protobuf", url, await finishedSpans());
 
-  const res = await api.traces.$delete();
+  const res = await api.data.$delete();
 
   expect(res.status).toBe(204);
   expect(await listTraces()).toEqual([]);

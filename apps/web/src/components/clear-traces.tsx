@@ -9,7 +9,7 @@ export function ClearTraces({ onCleared }: { onCleared: () => void }) {
   const queryClient = useQueryClient();
   const clear = useMutation({
     mutationFn: async () => {
-      const res = await api.traces.$delete();
+      const res = await api.data.$delete();
       if (!res.ok) throw new Error(`API responded with ${res.status}`);
     },
     onSuccess: async () => {

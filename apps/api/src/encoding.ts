@@ -1,19 +1,30 @@
 import { createRegistry, fromBinary, fromJson, toBinary } from "@bufbuild/protobuf";
-import type { DescMessage, JsonObject } from "@bufbuild/protobuf";
+import type { DescMessage, JsonObject, MessageShape } from "@bufbuild/protobuf";
 import { BadRequestSchema } from "./gen/google/rpc/error_details_pb.js";
-import { ExportTraceServiceRequestSchema } from "./gen/opentelemetry/proto/collector/trace/v1/trace_service_pb.js";
 
-const INT64_KEYS = new Set(["startTimeUnixNano", "endTimeUnixNano", "timeUnixNano", "intValue"]);
+const INT64_KEYS = new Set([
+  "startTimeUnixNano",
+  "endTimeUnixNano",
+  "timeUnixNano",
+  "observedTimeUnixNano",
+  "intValue",
+]);
 const ID_KEYS = new Set(["traceId", "spanId", "parentSpanId"]);
 const REGISTRY = createRegistry(BadRequestSchema);
 
-export function decodeJson(body: Uint8Array) {
+export function decodeJson<Schema extends DescMessage>(
+  schema: Schema,
+  body: Uint8Array,
+): MessageShape<Schema> {
   const json = JSON.parse(Buffer.from(body).toString(), toProtobufJson);
-  return fromJson(ExportTraceServiceRequestSchema, json, { ignoreUnknownFields: true });
+  return fromJson(schema, json, { ignoreUnknownFields: true });
 }
 
-export function decodeProtobuf(body: Uint8Array) {
-  return fromBinary(ExportTraceServiceRequestSchema, body);
+export function decodeProtobuf<Schema extends DescMessage>(
+  schema: Schema,
+  body: Uint8Array,
+): MessageShape<Schema> {
+  return fromBinary(schema, body);
 }
 
 export function encodeProtobuf(schema: DescMessage, message: JsonObject) {
