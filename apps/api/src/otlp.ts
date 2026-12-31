@@ -16,9 +16,10 @@ export interface Violation {
 }
 
 const MAX_REPORTED_VIOLATIONS = 20;
+const NON_ZERO = /[^0]/;
 
-const traceId = z.string().regex(/^(?!0+$)[0-9a-f]{32}$/, "must be 32 hex digits, not all zero");
-const spanId = z.string().regex(/^(?!0+$)[0-9a-f]{16}$/, "must be 16 hex digits, not all zero");
+const traceId = hexId(32);
+const spanId = hexId(16);
 const unixNano = z.int64("must be between 1 and 2^63-1").positive("must be between 1 and 2^63-1");
 
 const ValidSpan = z.object({
@@ -28,6 +29,11 @@ const ValidSpan = z.object({
   startTimeUnixNano: unixNano,
   endTimeUnixNano: unixNano,
 });
+
+function hexId(digits: number) {
+  const pattern = new RegExp(`^(?=0*${NON_ZERO.source})[0-9a-f]{${digits}}$`);
+  return z.string().regex(pattern, `must be ${digits} hex digits, not all zero`);
+}
 
 export function parseTraces({ resourceSpans }: ExportTraceServiceRequest) {
   const spans: SpanRow[] = [];
@@ -74,7 +80,7 @@ function toRow(
     ...resourceFields,
     traceId: toHex(span.traceId),
     spanId: toHex(span.spanId),
-    parentSpanId: /^0*$/.test(parentSpanId) ? null : parentSpanId,
+    parentSpanId: NON_ZERO.test(parentSpanId) ? parentSpanId : null,
     name: span.name,
     kind: span.kind,
     startTimeUnixNano: span.startTimeUnixNano,
