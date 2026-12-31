@@ -4,7 +4,7 @@ A local web app for debugging with OpenTelemetry traces. Open a trace and quickl
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/trace-details-dark.png">
-  <img alt="A checkout trace in otel-gui: a waterfall of spans from five services, with a failed payment call selected and its error, stack trace and attributes beside it" src="docs/trace-details.png">
+  <img alt="A checkout trace in otel-gui: a waterfall of spans from five services, with a failed payment call selected and its error, stack trace and attributes beside it" src="docs/trace-details.png" width="800">
 </picture>
 
 ## What it shows
