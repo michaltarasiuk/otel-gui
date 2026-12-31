@@ -79,11 +79,8 @@ export function TraceWaterfall({
 }: TraceWaterfallProps) {
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
-  const branches = useMemo(() => branchesOf(tree), [tree]);
-  const expanded = useMemo(
-    () => branches.filter((branch) => isOpen(branch, toggled)).map(({ value }) => value),
-    [branches, toggled],
-  );
+  const branches = branchesOf(tree);
+  const expanded = branches.filter((branch) => isOpen(branch, toggled)).map(({ value }) => value);
   const rows = useMemo(() => visibleWaterfallRows(roots, expanded), [roots, expanded]);
   const { scroller, firstRow, lastRow, showRow } = useVisibleRows(rows.length);
 

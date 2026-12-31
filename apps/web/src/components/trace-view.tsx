@@ -41,7 +41,7 @@ export function TraceView({ tree, selected, onSelect }: TraceViewProps) {
     setToggled(reveal(selectedRow, toggled));
   }
 
-  const full = useMemo<TimeRange>(() => [0, tree.duration || MIN_RANGE_MS], [tree]);
+  const full: TimeRange = [0, tree.duration || MIN_RANGE_MS];
   const searched = useDeferredValue(query.trim());
   const filterMatches = useMemo(() => quickFilters(tree), [tree]);
   const isSearching = searched !== "";
@@ -55,14 +55,11 @@ export function TraceView({ tree, selected, onSelect }: TraceViewProps) {
       rowsInOrder(tree.roots).filter((node) => !node.isGroup && sets.every((set) => set.has(node))),
     );
   }, [tree, texts, searched, filters, filterMatches]);
-  const aboveMatches = useMemo(() => matches && rowsAbove(matches), [matches]);
-  const roots = useMemo(
-    () =>
-      hideOthers && matches && aboveMatches
-        ? pruneRows(tree.roots, matches.union(aboveMatches))
-        : tree.roots,
-    [tree, hideOthers, matches, aboveMatches],
-  );
+  const aboveMatches = matches && rowsAbove(matches);
+  const roots =
+    hideOthers && matches && aboveMatches
+      ? pruneRows(tree.roots, matches.union(aboveMatches))
+      : tree.roots;
 
   const matchList = [...(matches ?? [])];
   const matchIndex = matchList.findIndex(({ value }) => value === selected);

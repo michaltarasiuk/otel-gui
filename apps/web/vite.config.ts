@@ -6,6 +6,10 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   // The router plugin must run before React's.
-  plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwindcss()],
+  plugins: [
+    tanstackRouter({ target: "react", autoCodeSplitting: true }),
+    react({ compiler: true }),
+    tailwindcss(),
+  ],
   server: { proxy: { "/api": `http://${LOOPBACK_HOST}:${OTLP_HTTP_DEFAULT_PORT}` } },
 });
