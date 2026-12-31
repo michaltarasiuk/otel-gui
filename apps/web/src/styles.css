@@ -97,6 +97,10 @@
     background: repeating-linear-gradient(to right, var(--color-line) 0 1px, transparent 1px 14px);
   }
 
+  .smooth-corners {
+    corner-shape: squircle;
+  }
+
   .appear-late {
     animation: appear 150ms 150ms both;
   }

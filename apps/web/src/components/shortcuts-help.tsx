@@ -51,7 +51,7 @@ export function ShortcutsHelp() {
       <IconButton icon="keyboard" label="Keyboard shortcuts (?)" onClick={() => setOpen(true)} />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogBackdrop className="fixed inset-0 bg-black/30" />
-        <DialogContent className="fixed inset-0 m-auto h-fit max-h-dvh w-96 max-w-full overflow-auto rounded-lg border border-line bg-paper p-4 text-ui text-ink shadow-lg">
+        <DialogContent className="fixed inset-0 m-auto h-fit max-h-dvh w-96 max-w-full overflow-auto smooth-corners rounded-3xl border border-line bg-paper p-5 text-ui text-ink shadow-lg">
           <div className="flex items-center justify-between">
             <DialogTitle className="text-sm font-semibold">Keyboard shortcuts</DialogTitle>
             <DialogClose
