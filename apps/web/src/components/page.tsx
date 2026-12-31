@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { OTLP_ADDRESS } from "../lib/api.ts";
+import { CommandMenu } from "./command-menu.tsx";
 import { ProjectSwitch } from "./project-switch.tsx";
 import { ShortcutsHelp } from "./shortcuts-help.tsx";
 import { SteadyText } from "./steady-text.tsx";
@@ -47,6 +48,7 @@ export function Page({ section, path, aside, status, children }: PageProps) {
         {path}
         <div className="ml-auto flex items-center gap-3 text-muted">
           {aside}
+          <CommandMenu />
           <ShortcutsHelp />
         </div>
       </header>

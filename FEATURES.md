@@ -70,7 +70,7 @@
 
 - [x] Keyboard shortcuts and a window that lists them
 - [x] Light and dark theme that follow the system
-- [ ] Command palette on Ctrl or ⌘ and K
+- [x] Command palette on Ctrl or ⌘ and K
 - [ ] Stay fast with a trace of 10,000 spans and a full database
 - [x] Run everything with one command on one port
 - [x] OTLP over gRPC on port 4317
@@ -86,7 +86,7 @@
 - [ ] Pin a trace with a note, so cleaning up keeps it
 - [ ] Hint about broken traces, when a service doesn't pass the context on
 - [ ] Similar logs in one row
-- [ ] Search traces and logs at once from the command menu
+- [x] Search traces and logs at once from the command menu
 - [ ] Hide passwords, tokens and emails in everything that leaves the app
 - [ ] End-to-end tests of the most important flows
 - [ ] README and screenshots for everything above

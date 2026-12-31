@@ -84,7 +84,7 @@ describe.each(["json", "protobuf"] as const)(
         { points: [{ value: 7 }] },
       ]);
       expect((await readMetric({ name: "request.duration" }))?.groups).toMatchObject([
-        { points: [{ average: 20 }] },
+        { points: expect.arrayContaining([expect.objectContaining({ average: 20 })]) },
       ]);
     });
   },

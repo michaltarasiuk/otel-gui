@@ -68,9 +68,11 @@ export function traceHistogramQuery(filters: TraceFilters) {
   );
 }
 
-export function logsQuery(filters: LogFilters) {
-  return liveQuery(["logs", filters], async () => {
-    const res = await api.logs.$get({ query: logParameters(filters) });
+export function logsQuery(filters: LogFilters, limit?: number) {
+  return liveQuery(["logs", filters, limit], async () => {
+    const res = await api.logs.$get({
+      query: { ...logParameters(filters), limit: limit?.toString() },
+    });
     if (!res.ok) throw new Error(`API responded with ${res.status}`);
     const { logs } = await res.json();
     await rememberServices(logs.map(({ service }) => service));
