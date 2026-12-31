@@ -207,7 +207,7 @@ export function TraceWaterfall({
         style={{ height: HEADER_HEIGHT + rows.length * ROW_HEIGHT }}
         onMouseLeave={() => setHovered(null)}
       >
-        <WaterfallHeaderRow className="sticky top-0 z-10 flex h-7 min-w-195 items-center border-b border-line bg-white text-small text-muted">
+        <WaterfallHeaderRow className="sticky top-0 z-10 flex h-7 min-w-195 items-center border-b border-line bg-paper text-small text-muted">
           <WaterfallColumnHeader className="w-75 shrink-0 ps-7.75">Span</WaterfallColumnHeader>
           <WaterfallColumnHeader className="w-24 shrink-0">Service</WaterfallColumnHeader>
           <WaterfallColumnHeader className="w-19 shrink-0 pe-3.5 text-right">
@@ -365,7 +365,7 @@ function SpanRow({
             key={eventIndex}
             title={`${name} at ${formatDuration(time)}`}
             data-event={name}
-            className="absolute top-2 size-1.75 -translate-x-1/2 rotate-45 border bg-white border-(--service)"
+            className="absolute top-2 size-1.75 -translate-x-1/2 rotate-45 border bg-paper border-(--service)"
             style={{ left: `${((time - range[0]) / rangeSize) * 100}%` }}
           />
         ))}
@@ -398,7 +398,7 @@ function barLeft(start: string) {
 export function WaterfallSkeleton() {
   return (
     <div className="appear-late overflow-hidden" aria-hidden="true">
-      <div className="sticky top-0 z-10 flex h-7 min-w-195 items-center border-b border-line bg-white text-small text-muted">
+      <div className="sticky top-0 z-10 flex h-7 min-w-195 items-center border-b border-line bg-paper text-small text-muted">
         <div className="w-75 shrink-0 ps-7.75">Span</div>
         <div className="w-24 shrink-0">Service</div>
         <div className="w-19 shrink-0 pe-3.5 text-right">Duration</div>

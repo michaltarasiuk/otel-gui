@@ -11,7 +11,7 @@ interface PageProps {
 
 export function Page({ path, aside, status, children }: PageProps) {
   return (
-    <div className="flex h-dvh flex-col bg-white text-ui text-ink">
+    <div className="flex h-dvh flex-col bg-paper text-ui text-ink">
       <header className="flex min-h-10.5 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-line bg-chrome px-3 py-1">
         <Link to="/" className="font-mono font-semibold tracking-tight">
           otel<span className="font-normal text-muted">-gui</span>

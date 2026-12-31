@@ -44,7 +44,7 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
       <Tabs defaultValue="attributes">
         <TabsList
           aria-label="Span data"
-          className="sticky top-0 z-10 mb-1.5 flex gap-4.5 overflow-x-auto border-b border-line bg-white px-3.5"
+          className="sticky top-0 z-10 mb-1.5 flex gap-4.5 overflow-x-auto border-b border-line bg-paper px-3.5"
         >
           <Tab value="attributes" count={attributes.length}>
             Attributes

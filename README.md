@@ -2,7 +2,10 @@
 
 A local web app for debugging with OpenTelemetry traces. Open a trace and quickly see what was slow, what failed and why.
 
-![A checkout trace in otel-gui: a waterfall of spans from five services, with a failed payment call selected and its error, stack trace and attributes beside it](docs/trace-details.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/trace-details-dark.png">
+  <img alt="A checkout trace in otel-gui: a waterfall of spans from five services, with a failed payment call selected and its error, stack trace and attributes beside it" src="docs/trace-details.png">
+</picture>
 
 ## What it shows
 
@@ -14,6 +17,7 @@ A local web app for debugging with OpenTelemetry traces. Open a trace and quickl
 - **Zoom**: drag across the overview, or hold Ctrl or ⌘ and scroll over the waterfall.
 - **Keyboard**: arrow keys move through spans, `/` searches and `?` lists every shortcut.
 - **Live list**: new traces appear within about a second and are briefly highlighted.
+- **Light and dark**: follows your system setting.
 
 ## Quick start
 
