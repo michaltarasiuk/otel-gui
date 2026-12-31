@@ -1,5 +1,7 @@
-import { criticalPath } from "./critical-path.ts";
+import { isException } from "./attributes.ts";
+import { criticalPath, selfTime } from "./critical-path.ts";
 import type { TimeSection } from "./critical-path.ts";
+import { groupRepeats } from "./repeats.ts";
 import { nanosToMillis } from "./format.ts";
 import type { Span } from "./queries.ts";
 
@@ -11,14 +13,29 @@ export interface SpanNode {
   end: number;
   duration: number;
   children?: SpanNode[];
+  parent: SpanNode | null;
+  /** The span itself, or the first span of a group. */
   span: Span;
+  /** Time spent on its own work, not waiting for its children. */
+  selfTime: number;
+  events: SpanEventMark[];
+  /** Stands for repeated calls, which are its children. */
+  isGroup: boolean;
   /** The span names a parent, but is shown at the top level. */
   hasMissingParent: boolean;
+}
+
+export interface SpanEventMark {
+  name: string;
+  /** Milliseconds from the start of the trace. */
+  time: number;
 }
 
 export interface SpanTree {
   roots: SpanNode[];
   nodes: Map<string, SpanNode>;
+  /** Rows that stand for repeated calls, by their own ID. */
+  groups: Map<string, SpanNode>;
   duration: number;
   criticalPath: Map<string, TimeSection[]>;
 }
@@ -51,16 +68,30 @@ export function buildSpanTree(spans: Span[]): SpanTree {
       const children = childrenOf.get(node.value)?.filter((child) => !placed.has(child)) ?? [];
       if (children.length > 0) node.children = children;
       for (const child of children) {
+        child.parent = node;
         placed.add(child);
         pending.push(child);
       }
     }
   }
 
+  // Both need the real children, so they come before the grouping.
+  for (const node of sorted) node.selfTime = selfTime(node);
+  const critical = criticalPath(roots);
+
+  const groups = new Map<string, SpanNode>();
+  for (const node of sorted) {
+    node.children = node.children && groupRepeats(node.children);
+    for (const child of node.children ?? []) {
+      if (child.isGroup) groups.set(child.value, child);
+    }
+  }
+
   return {
     roots: roots.toSorted((a, b) => a.start - b.start),
-    criticalPath: criticalPath(roots),
+    criticalPath: critical,
     nodes,
+    groups,
     duration: sorted.reduce((end, node) => Math.max(end, node.end), 0),
   };
 }
@@ -75,7 +106,17 @@ function toNode(span: Span, traceStart: bigint): SpanNode {
     start: nanosToMillis(start - traceStart),
     end: nanosToMillis(end - traceStart),
     duration: nanosToMillis(end - start),
+    parent: null,
     span,
+    selfTime: 0,
+    // A failed span already has its exception written on the bar.
+    events: span.events
+      .filter((event) => !isException(event))
+      .map(({ name = "", timeUnixNano }) => ({
+        name,
+        time: nanosToMillis(BigInt(timeUnixNano ?? 0) - traceStart),
+      })),
+    isGroup: false,
     hasMissingParent: false,
   };
 }

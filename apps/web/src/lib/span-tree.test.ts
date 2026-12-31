@@ -57,3 +57,17 @@ test("treats a span that ends before it starts as instant", () => {
 
   expect(nodes.get("span")?.duration).toBe(0);
 });
+
+test("places events on the time axis, apart from exceptions", () => {
+  const { nodes } = buildSpanTree([
+    testSpan("parent", null, 0, 10),
+    testSpan("child", "parent", 2, 8, {
+      events: [
+        { name: "retry", timeUnixNano: "1000000000005000000" },
+        { name: "exception", timeUnixNano: "1000000000006000000" },
+      ],
+    }),
+  ]);
+
+  expect(nodes.get("child")?.events).toEqual([{ name: "retry", time: 5 }]);
+});

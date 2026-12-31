@@ -65,7 +65,7 @@ export function criticalShares({ nodes, criticalPath }: SpanTree) {
     .toSorted((a, b) => b.share - a.share);
 }
 
-/** Time a span spent on its own work, not waiting for its children. */
+/** Counts overlapping children once. */
 export function selfTime(node: SpanNode) {
   const waiting = mergeSections(blockingChildren({ node, start: node.start, end: node.end }));
   return waiting.reduce((time, { start, end }) => time - (end - start), node.duration);

@@ -2,7 +2,6 @@ import { queryOptions } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { api } from "./api.ts";
 import { rememberServices } from "./services.ts";
-import { buildSpanTree } from "./span-tree.ts";
 
 export type TraceSummary = InferResponseType<typeof api.traces.$get>["traces"][number];
 export type Span = InferResponseType<(typeof api.traces)[":traceId"]["$get"], 200>["spans"][number];
@@ -34,12 +33,7 @@ export function traceQuery(traceId: string) {
       rememberServices(spans.map(({ service }) => service));
       return spans;
     },
-    select: toSpanTree,
     staleTime: TRACE_STALE_MS,
     refetchInterval: ({ state }) => (state.status === "error" ? REFRESH_MS : false),
   });
-}
-
-function toSpanTree(spans: Span[] | null) {
-  return spans && buildSpanTree(spans);
 }

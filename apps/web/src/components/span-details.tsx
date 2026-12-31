@@ -3,7 +3,6 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { errorLabel, findAttribute, formatAttribute, isException } from "../lib/attributes.ts";
 import type { Attribute, SpanEvent } from "../lib/attributes.ts";
-import { selfTime } from "../lib/critical-path.ts";
 import { formatDuration, nanosToMillis } from "../lib/format.ts";
 import type { Span } from "../lib/queries.ts";
 import type { SpanNode } from "../lib/span-tree.ts";
@@ -53,7 +52,7 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
             )}
           </Fact>
           <Fact label="Duration">{formatDuration(duration)}</Fact>
-          <Fact label="Self time">{formatDuration(selfTime(node))}</Fact>
+          <Fact label="Self time">{formatDuration(node.selfTime)}</Fact>
           <Fact label="Starts at">{formatDuration(start)}</Fact>
           <Fact label="Kind">{SPAN_KINDS[span.kind]}</Fact>
           {scope && (
@@ -124,6 +123,37 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
           </TabsPanel>
         </Tabs>
       </div>
+    </section>
+  );
+}
+
+export function GroupDetails({ node, onClose }: SpanDetailsProps) {
+  const { span, label, start, children = [] } = node;
+  const durations = children.map(({ duration }) => duration);
+  const total = durations.reduce((sum, duration) => sum + duration, 0);
+
+  return (
+    <section aria-label="Span details" className="h-full overflow-auto px-3 pt-2 pb-2.5">
+      <div className="flex items-center gap-2">
+        <h2 className="min-w-0 text-sm font-semibold break-words">
+          {label} <span className="font-normal text-muted">×{children.length}</span>
+        </h2>
+        <span className="-mr-1.5 ml-auto">
+          <IconButton icon="close" label="Close details" onClick={onClose} />
+        </span>
+      </div>
+      <ServiceName service={span.service} />
+      <dl className="mt-2.5 grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-3 gap-y-1.5 tabular-nums">
+        <Fact label="Added up">{formatDuration(total)}</Fact>
+        <Fact label="Average">{formatDuration(total / children.length)}</Fact>
+        <Fact label="Starts at">{formatDuration(start)}</Fact>
+        <Fact label="Shortest">{formatDuration(Math.min(...durations))}</Fact>
+        <Fact label="Longest">{formatDuration(Math.max(...durations))}</Fact>
+      </dl>
+      <p className="mt-3 text-muted">
+        The same call was made {children.length} times under one parent. If these are database
+        queries, a single query might do. Expand the row to see each call.
+      </p>
     </section>
   );
 }

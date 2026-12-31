@@ -1,19 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { CopyButton, ICON_BUTTON_CLASS } from "../../components/icon-button.tsx";
 import { Icon } from "../../components/icon.tsx";
 import { Message, Page } from "../../components/page.tsx";
 import { ServiceName } from "../../components/service-name.tsx";
-import { SpanDetails } from "../../components/span-details.tsx";
-import { TraceWaterfall, WaterfallSkeleton } from "../../components/trace-waterfall.tsx";
+import { TraceView } from "../../components/trace-view.tsx";
+import { WaterfallSkeleton } from "../../components/trace-waterfall.tsx";
 import { errorLabel } from "../../lib/attributes.ts";
 import { criticalShares } from "../../lib/critical-path.ts";
 import { formatDateTime, formatDuration, nanosToMillis } from "../../lib/format.ts";
 import { traceQuery, tracesQuery } from "../../lib/queries.ts";
 import type { TraceSummary } from "../../lib/queries.ts";
 import { queryClient } from "../../lib/query-client.ts";
+import { buildSpanTree } from "../../lib/span-tree.ts";
 import type { SpanTree } from "../../lib/span-tree.ts";
 
 interface TraceSearch {
@@ -36,10 +36,9 @@ function TracePage({ traceId }: { traceId: string }) {
   const { span: selected = null } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: traces } = useQuery(tracesQuery);
-  const { data: tree, isError, refetch } = useQuery(traceQuery(traceId));
-  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const { data: spans, isError, refetch } = useQuery(traceQuery(traceId));
+  const tree = useMemo(() => spans && buildSpanTree(spans), [spans]);
 
-  const selectedNode = selected === null ? undefined : tree?.nodes.get(selected);
   const position = traces?.findIndex((trace) => trace.traceId === traceId) ?? -1;
   const summary = traces?.[position];
   const name = summary?.name ?? tree?.roots[0]?.label ?? "Trace";
@@ -87,37 +86,7 @@ function TracePage({ traceId }: { traceId: string }) {
     >
       <main className="min-h-0 flex-1">
         {tree ? (
-          <Resizable autoSaveId="trace-details" className="h-full">
-            <ResizablePanel id="waterfall" minSize="320px" className="min-w-0">
-              <TraceWaterfall
-                tree={tree}
-                selected={selected}
-                onSelect={select}
-                collapsed={collapsed}
-                onCollapsedChange={setCollapsed}
-              />
-            </ResizablePanel>
-            {selectedNode && (
-              <>
-                <ResizableHandle
-                  aria-label="Resize details"
-                  className="w-px bg-line focus-visible:bg-focus data-dragging:bg-focus data-hovering:bg-focus"
-                />
-                <ResizablePanel
-                  id="details"
-                  defaultSize="392px"
-                  minSize="280px"
-                  className="min-w-0"
-                >
-                  <SpanDetails
-                    key={selectedNode.value}
-                    node={selectedNode}
-                    onClose={() => select(null)}
-                  />
-                </ResizablePanel>
-              </>
-            )}
-          </Resizable>
+          <TraceView tree={tree} selected={selected} onSelect={select} />
         ) : tree === null ? (
           <Message title="Trace not found">
             It may have been cleared, or its spans haven't arrived yet.

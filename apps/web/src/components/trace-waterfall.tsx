@@ -14,9 +14,10 @@ import {
 import { SkeletonBox } from "skullet/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { errorLabel } from "../lib/attributes.ts";
-import { selfTime, subtreeSections } from "../lib/critical-path.ts";
+import { subtreeSections } from "../lib/critical-path.ts";
 import type { TimeSection } from "../lib/critical-path.ts";
 import { formatDuration } from "../lib/format.ts";
+import { ancestorsOf, branchesOf, findRow, isOpen } from "../lib/rows.ts";
 import { serviceClass } from "../lib/services.ts";
 import type { SpanNode, SpanTree } from "../lib/span-tree.ts";
 import { timeTicks } from "../lib/ticks.ts";
@@ -28,8 +29,8 @@ interface TraceWaterfallProps {
   tree: SpanTree;
   selected: string | null;
   onSelect: (spanId: string | null) => void;
-  collapsed: string[];
-  onCollapsedChange: (collapsed: string[]) => void;
+  toggled: Set<string>;
+  onToggledChange: (toggled: Set<string>) => void;
 }
 
 const ROW_HEIGHT = 27;
@@ -60,32 +61,31 @@ export function TraceWaterfall({
   tree,
   selected,
   onSelect,
-  collapsed,
-  onCollapsedChange,
+  toggled,
+  onToggledChange,
 }: TraceWaterfallProps) {
   const [hovered, setHovered] = useState<string | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
-  const branches = useMemo(
-    () => [...tree.nodes.values()].filter((node) => node.children).map((node) => node.value),
-    [tree],
-  );
-  const hiddenBranches = useMemo(() => new Set(collapsed), [collapsed]);
+  const branches = useMemo(() => branchesOf(tree), [tree]);
   const expanded = useMemo(
-    () => branches.filter((branch) => !hiddenBranches.has(branch)),
-    [branches, hiddenBranches],
+    () => branches.filter((branch) => isOpen(branch, toggled)).map(({ value }) => value),
+    [branches, toggled],
   );
   const rows = useMemo(() => visibleWaterfallRows(tree.roots, expanded), [tree, expanded]);
   const { scroller, firstRow, lastRow, showRow } = useVisibleRows(rows.length);
 
-  // Opens a link to a span at its row.
-  const initialRow = useRef(rows.findIndex(({ item }) => item.value === selected));
+  // Follows the selection, but not the rows that open and close around it.
+  const shown = useRef<string | null>(null);
   useEffect(() => {
-    if (initialRow.current >= 0) showRow(initialRow.current);
-  }, [showRow]);
+    if (shown.current === selected) return;
+    shown.current = selected;
+    const row = rows.findIndex(({ item }) => item.value === selected);
+    if (row >= 0) showRow(row);
+  }, [rows, selected, showRow]);
 
   const range: [number, number] = [0, tree.duration || MIN_RANGE_MS];
   const ticks = timeTicks(range, MAX_TICK_STEPS);
-  const hoveredParents = parentsOf(tree, hovered);
+  const hoveredParents = ancestorsOf(findRow(tree, hovered));
   // The focused row stays rendered when scrolled away, or the keyboard would lose its place.
   const renderedRows = rows.filter(
     ({ item, index }) => (index >= firstRow && index < lastRow) || item.value === focused,
@@ -103,7 +103,8 @@ export function TraceWaterfall({
         expanded={expanded}
         onExpandedChange={(next) => {
           const open = new Set(next);
-          onCollapsedChange(branches.filter((branch) => !open.has(branch)));
+          const changed = branches.filter((branch) => branch.isGroup === open.has(branch.value));
+          onToggledChange(new Set(changed.map(({ value }) => value)));
         }}
         onHighlight={(_value, { index }) => showRow(index)}
         className="relative min-w-195"
@@ -114,11 +115,18 @@ export function TraceWaterfall({
           <WaterfallColumnHeader className="flex items-center ps-7.75 pe-1">
             Span
             <span className="ml-auto flex">
-              <IconButton icon="expand" label="Expand all" onClick={() => onCollapsedChange([])} />
+              <IconButton
+                icon="expand"
+                label="Expand all"
+                onClick={() => onToggledChange(new Set(tree.groups.keys()))}
+              />
               <IconButton
                 icon="collapse"
                 label="Collapse all"
-                onClick={() => onCollapsedChange(branches)}
+                onClick={() => {
+                  const spans = branches.filter(({ isGroup }) => !isGroup);
+                  onToggledChange(new Set(spans.map(({ value }) => value)));
+                }}
               />
             </span>
           </WaterfallColumnHeader>
@@ -150,7 +158,7 @@ export function TraceWaterfall({
           ))}
         </WaterfallAxis>
         {renderedRows.map(({ item, index }) => {
-          const node = tree.nodes.get(item.value);
+          const node = findRow(tree, item.value);
           return (
             node && (
               <SpanRow
@@ -159,11 +167,11 @@ export function TraceWaterfall({
                 index={index}
                 range={range}
                 criticalSections={
-                  hiddenBranches.has(node.value)
+                  node.isGroup || !isOpen(node, toggled)
                     ? subtreeSections(tree.criticalPath, node)
                     : (tree.criticalPath.get(node.value) ?? [])
                 }
-                isHoveredParent={hoveredParents.has(node.value)}
+                isHoveredParent={hoveredParents.includes(node)}
                 onHover={setHovered}
                 onFocus={setFocused}
               />
@@ -194,7 +202,7 @@ function SpanRow({
   onHover,
   onFocus,
 }: SpanRowProps) {
-  const { value, label, start, end, duration, span, children, hasMissingParent } = node;
+  const { value, label, start, end, duration, span, children, events, isGroup } = node;
   const error = errorLabel(span);
   const rangeSize = range[1] - range[0];
 
@@ -202,7 +210,7 @@ function SpanRow({
     <WaterfallRow
       value={value}
       aria-rowindex={index + 1}
-      title={`Starts at ${formatDuration(start)}, takes ${formatDuration(duration)}, ${formatDuration(selfTime(node))} of it in the span itself`}
+      title={`Starts at ${formatDuration(start)}, takes ${formatDuration(duration)}, self time ${formatDuration(node.selfTime)}`}
       onMouseEnter={() => onHover(value)}
       onFocus={() => onFocus(value)}
       className={`${COLUMNS} absolute inset-x-0 h-[27px] cursor-default items-center hover:bg-hover/70 data-selected:bg-selected ${isHoveredParent ? "bg-hover/70" : ""}`}
@@ -220,7 +228,8 @@ function SpanRow({
           <span className="w-4 shrink-0" />
         )}
         <span className="truncate">{label}</span>
-        {hasMissingParent && (
+        {isGroup && <span className="shrink-0 font-normal text-muted">×{children?.length}</span>}
+        {node.hasMissingParent && (
           <span className="shrink-0 font-normal text-muted">(missing parent)</span>
         )}
         {error && (
@@ -245,6 +254,15 @@ function SpanRow({
             </span>
           )}
         </div>
+        {events.map(({ name, time }, eventIndex) => (
+          <span
+            key={eventIndex}
+            title={`${name} at ${formatDuration(time)}`}
+            data-event={name}
+            className="absolute top-[8px] -ml-[3.5px] size-[7px] rotate-45 border bg-white border-(--service)"
+            style={{ left: `${((time - range[0]) / rangeSize) * 100}%` }}
+          />
+        ))}
         {criticalSections
           .filter(
             (section) =>
@@ -299,16 +317,6 @@ function TreeGuides() {
   return (
     <span className="absolute inset-y-0 left-[19px] w-[calc((var(--waterfall-level)-1)*14px)] bg-[repeating-linear-gradient(to_right,var(--color-line)_0_1px,transparent_1px_14px)]" />
   );
-}
-
-function parentsOf({ nodes }: SpanTree, spanId: string | null) {
-  const parents = new Set<string>();
-  let node = spanId === null ? undefined : nodes.get(spanId);
-  while (node && !node.hasMissingParent && node.span.parentSpanId !== null) {
-    node = nodes.get(node.span.parentSpanId);
-    if (node) parents.add(node.value);
-  }
-  return parents;
 }
 
 /** Tracks which rows are in view, so a long trace renders only those. */
