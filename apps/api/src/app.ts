@@ -18,6 +18,7 @@ import { listErrors } from "./errors.ts";
 import { listLogs, logHistogram } from "./log-store.ts";
 import { listMetrics, readMetric } from "./metric-store.ts";
 import { requireLocalHost } from "./middleware.ts";
+import { serviceMap } from "./service-map.ts";
 
 export type AppType = ReturnType<typeof createApp>;
 
@@ -69,7 +70,7 @@ const MetricQuery = z.object({
   to: TimeLimit,
 });
 
-const ErrorsQuery = z.object({ from: TimeLimit, to: TimeLimit });
+const TimeQuery = z.object({ from: TimeLimit, to: TimeLimit });
 
 const CallsQuery = z.object({ service: z.string().optional(), from: TimeLimit, to: TimeLimit });
 
@@ -90,11 +91,14 @@ export function createApp(db: Database) {
     .get("/metrics/data", zValidator("query", MetricQuery), (c) =>
       c.json({ metric: readMetric(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
     )
-    .get("/errors", zValidator("query", ErrorsQuery), (c) =>
+    .get("/errors", zValidator("query", TimeQuery), (c) =>
       c.json({ found: listErrors(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
     )
     .get("/calls", zValidator("query", CallsQuery), (c) =>
       c.json({ summary: summarizeCalls(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+    )
+    .get("/service-map", zValidator("query", TimeQuery), (c) =>
+      c.json(serviceMap(db, DEFAULT_PROJECT_ID, c.req.valid("query")), 200),
     )
     .get("/usual-duration", zValidator("query", OperationQuery), (c) =>
       c.json(usualDuration(db, DEFAULT_PROJECT_ID, c.req.valid("query")), 200),

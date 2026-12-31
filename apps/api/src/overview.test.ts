@@ -120,3 +120,47 @@ it("summarizes the calls a service received", async () => {
   ]);
   expect(await summarize({ service: "unknown" })).toBeNull();
 });
+
+it("maps which service calls which, and their databases", async () => {
+  const shop = createSdk("shop");
+  const stock = createSdk("stock");
+  const request = shop.tracer.startSpan("GET /", { kind: SpanKind.SERVER, startTime: [1000, 0] });
+  const inRequest = trace.setSpan(ROOT_CONTEXT, request);
+  const call = shop.tracer.startSpan(
+    "GET",
+    { kind: SpanKind.CLIENT, startTime: [1000, 0] },
+    inRequest,
+  );
+  const received = stock.tracer.startSpan(
+    "GET /stock",
+    { kind: SpanKind.SERVER, startTime: [1000, 0] },
+    trace.setSpan(ROOT_CONTEXT, call),
+  );
+  const query = stock.tracer.startSpan(
+    "SELECT stock",
+    {
+      kind: SpanKind.CLIENT,
+      startTime: [1000, 0],
+      attributes: { "db.system.name": "postgresql" },
+    },
+    trace.setSpan(ROOT_CONTEXT, received),
+  );
+  query.end([1000, 500_000_000]);
+  received.setStatus({ code: SpanStatusCode.ERROR });
+  received.end([1001, 0]);
+  call.end([1001, 0]);
+  request.end([1002, 0]);
+  await exportSpans("json", url, await shop.finishedSpans());
+  await exportSpans("json", url, await stock.finishedSpans());
+
+  const map = await (await api["service-map"].$get({ query: {} })).json();
+
+  expect(map).toEqual({
+    services: [
+      { name: "shop", calls: 1, failed: 0, p95: 2000 },
+      { name: "stock", calls: 1, failed: 1, p95: 1000 },
+    ],
+    calls: [{ source: "shop", target: "stock", calls: 1, failed: 1, p95: 1000 }],
+    databaseCalls: [{ source: "stock", target: "postgresql", calls: 1, failed: 0, p95: 500 }],
+  });
+});

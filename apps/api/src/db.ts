@@ -1,9 +1,11 @@
 import Database from "better-sqlite3";
+import { attributeText } from "./attributes.ts";
 import { IS_ENTRY } from "./calls.ts";
 import type { KeyValueJson } from "./gen/opentelemetry/proto/common/v1/common_pb.js";
 import type { Span_EventJson, Span_LinkJson } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
 import { histogramRange, millisToNanos, NANOS_PER_MILLI } from "./histogram.ts";
 import type { SpanRow } from "./otlp.ts";
+import { IS_DATABASE_CALL } from "./service-map.ts";
 import { searchSql } from "./search-sql.ts";
 
 export const DEFAULT_PROJECT_ID = "local";
@@ -76,6 +78,10 @@ export function openDatabase(path: string) {
   db.pragma("journal_mode = WAL");
   db.defaultSafeIntegers();
   db.function("unicode_lower", { deterministic: true }, (text) => String(text).toLowerCase());
+  db.function("attribute_text", { deterministic: true }, (json, key) => {
+    const text = attributeText(JSON.parse(String(json)) as KeyValueJson[], String(key));
+    return text === "" ? null : text;
+  });
   db.exec(`
     CREATE TABLE IF NOT EXISTS spans (
       project_id TEXT NOT NULL,
@@ -108,6 +114,8 @@ export function openDatabase(path: string) {
       project_id, start_time_unix_nano, end_time_unix_nano, service, name, status_code,
       parent_span_id, kind
     ) WHERE ${IS_ENTRY};
+    CREATE INDEX IF NOT EXISTS spans_databases ON spans (project_id, start_time_unix_nano)
+    WHERE ${IS_DATABASE_CALL};
     CREATE TABLE IF NOT EXISTS services (
       project_id TEXT NOT NULL,
       service TEXT NOT NULL,

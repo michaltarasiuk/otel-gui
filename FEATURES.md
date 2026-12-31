@@ -64,7 +64,7 @@
 - [x] Errors page: the same error in one row, with a count and its traces
 - [x] Services page: traffic, error rate and p95
 - [x] Small charts in tables
-- [ ] Service map
+- [x] Service map
 
 ## Whole app
 

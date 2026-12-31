@@ -1,17 +1,19 @@
 import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
+import { ToggleGroup } from "@ui-sdk/react/toggle";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { CallTable } from "../components/call-table.tsx";
 import { ClearData } from "../components/clear-data.tsx";
 import { ListStatus, Message, Page, ReceiverAddress, Unreachable } from "../components/page.tsx";
 import { ServiceDetails } from "../components/service-details.tsx";
+import { ServiceMap } from "../components/service-map.tsx";
 import { ServiceName } from "../components/service-name.tsx";
 import { SidePanel } from "../components/side-panel.tsx";
 import { TimeRangeToggle } from "../components/time-range-toggle.tsx";
-import { Separator, Toolbar } from "../components/toolbar.tsx";
+import { Separator, Toolbar, ToolbarToggle } from "../components/toolbar.tsx";
 import { parseServiceFilters } from "../lib/overview-filters.ts";
 import type { ServiceFilters } from "../lib/overview-filters.ts";
-import { callsQuery } from "../lib/queries.ts";
+import { callsQuery, serviceMapQuery } from "../lib/queries.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
 
 export const Route = createFileRoute("/services")({
@@ -43,7 +45,22 @@ function ServicesPage() {
       status={<ListStatus count={rows?.length} noun="service" isError={isError} />}
     >
       <Toolbar>
-        <span className="px-1 text-muted">Requests and messages each service handled</span>
+        <ToggleGroup
+          aria-label="View"
+          deselectable={false}
+          value={[filters.view ?? "table"]}
+          onValueChange={([view]) =>
+            changeFilters({ ...filters, view: view === "map" ? view : undefined })
+          }
+          className="flex items-center gap-0.5"
+        >
+          <ToolbarToggle value="table" title="Requests and messages each service handled">
+            Table
+          </ToolbarToggle>
+          <ToolbarToggle value="map" title="Which service calls which">
+            Map
+          </ToolbarToggle>
+        </ToggleGroup>
         <span className="ml-auto" />
         <TimeRangeToggle
           value={filters}
@@ -61,6 +78,8 @@ function ServicesPage() {
               <Message title="No calls in this time">
                 Services appear here when they handle a request or a message.
               </Message>
+            ) : filters.view === "map" ? (
+              <LiveMap filters={filters} selected={selected} onSelect={select} />
             ) : (
               <CallTable
                 firstColumn="Service"
@@ -98,4 +117,15 @@ function ServicesPage() {
       </Resizable>
     </Page>
   );
+}
+
+interface LiveMapProps {
+  filters: ServiceFilters;
+  selected?: string;
+  onSelect: (service: string) => void;
+}
+
+function LiveMap({ filters, selected, onSelect }: LiveMapProps) {
+  const { data: map } = useQuery(serviceMapQuery(filters));
+  return map && <ServiceMap map={map} selected={selected} onSelect={onSelect} />;
 }

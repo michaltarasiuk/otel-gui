@@ -14,6 +14,7 @@ export interface ErrorFilters extends TimeWindow {
 }
 
 export interface ServiceFilters extends TimeWindow {
+  view?: "map";
   sort?: CallSort;
   service?: string;
 }
@@ -29,9 +30,10 @@ export function parseErrorFilters(search: Record<string, unknown>): ErrorFilters
 }
 
 export function parseServiceFilters(search: Record<string, unknown>): ServiceFilters {
-  const { sort, service } = search;
+  const { sort, service, view } = search;
   return {
     ...parseTimeWindow(search),
+    view: view === "map" ? view : undefined,
     sort: CALL_SORTS.find((name) => name === sort),
     service: service === undefined ? undefined : String(service),
   };

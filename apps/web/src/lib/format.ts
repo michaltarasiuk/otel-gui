@@ -42,3 +42,8 @@ export function formatRecentTime(unixNano: string, now = new Date()) {
   const isToday = date.toDateString() === now.toDateString();
   return (isToday ? TIME_FORMAT : DATE_TIME_FORMAT).format(date);
 }
+
+export function formatShare(share: number) {
+  const percent = share * 100;
+  return percent > 0 && percent < 1 ? "< 1%" : `${Math.round(percent)}%`;
+}

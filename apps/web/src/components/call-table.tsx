@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { ReactNode } from "react";
-import { formatDuration } from "../lib/format.ts";
+import { formatDuration, formatShare } from "../lib/format.ts";
 import type { CallSort } from "../lib/overview-filters.ts";
 import type { CallSummary } from "../lib/queries.ts";
 import { useRowKeys } from "../lib/row-keys.ts";
@@ -94,9 +94,4 @@ export function CallTable(props: CallTableProps) {
 function sortCalls(rows: CallSummary[], sort: CallSort) {
   const valueOf = (row: CallSummary) => (sort === "failed" ? row.failed / row.calls : row[sort]);
   return rows.toSorted((a, b) => valueOf(b) - valueOf(a) || a.name.localeCompare(b.name));
-}
-
-function formatShare(share: number) {
-  const percent = share * 100;
-  return percent > 0 && percent < 1 ? "< 1%" : `${Math.round(percent)}%`;
 }

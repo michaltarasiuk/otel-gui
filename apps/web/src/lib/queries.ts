@@ -23,6 +23,7 @@ export type ErrorGroup = NonNullable<
 export type CallSummary = NonNullable<
   InferResponseType<typeof api.calls.$get, 200>["summary"]
 >["rows"][number];
+export type ServiceMap = InferResponseType<(typeof api)["service-map"]["$get"], 200>;
 export type CommonAttribute = InferResponseType<
   typeof api.traces.common.$get,
   200
@@ -121,6 +122,16 @@ export function callsQuery({ last, from, to }: TimeWindow, service?: string) {
     const rows = (await res.json()).summary?.rows ?? [];
     if (service === undefined) await rememberServices(rows.map(({ name }) => name));
     return rows;
+  });
+}
+
+export function serviceMapQuery({ last, from, to }: TimeWindow) {
+  return liveQuery(["service-map", { last, from, to }], async () => {
+    const res = await api["service-map"].$get({ query: timeLimits({ last, from, to }) });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    const map = await res.json();
+    await rememberServices(map.services.map(({ name }) => name));
+    return map;
   });
 }
 
