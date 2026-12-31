@@ -3,5 +3,5 @@
   "plugins": ["typescript", "react", "unicorn", "oxc", "import", "vitest"],
   "categories": { "correctness": "error", "suspicious": "warn" },
   "rules": { "react/react-in-jsx-scope": "off", "import/no-unassigned-import": "off" },
-  "ignorePatterns": ["**/dist/**", "**/routeTree.gen.ts"]
+  "ignorePatterns": ["**/dist/**", "**/routeTree.gen.ts", "**/src/gen/**"]
 }

@@ -1,0 +1,18 @@
+version: v2
+clean: true
+inputs:
+  - git_repo: https://github.com/open-telemetry/opentelemetry-proto.git
+    tag: v1.12.0
+    paths:
+      - opentelemetry/proto/collector/trace
+      - opentelemetry/proto/trace
+      - opentelemetry/proto/resource
+      - opentelemetry/proto/common
+  - module: buf.build/googleapis/googleapis
+    paths:
+      - google/rpc/status.proto
+      - google/rpc/error_details.proto
+plugins:
+  - local: protoc-gen-es
+    out: src/gen
+    opt: [target=js+dts, import_extension=js, json_types=true]
