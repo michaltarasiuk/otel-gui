@@ -2,6 +2,7 @@ import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
 import { ToggleGroup } from "@ui-sdk/react/toggle";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { Arc } from "loading-dev";
 import { CallTable } from "../components/call-table.tsx";
 import { ClearData } from "../components/clear-data.tsx";
 import { ListStatus, Message, Page, ReceiverAddress, Unreachable } from "../components/page.tsx";
@@ -127,6 +128,14 @@ interface LiveMapProps {
 }
 
 function LiveMap({ filters, selected, onSelect }: LiveMapProps) {
-  const { data: map } = useQuery(serviceMapQuery(filters));
-  return map && <ServiceMap map={map} selected={selected} onSelect={onSelect} />;
+  const { data: map, isError } = useQuery(serviceMapQuery(filters));
+  if (map) return <ServiceMap map={map} selected={selected} onSelect={onSelect} />;
+  if (isError) return <Unreachable />;
+
+  return (
+    <div role="status" className="appear-late flex h-full items-center justify-center text-muted">
+      <Arc size={24} />
+      <span className="sr-only">Loading the service map</span>
+    </div>
+  );
 }
