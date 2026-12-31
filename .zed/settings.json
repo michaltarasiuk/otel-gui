@@ -2,12 +2,12 @@
   "languages": {
     "JavaScript": {
       "language_servers": [
-        "vtsls",
+        "typescript-ls",
         "oxlint",
         "oxfmt",
         "!eslint",
         "!typescript-language-server",
-        "!typescript-ls",
+        "!vtsls",
         "..."
       ],
       "format_on_save": "on",
@@ -27,12 +27,12 @@
     },
     "TypeScript": {
       "language_servers": [
-        "vtsls",
+        "typescript-ls",
         "oxlint",
         "oxfmt",
         "!eslint",
         "!typescript-language-server",
-        "!typescript-ls",
+        "!vtsls",
         "..."
       ],
       "format_on_save": "on",
@@ -52,12 +52,12 @@
     },
     "TSX": {
       "language_servers": [
-        "vtsls",
+        "typescript-ls",
         "oxlint",
         "oxfmt",
         "!eslint",
         "!typescript-language-server",
-        "!typescript-ls",
+        "!vtsls",
         "..."
       ],
       "format_on_save": "on",
