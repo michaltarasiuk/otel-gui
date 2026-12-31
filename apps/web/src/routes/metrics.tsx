@@ -69,13 +69,17 @@ function MetricsPage() {
         <ClearData onCleared={() => changeFilters({})} />
       </Toolbar>
       {isError && !metrics ? (
-        <Message title="Can't reach the API">
-          Start it with <code className="font-mono">pnpm dev</code>. This page keeps trying.
-        </Message>
+        <main className="min-h-0 flex-1 overflow-auto">
+          <Message title="Can't reach the API">
+            Start it with <code className="font-mono">pnpm dev</code>. This page keeps trying.
+          </Message>
+        </main>
       ) : metrics?.length === 0 ? (
-        <Message title="No metrics yet">
-          Send metrics to <code className="font-mono">http://{OTLP_ADDRESS}/v1/metrics</code>.
-        </Message>
+        <main className="min-h-0 flex-1 overflow-auto">
+          <Message title="No metrics yet">
+            Send metrics to <code className="font-mono">http://{OTLP_ADDRESS}/v1/metrics</code>.
+          </Message>
+        </main>
       ) : (
         <Resizable autoSaveId="metrics" className="min-h-0 flex-1">
           <ResizablePanel id="metrics" defaultSize="320px" minSize="200px" className="min-w-0">
