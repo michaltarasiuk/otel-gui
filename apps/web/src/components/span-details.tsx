@@ -1,5 +1,6 @@
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { errorLabel, findAttribute, formatAttribute, isException } from "../lib/attributes.ts";
 import type { Attribute, SpanEvent } from "../lib/attributes.ts";
@@ -7,11 +8,10 @@ import { formatDuration, nanosToMillis } from "../lib/format.ts";
 import type { Span } from "../lib/queries.ts";
 import type { SpanNode } from "../lib/span-tree.ts";
 import { CopyButton, IconButton } from "./icon-button.tsx";
-import { Icon } from "./icon.tsx";
 import { ServiceName } from "./service-name.tsx";
 
-const SPAN_KINDS = ["Unspecified", "Internal", "Server", "Client", "Producer", "Consumer"];
-const STATUSES = ["Unset", "OK", "Error"];
+const SPAN_KINDS = ["", "internal", "server", "client", "producer", "consumer"];
+const FRAMES_SHOWN = 3;
 
 interface SpanDetailsProps {
   node: SpanNode;
@@ -19,171 +19,200 @@ interface SpanDetailsProps {
 }
 
 export function SpanDetails({ node, onClose }: SpanDetailsProps) {
-  const { span, start, duration } = node;
+  const { span, start, duration, selfTime } = node;
   const { attributes, events, links, resourceAttributes } = span;
-  const scope = [span.scopeName, span.scopeVersion].filter(Boolean).join(" ");
   const json = JSON.stringify(span, null, 2);
 
   return (
-    <section aria-label="Span details" className="flex h-full flex-col">
-      <header className="shrink-0 border-b border-line px-3 pt-2 pb-2.5">
-        <div className="flex items-center gap-2">
-          <h2 className="min-w-0 text-sm font-semibold break-words">{span.name}</h2>
-          <span className="-mr-1.5 ml-auto">
-            <IconButton icon="close" label="Close details" onClick={onClose} />
-          </span>
-        </div>
-        <div className="flex items-center gap-3 text-muted">
-          <ServiceName service={span.service} />
-          <span className="flex items-center font-mono text-small">
-            {span.spanId}
-            <CopyButton text={span.spanId} label="Copy span ID" />
-          </span>
-        </div>
-        <dl className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-3 gap-y-1.5 tabular-nums">
-          <Fact label="Status">
-            {errorLabel(span) ? (
-              <span className="flex items-center gap-1 text-error-ink">
-                <Icon name="error" size={14} />
-                Error
-              </span>
-            ) : (
-              STATUSES[span.statusCode]
+    <section aria-label="Span details" className="h-full overflow-auto">
+      <Header
+        title={span.name}
+        service={span.service}
+        kind={SPAN_KINDS[span.kind]}
+        actions={<CopyButton text={json} label="Copy span" />}
+        onClose={onClose}
+      />
+      <Facts
+        facts={[
+          ["Start", formatDuration(start)],
+          ["Duration", formatDuration(duration)],
+          ["Self", formatDuration(selfTime)],
+        ]}
+      />
+      <Failure span={span} />
+      <Tabs defaultValue="attributes">
+        <TabsList
+          aria-label="Span data"
+          className="sticky top-0 z-10 mb-1.5 flex gap-4.5 overflow-x-auto border-b border-line bg-white px-3.5"
+        >
+          <Tab value="attributes" count={attributes.length}>
+            Attributes
+          </Tab>
+          <Tab value="events" count={events.length}>
+            Events
+          </Tab>
+          <Tab value="links" count={links.length}>
+            Links
+          </Tab>
+          <Tab value="resource" count={resourceAttributes.length}>
+            Resource
+          </Tab>
+          <Tab value="json">JSON</Tab>
+        </TabsList>
+        <TabsPanel value="attributes">
+          <AttributeList attributes={attributes} />
+          <dl className={`py-1.5 ${attributes.length > 0 ? "mt-2 border-t border-line" : ""}`}>
+            <Row label="Span ID" value={span.spanId} />
+            {span.parentSpanId !== null && <Row label="Parent span ID" value={span.parentSpanId} />}
+            {span.scopeName && (
+              <Row label="Scope" value={`${span.scopeName} ${span.scopeVersion}`.trim()} />
             )}
-          </Fact>
-          <Fact label="Duration">{formatDuration(duration)}</Fact>
-          <Fact label="Self time">{formatDuration(node.selfTime)}</Fact>
-          <Fact label="Starts at">{formatDuration(start)}</Fact>
-          <Fact label="Kind">{SPAN_KINDS[span.kind]}</Fact>
-          {scope && (
-            <div className="col-span-full">
-              <Fact label="Instrumentation">{scope}</Fact>
+          </dl>
+        </TabsPanel>
+        <TabsPanel value="events">
+          {events.length === 0 && <Empty>This span has no events.</Empty>}
+          {events.map((event, index) => (
+            <Event key={index} event={event} span={span} />
+          ))}
+        </TabsPanel>
+        <TabsPanel value="links">
+          {links.length === 0 && <Empty>This span has no links.</Empty>}
+          {links.map((link, index) => (
+            <div key={index} className="border-b border-grid pb-1.5">
+              <h3 className="px-3.5 py-1 font-mono text-small break-all">
+                <Link
+                  to="/traces/$traceId"
+                  params={{ traceId: link.traceId ?? "" }}
+                  search={{ span: link.spanId }}
+                  className="underline"
+                >
+                  {link.traceId} / {link.spanId}
+                </Link>
+              </h3>
+              <AttributeList attributes={link.attributes ?? []} />
             </div>
-          )}
-        </dl>
-      </header>
-      <div className="min-h-0 flex-1 overflow-auto">
-        <Failure span={span} />
-        <Tabs defaultValue="attributes">
-          <TabsList
-            aria-label="Span data"
-            className="sticky top-0 z-10 flex gap-2 overflow-x-auto border-b border-line bg-white px-2"
-          >
-            <TabsTab value="attributes" className="tab">
-              Attributes <Count of={attributes} />
-            </TabsTab>
-            <TabsTab value="events" className="tab">
-              Events <Count of={events} />
-            </TabsTab>
-            <TabsTab value="links" className="tab">
-              Links <Count of={links} />
-            </TabsTab>
-            <TabsTab value="resource" className="tab">
-              Resource <Count of={resourceAttributes} />
-            </TabsTab>
-            <TabsTab value="json" className="tab">
-              JSON
-            </TabsTab>
-          </TabsList>
-          <TabsPanel value="attributes">
-            <AttributeList attributes={attributes} empty="This span has no attributes." />
-          </TabsPanel>
-          <TabsPanel value="events">
-            {events.length === 0 && <Empty>This span has no events.</Empty>}
-            {events.map((event, index) => (
-              <Event key={index} event={event} span={span} />
-            ))}
-          </TabsPanel>
-          <TabsPanel value="links">
-            {links.length === 0 && <Empty>This span has no links.</Empty>}
-            {links.map((link, index) => (
-              <div key={index} className="border-b border-grid">
-                <h3 className="px-3 pt-2 font-mono text-small break-all">
-                  <Link
-                    to="/traces/$traceId"
-                    params={{ traceId: link.traceId ?? "" }}
-                    search={{ span: link.spanId }}
-                    className="text-focus hover:underline"
-                  >
-                    {link.traceId} / {link.spanId}
-                  </Link>
-                </h3>
-                <AttributeList attributes={link.attributes ?? []} />
-              </div>
-            ))}
-          </TabsPanel>
-          <TabsPanel value="resource">
-            <AttributeList attributes={resourceAttributes} empty="No resource attributes." />
-          </TabsPanel>
-          <TabsPanel value="json" className="relative">
-            <span className="absolute top-1 right-1.5">
-              <CopyButton text={json} label="Copy JSON" />
-            </span>
-            <pre className="overflow-x-auto p-3 font-mono text-small">{json}</pre>
-          </TabsPanel>
-        </Tabs>
-      </div>
+          ))}
+        </TabsPanel>
+        <TabsPanel value="resource">
+          {resourceAttributes.length === 0 && <Empty>No resource attributes.</Empty>}
+          <AttributeList attributes={resourceAttributes} />
+        </TabsPanel>
+        <TabsPanel value="json">
+          <pre className="overflow-x-auto px-3.5 py-1 font-mono text-small">{json}</pre>
+        </TabsPanel>
+      </Tabs>
     </section>
   );
 }
 
+/** Details of a row that stands for repeated calls. */
 export function GroupDetails({ node, onClose }: SpanDetailsProps) {
   const { span, label, start, children = [] } = node;
   const durations = children.map(({ duration }) => duration);
   const total = durations.reduce((sum, duration) => sum + duration, 0);
 
   return (
-    <section aria-label="Span details" className="h-full overflow-auto px-3 pt-2 pb-2.5">
-      <div className="flex items-center gap-2">
-        <h2 className="min-w-0 text-sm font-semibold break-words">
-          {label} <span className="font-normal text-muted">×{children.length}</span>
-        </h2>
-        <span className="-mr-1.5 ml-auto">
-          <IconButton icon="close" label="Close details" onClick={onClose} />
-        </span>
-      </div>
-      <ServiceName service={span.service} />
-      <dl className="mt-2.5 grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-3 gap-y-1.5 tabular-nums">
-        <Fact label="Added up">{formatDuration(total)}</Fact>
-        <Fact label="Average">{formatDuration(total / children.length)}</Fact>
-        <Fact label="Starts at">{formatDuration(start)}</Fact>
-        <Fact label="Shortest">{formatDuration(Math.min(...durations))}</Fact>
-        <Fact label="Longest">{formatDuration(Math.max(...durations))}</Fact>
-      </dl>
-      <p className="mt-3 text-muted">
-        The same call was made {children.length} times under one parent. If these are database
-        queries, a single query might do. Expand the row to see each call.
+    <section aria-label="Span details" className="h-full overflow-auto">
+      <Header
+        title={`${label} ×${children.length}`}
+        service={span.service}
+        kind={SPAN_KINDS[span.kind]}
+        onClose={onClose}
+      />
+      <Facts
+        facts={[
+          ["Start", formatDuration(start)],
+          ["Added up", formatDuration(total)],
+          ["Average", formatDuration(total / children.length)],
+          ["Shortest", formatDuration(Math.min(...durations))],
+          ["Longest", formatDuration(Math.max(...durations))],
+        ]}
+      />
+      <p className="border-t border-line px-3.5 py-2 text-muted">
+        One span made the same call {children.length} times. If it loads data, a single call for
+        everything may be faster. Expand the row to see each call.
       </p>
     </section>
   );
 }
 
+interface HeaderProps {
+  title: string;
+  service: string;
+  kind?: string;
+  actions?: ReactNode;
+  onClose: () => void;
+}
+
+function Header({ title, service, kind, actions, onClose }: HeaderProps) {
+  return (
+    <div className="flex items-start gap-1.5 ps-3.5 pe-2 pt-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 py-0.75">
+        <h2 className="min-w-0 text-sm font-semibold wrap-anywhere">{title}</h2>
+        <span className="flex min-w-0 text-muted">
+          <ServiceName service={service} />
+          {kind && `, ${kind}`}
+        </span>
+      </div>
+      <div className="ml-auto flex">
+        {actions}
+        <IconButton icon="close" label="Close details" onClick={onClose} />
+      </div>
+    </div>
+  );
+}
+
+function Facts({ facts }: { facts: [label: string, value: string][] }) {
+  return (
+    <dl className="flex flex-wrap gap-x-4.5 px-3.5 pt-0.5 pb-2.5 text-muted tabular-nums">
+      {facts.map(([label, value]) => (
+        <div key={label} className="flex gap-1">
+          <dt>{label}</dt>
+          <dd className="text-ink">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function Failure({ span }: { span: Span }) {
+  const [showAll, setShowAll] = useState(false);
   const exception = span.events.find(isException)?.attributes;
   const title = findAttribute(exception, "exception.type") || errorLabel(span);
   const message = findAttribute(exception, "exception.message") || span.statusMessage;
   const stack = findAttribute(exception, "exception.stacktrace");
   if (!title) return null;
 
+  const lines = stack.split("\n").filter((line) => line.trim() !== "");
+  // JavaScript and Java repeat the error above its frames.
+  const frames = lines[0]?.includes(title) ? lines.slice(1) : lines;
+  const hiddenCount = showAll ? 0 : Math.max(frames.length - FRAMES_SHOWN, 0);
+
   return (
-    <div className="m-3 rounded-sm border border-[#f3cdd8] bg-[#fdf0f3]">
-      <div className="flex items-start gap-2 py-1 ps-2.5 pe-1">
-        <div className="min-w-0 py-1">
-          <h3 className="font-semibold text-error-ink">{title}</h3>
-          <p className="break-words">{message}</p>
+    <div className="group relative border-y border-[#f3cdd8] bg-[#fdf0f3] px-3.5 pt-2 pb-2.5">
+      <p className="wrap-anywhere">
+        <span className="font-semibold text-error-ink">{title}</span> {message}
+      </p>
+      {frames.length > 0 && (
+        <div className="mt-1 font-mono text-small leading-[18px] text-muted">
+          <pre className="wrap-anywhere whitespace-pre-wrap">
+            {frames
+              .slice(0, frames.length - hiddenCount)
+              .map((frame) => frame.replace(/^\s+at /, "at "))
+              .join("\n")}
+          </pre>
+          {hiddenCount > 0 && (
+            <button type="button" onClick={() => setShowAll(true)} className="text-ink underline">
+              {hiddenCount} more {hiddenCount === 1 ? "frame" : "frames"}
+            </button>
+          )}
         </div>
-        <span className="ml-auto">
-          <CopyButton
-            text={stack || [title, message].filter(Boolean).join(": ")}
-            label="Copy error"
-          />
-        </span>
-      </div>
-      {stack && (
-        <pre className="max-h-48 overflow-auto border-t border-[#f3cdd8] px-2.5 py-2 font-mono text-[11.5px] leading-[17px]">
-          {stack}
-        </pre>
       )}
+      <HoverCopy
+        text={stack || [title, message].filter(Boolean).join(": ")}
+        label="Copy error"
+        className="top-1 right-2 bg-[#fdf0f3]"
+      />
     </div>
   );
 }
@@ -191,8 +220,8 @@ function Failure({ span }: { span: Span }) {
 function Event({ event, span }: { event: SpanEvent; span: Span }) {
   const offset = BigInt(event.timeUnixNano ?? 0) - BigInt(span.startTimeUnixNano);
   return (
-    <div className="border-b border-grid">
-      <h3 className="flex gap-3 px-3 pt-2 font-medium">
+    <div className="border-b border-grid pb-1.5">
+      <h3 className="flex gap-3 px-3.5 py-1 font-medium">
         {event.name}
         <span
           className="ml-auto font-normal text-muted tabular-nums"
@@ -206,39 +235,49 @@ function Event({ event, span }: { event: SpanEvent; span: Span }) {
   );
 }
 
-function AttributeList({ attributes, empty }: { attributes: Attribute[]; empty?: string }) {
-  if (attributes.length === 0) return empty ? <Empty>{empty}</Empty> : <div className="h-2" />;
+function Tab({ value, count, children }: { value: string; count?: number; children: string }) {
   return (
-    <dl className="py-1 font-mono text-small">
-      {attributes.map(({ key = "", value }) => (
-        <div
-          key={key}
-          className="group relative grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 px-3 py-1 hover:bg-hover"
-        >
-          <dt className="break-words text-muted">{key}</dt>
-          <dd className="break-words whitespace-pre-wrap">{formatAttribute(value)}</dd>
-          <span className="absolute top-0 right-1 bg-hover opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-            <CopyButton text={formatAttribute(value)} label={`Copy ${key}`} />
-          </span>
-        </div>
-      ))}
-    </dl>
+    <TabsTab value={value} className="tab">
+      {children} {count ? count : null}
+    </TabsTab>
   );
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+function AttributeList({ attributes }: { attributes: Attribute[] }) {
   return (
-    <div>
-      <dt className="text-small text-muted">{label}</dt>
-      <dd className="break-words">{children}</dd>
+    attributes.length > 0 && (
+      <dl>
+        {attributes.map(({ key = "", value }) => (
+          <Row key={key} label={key} value={formatAttribute(value)} />
+        ))}
+      </dl>
+    )
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="group relative grid grid-cols-[172px_minmax(0,1fr)] px-3.5 py-0.75 leading-[19px] hover:bg-hover">
+      <dt className="wrap-anywhere text-muted">{label}</dt>
+      <dd className="font-mono text-small leading-[19px] wrap-anywhere whitespace-pre-wrap">
+        {value}
+      </dd>
+      <HoverCopy text={value} label={`Copy ${label}`} className="top-0 right-1 bg-hover" />
     </div>
   );
 }
 
-function Count({ of: items }: { of: unknown[] }) {
-  return items.length > 0 && <span className="text-small text-muted">{items.length}</span>;
+/** A copy button that shows up when its row is pointed at or focused. */
+function HoverCopy({ text, label, className }: { text: string; label: string; className: string }) {
+  return (
+    <span
+      className={`absolute opacity-0 group-hover:opacity-100 focus-within:opacity-100 ${className}`}
+    >
+      <CopyButton text={text} label={label} />
+    </span>
+  );
 }
 
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="p-3 text-muted">{children}</p>;
+  return <p className="px-3.5 py-1 text-muted">{children}</p>;
 }

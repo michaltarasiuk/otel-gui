@@ -142,7 +142,9 @@ function Status({ tree, summary, isError }: StatusProps) {
   return (
     <>
       {duration !== undefined && (
-        <span className="text-ink tabular-nums">{formatDuration(duration)}</span>
+        <span>
+          <span className="text-ink tabular-nums">{formatDuration(duration)}</span> total
+        </span>
       )}
       {spanCount !== undefined && (
         <span>

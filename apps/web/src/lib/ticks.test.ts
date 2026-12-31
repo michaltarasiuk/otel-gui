@@ -1,8 +1,9 @@
 import { expect, test } from "vitest";
-import { timeTicks } from "./ticks.ts";
+import type { TimeRange } from "./range.ts";
+import { roundStep, timeTicks } from "./ticks.ts";
 
-function labels(range: [number, number]) {
-  return timeTicks(range, 5).map(({ label }) => label);
+function labels(range: TimeRange) {
+  return timeTicks(range, roundStep(range, 5)).map(({ label }) => label);
 }
 
 test("puts ticks at round times, up to the end", () => {
@@ -14,4 +15,8 @@ test("puts ticks at round times, up to the end", () => {
 
 test("starts at the first round time in the range", () => {
   expect(labels([150, 550])).toEqual(["200 ms", "300 ms", "400 ms", "500 ms"]);
+});
+
+test("tells close times apart far into a trace", () => {
+  expect(labels([5000, 5000.03])).toEqual(["5 s", "5.00001 s", "5.00002 s", "5.00003 s"]);
 });

@@ -1,8 +1,21 @@
 import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
-import { useState } from "react";
-import { findRow, reveal } from "../lib/rows.ts";
+import { useDeferredValue, useMemo, useState } from "react";
+import { MIN_RANGE_MS } from "../lib/range.ts";
+import type { TimeRange } from "../lib/range.ts";
+import { branchesOf, findRow, reveal } from "../lib/rows.ts";
+import {
+  findSpans,
+  pruneRows,
+  quickFilters,
+  rowsAbove,
+  rowsInOrder,
+  searchTexts,
+} from "../lib/search.ts";
+import type { QuickFilter } from "../lib/search.ts";
 import type { SpanTree } from "../lib/span-tree.ts";
 import { GroupDetails, SpanDetails } from "./span-details.tsx";
+import { TraceOverview } from "./trace-overview.tsx";
+import { TraceToolbar } from "./trace-toolbar.tsx";
 import { TraceWaterfall } from "./trace-waterfall.tsx";
 
 interface TraceViewProps {
@@ -14,6 +27,12 @@ interface TraceViewProps {
 export function TraceView({ tree, selected, onSelect }: TraceViewProps) {
   const [toggled, setToggled] = useState(() => reveal(findRow(tree, selected), new Set()));
   const [revealed, setRevealed] = useState(selected);
+  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState<QuickFilter[]>([]);
+  const [hideOthers, setHideOthers] = useState(false);
+  const [showCritical, setShowCritical] = useState(true);
+  const [zoom, setZoom] = useState<TimeRange | null>(null);
+
   const selectedRow = findRow(tree, selected);
   const Details = selectedRow?.isGroup ? GroupDetails : SpanDetails;
 
@@ -23,28 +42,95 @@ export function TraceView({ tree, selected, onSelect }: TraceViewProps) {
     setToggled(reveal(selectedRow, toggled));
   }
 
+  const full = useMemo<TimeRange>(() => [0, tree.duration || MIN_RANGE_MS], [tree]);
+  const searched = useDeferredValue(query.trim());
+  const filterMatches = useMemo(() => quickFilters(tree), [tree]);
+  const isSearching = searched !== "";
+  const texts = useMemo(() => (isSearching ? searchTexts(tree) : null), [tree, isSearching]);
+
+  const matches = useMemo(() => {
+    const sets = filters.map((filter) => filterMatches[filter]);
+    if (texts) sets.push(findSpans(texts, searched));
+    if (sets.length === 0) return null;
+    return new Set(
+      rowsInOrder(tree.roots).filter((node) => !node.isGroup && sets.every((set) => set.has(node))),
+    );
+  }, [tree, texts, searched, filters, filterMatches]);
+  const aboveMatches = useMemo(() => matches && rowsAbove(matches), [matches]);
+  const roots = useMemo(
+    () =>
+      hideOthers && matches && aboveMatches
+        ? pruneRows(tree.roots, matches.union(aboveMatches))
+        : tree.roots,
+    [tree, hideOthers, matches, aboveMatches],
+  );
+
+  const matchList = [...(matches ?? [])];
+  const matchIndex = matchList.findIndex(({ value }) => value === selected);
+
+  function stepToMatch(step: 1 | -1) {
+    const from = matchIndex === -1 && step === -1 ? 0 : matchIndex;
+    const match = matchList.at((from + step) % matchList.length);
+    if (match) onSelect(match.value);
+  }
+
+  function changeRange(range: TimeRange) {
+    setZoom(range[0] <= full[0] && range[1] >= full[1] ? null : range);
+  }
+
   return (
-    <Resizable autoSaveId="trace-details" className="h-full">
-      <ResizablePanel id="waterfall" minSize="320px" className="min-w-0">
-        <TraceWaterfall
-          tree={tree}
-          selected={selected}
-          onSelect={onSelect}
-          toggled={toggled}
-          onToggledChange={setToggled}
-        />
-      </ResizablePanel>
-      {selectedRow && (
-        <>
-          <ResizableHandle
-            aria-label="Resize details"
-            className="w-px bg-line focus-visible:bg-focus data-dragging:bg-focus data-hovering:bg-focus"
+    <div className="flex h-full flex-col">
+      <TraceOverview tree={tree} full={full} range={zoom ?? full} onRangeChange={changeRange} />
+      <TraceToolbar
+        query={query}
+        onQueryChange={setQuery}
+        showCritical={showCritical}
+        onShowCriticalChange={setShowCritical}
+        filters={filters}
+        onFiltersChange={setFilters}
+        filterMatches={filterMatches}
+        matchCount={matches && matches.size}
+        matchPosition={matchIndex + 1}
+        onStep={stepToMatch}
+        hideOthers={hideOthers}
+        onHideOthersChange={setHideOthers}
+        isZoomed={zoom !== null}
+        onResetZoom={() => setZoom(null)}
+        onExpandAll={() => setToggled(new Set(tree.groups.keys()))}
+        onCollapseAll={() => {
+          const spans = branchesOf(tree).filter(({ isGroup }) => !isGroup);
+          setToggled(new Set(spans.map(({ value }) => value)));
+        }}
+      />
+      <Resizable autoSaveId="trace-details" className="min-h-0 flex-1">
+        <ResizablePanel id="waterfall" minSize="320px" className="min-w-0">
+          <TraceWaterfall
+            tree={tree}
+            roots={roots}
+            matches={matches}
+            aboveMatches={aboveMatches}
+            showCritical={showCritical}
+            full={full}
+            range={zoom ?? full}
+            onRangeChange={changeRange}
+            selected={selected}
+            onSelect={onSelect}
+            toggled={toggled}
+            onToggledChange={setToggled}
           />
-          <ResizablePanel id="details" defaultSize="392px" minSize="280px" className="min-w-0">
-            <Details key={selectedRow.value} node={selectedRow} onClose={() => onSelect(null)} />
-          </ResizablePanel>
-        </>
-      )}
-    </Resizable>
+        </ResizablePanel>
+        {selectedRow && (
+          <>
+            <ResizableHandle
+              aria-label="Resize details"
+              className="w-px bg-line focus-visible:bg-focus data-dragging:bg-focus data-hovering:bg-focus"
+            />
+            <ResizablePanel id="details" defaultSize="392px" minSize="280px" className="min-w-0">
+              <Details key={selectedRow.value} node={selectedRow} onClose={() => onSelect(null)} />
+            </ResizablePanel>
+          </>
+        )}
+      </Resizable>
+    </div>
   );
 }

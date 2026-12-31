@@ -17,32 +17,44 @@ import { errorLabel } from "../lib/attributes.ts";
 import { subtreeSections } from "../lib/critical-path.ts";
 import type { TimeSection } from "../lib/critical-path.ts";
 import { formatDuration } from "../lib/format.ts";
+import { moveRange, zoomRange } from "../lib/range.ts";
+import type { TimeRange } from "../lib/range.ts";
 import { ancestorsOf, branchesOf, findRow, isOpen } from "../lib/rows.ts";
 import { serviceClass } from "../lib/services.ts";
 import type { SpanNode, SpanTree } from "../lib/span-tree.ts";
-import { timeTicks } from "../lib/ticks.ts";
-import { IconButton } from "./icon-button.tsx";
+import { roundStep, timesIn, timeTicks } from "../lib/ticks.ts";
 import { Icon } from "./icon.tsx";
 import { ServiceName } from "./service-name.tsx";
 
 interface TraceWaterfallProps {
   tree: SpanTree;
+  /** The rows to show, which can be fewer than the tree has. */
+  roots: SpanNode[];
+  /** Other rows are dimmed. Null when nothing is searched for. */
+  matches: Set<SpanNode> | null;
+  aboveMatches: Set<SpanNode> | null;
+  showCritical: boolean;
+  full: TimeRange;
+  range: TimeRange;
+  onRangeChange: (range: TimeRange) => void;
   selected: string | null;
   onSelect: (spanId: string | null) => void;
   toggled: Set<string>;
   onToggledChange: (toggled: Set<string>) => void;
 }
 
+const HEADER_HEIGHT = 28;
 const ROW_HEIGHT = 27;
 const OVERSCAN_ROWS = 8;
 // Shorter critical sections would only be specks, unless they fill the whole span.
 const MIN_CRITICAL_SHARE = 0.02;
-const MIN_RANGE_MS = 0.001;
-const MAX_TICK_STEPS = 7;
+const MAX_LABEL_STEPS = 5;
+const MAX_WHEEL_DELTA = 30;
+const WHEEL_DELTA_PER_ZOOM = 100;
 // A label further right than this would be cut off.
 const LAST_LABEL_AT = 0.94;
 const COLUMNS = "grid min-w-195 grid-cols-[300px_96px_76px_minmax(0,1fr)]";
-const HEADER = `${COLUMNS} sticky top-0 z-10 h-[27px] items-center border-b border-line bg-white text-small text-muted`;
+const HEADER = `${COLUMNS} sticky top-0 z-10 h-7 items-center border-b border-line bg-white text-small text-muted`;
 const TIMELINE = "relative mr-3.5 h-full border-l border-line";
 const SKELETON_ROWS = [
   { level: 0, name: 90, start: 0, size: 100 },
@@ -59,6 +71,13 @@ const SKELETON_ROWS = [
 
 export function TraceWaterfall({
   tree,
+  roots,
+  matches,
+  aboveMatches,
+  showCritical,
+  full,
+  range,
+  onRangeChange,
   selected,
   onSelect,
   toggled,
@@ -71,7 +90,7 @@ export function TraceWaterfall({
     () => branches.filter((branch) => isOpen(branch, toggled)).map(({ value }) => value),
     [branches, toggled],
   );
-  const rows = useMemo(() => visibleWaterfallRows(tree.roots, expanded), [tree, expanded]);
+  const rows = useMemo(() => visibleWaterfallRows(roots, expanded), [roots, expanded]);
   const { scroller, firstRow, lastRow, showRow } = useVisibleRows(rows.length);
 
   // Follows the selection, but not the rows that open and close around it.
@@ -83,8 +102,32 @@ export function TraceWaterfall({
     if (row >= 0) showRow(row);
   }, [rows, selected, showRow]);
 
-  const range: [number, number] = [0, tree.duration || MIN_RANGE_MS];
-  const ticks = timeTicks(range, MAX_TICK_STEPS);
+  const timeline = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element) return;
+    // React listens passively, which couldn't stop the browser from zooming the page.
+    const handleWheel = (event: WheelEvent) => {
+      const delta = event.deltaY || event.deltaX;
+      const { left = 0, width = 1 } = timeline.current?.getBoundingClientRect() ?? {};
+      if (event.ctrlKey || event.metaKey) {
+        const anchor = Math.min(Math.max((event.clientX - left) / width, 0), 1);
+        const speed = Math.min(Math.max(delta, -MAX_WHEEL_DELTA), MAX_WHEEL_DELTA);
+        event.preventDefault();
+        onRangeChange(zoomRange(range, Math.exp(speed / WHEEL_DELTA_PER_ZOOM), anchor, full));
+      } else if (event.shiftKey) {
+        event.preventDefault();
+        onRangeChange(moveRange(range, delta / width, full));
+      }
+    };
+    element.addEventListener("wheel", handleWheel, { passive: false });
+    return () => element.removeEventListener("wheel", handleWheel);
+  }, [scroller, range, full, onRangeChange]);
+
+  const step = roundStep(range, MAX_LABEL_STEPS);
+  const ticks = timeTicks(range, step);
+  const gridTimes = timesIn(range, step / 2);
+  const lastLabelAt = range[0] + (range[1] - range[0]) * LAST_LABEL_AT;
   const hoveredParents = ancestorsOf(findRow(tree, hovered));
   // The focused row stays rendered when scrolled away, or the keyboard would lose its place.
   const renderedRows = rows.filter(
@@ -96,7 +139,7 @@ export function TraceWaterfall({
       <Waterfall
         aria-label="Spans"
         aria-rowcount={rows.length}
-        items={tree.roots}
+        items={roots}
         range={range}
         value={selected}
         onValueChange={onSelect}
@@ -108,31 +151,14 @@ export function TraceWaterfall({
         }}
         onHighlight={(_value, { index }) => showRow(index)}
         className="relative min-w-195"
-        style={{ height: (rows.length + 1) * ROW_HEIGHT }}
+        style={{ height: HEADER_HEIGHT + rows.length * ROW_HEIGHT }}
         onMouseLeave={() => setHovered(null)}
       >
         <WaterfallHeaderRow className={HEADER}>
-          <WaterfallColumnHeader className="flex items-center ps-7.75 pe-1">
-            Span
-            <span className="ml-auto flex">
-              <IconButton
-                icon="expand"
-                label="Expand all"
-                onClick={() => onToggledChange(new Set(tree.groups.keys()))}
-              />
-              <IconButton
-                icon="collapse"
-                label="Collapse all"
-                onClick={() => {
-                  const spans = branches.filter(({ isGroup }) => !isGroup);
-                  onToggledChange(new Set(spans.map(({ value }) => value)));
-                }}
-              />
-            </span>
-          </WaterfallColumnHeader>
+          <WaterfallColumnHeader className="ps-7.75">Span</WaterfallColumnHeader>
           <WaterfallColumnHeader>Service</WaterfallColumnHeader>
           <WaterfallColumnHeader className="pe-3.5 text-right">Duration</WaterfallColumnHeader>
-          <WaterfallColumnHeader aria-label="Timeline" className={TIMELINE}>
+          <WaterfallColumnHeader ref={timeline} aria-label="Timeline" className={TIMELINE}>
             <WaterfallAxis className="relative h-full overflow-hidden tabular-nums">
               {ticks.map(({ time, label }) => (
                 <WaterfallTick
@@ -140,14 +166,14 @@ export function TraceWaterfall({
                   time={time}
                   className="absolute start-(--waterfall-tick) ps-1.25 leading-[26px] whitespace-nowrap"
                 >
-                  {time < range[1] * LAST_LABEL_AT ? label : <span />}
+                  {time < lastLabelAt ? label : <span />}
                 </WaterfallTick>
               ))}
             </WaterfallAxis>
           </WaterfallColumnHeader>
         </WaterfallHeaderRow>
-        <WaterfallAxis className="pointer-events-none absolute top-[27px] right-3.5 bottom-0 left-[473px]">
-          {ticks.map(({ time }) => (
+        <WaterfallAxis className="pointer-events-none absolute top-7 right-3.5 bottom-0 left-[473px]">
+          {gridTimes.map((time) => (
             <WaterfallTick
               key={time}
               time={time}
@@ -166,10 +192,18 @@ export function TraceWaterfall({
                 node={node}
                 index={index}
                 range={range}
+                isBranch={item.children !== undefined}
+                isDimmed={
+                  matches !== null &&
+                  !matches.has(node) &&
+                  (isOpen(node, toggled) || !aboveMatches?.has(node))
+                }
                 criticalSections={
-                  node.isGroup || !isOpen(node, toggled)
-                    ? subtreeSections(tree.criticalPath, node)
-                    : (tree.criticalPath.get(node.value) ?? [])
+                  !showCritical
+                    ? []
+                    : node.isGroup || !isOpen(node, toggled)
+                      ? subtreeSections(tree.criticalPath, node)
+                      : (tree.criticalPath.get(node.value) ?? [])
                 }
                 isHoveredParent={hoveredParents.includes(node)}
                 onHover={setHovered}
@@ -186,7 +220,9 @@ export function TraceWaterfall({
 interface SpanRowProps {
   node: SpanNode;
   index: number;
-  range: [number, number];
+  range: TimeRange;
+  isBranch: boolean;
+  isDimmed: boolean;
   criticalSections: TimeSection[];
   isHoveredParent: boolean;
   onHover: (spanId: string) => void;
@@ -197,6 +233,8 @@ function SpanRow({
   node,
   index,
   range,
+  isBranch,
+  isDimmed,
   criticalSections,
   isHoveredParent,
   onHover,
@@ -213,12 +251,12 @@ function SpanRow({
       title={`Starts at ${formatDuration(start)}, takes ${formatDuration(duration)}, self time ${formatDuration(node.selfTime)}`}
       onMouseEnter={() => onHover(value)}
       onFocus={() => onFocus(value)}
-      className={`${COLUMNS} absolute inset-x-0 h-[27px] cursor-default items-center hover:bg-hover/70 data-selected:bg-selected ${isHoveredParent ? "bg-hover/70" : ""}`}
-      style={{ top: (index + 1) * ROW_HEIGHT }}
+      className={`${COLUMNS} absolute inset-x-0 h-[27px] cursor-default items-center hover:bg-hover/70 data-selected:bg-selected ${isHoveredParent ? "bg-hover/70" : ""} ${isDimmed ? "opacity-40" : ""}`}
+      style={{ top: HEADER_HEIGHT + index * ROW_HEIGHT }}
     >
       <WaterfallRowHeader className="relative flex h-full min-w-0 items-center gap-1 ps-[calc(11px+(var(--waterfall-level)-1)*14px)] pe-2 data-selected:font-semibold">
         <TreeGuides />
-        {children ? (
+        {isBranch ? (
           <WaterfallIndicator className="group relative flex size-4 shrink-0 cursor-pointer items-center justify-center text-muted hover:text-ink">
             <span className="transition-transform group-data-expanded:rotate-90 motion-reduce:transition-none">
               <Icon name="chevronRight" />
@@ -245,15 +283,17 @@ function SpanRow({
         {formatDuration(duration)}
       </WaterfallCell>
       <WaterfallBar
-        className={`${TIMELINE} ${error ? "service-error" : serviceClass(span.service)}`}
+        className={`${TIMELINE} overflow-hidden ${error ? "service-error" : serviceClass(span.service)}`}
       >
-        <div className="absolute top-1 left-(--waterfall-start) flex h-[15px] w-(--waterfall-size) min-w-[3px] overflow-hidden rounded-[3px] border border-(--service) bg-(--service-soft)">
-          {error && (
-            <span className="ps-1.25 text-[11px] leading-[13px] font-medium whitespace-nowrap text-error-ink">
-              {error}
-            </span>
-          )}
-        </div>
+        {end >= range[0] && start <= range[1] && (
+          <div className="absolute top-1 left-(--waterfall-start) flex h-[15px] w-(--waterfall-size) min-w-[3px] overflow-hidden rounded-[3px] border border-(--service) bg-(--service-soft)">
+            {error && (
+              <span className="ps-1.25 text-[11px] leading-[13px] font-medium whitespace-nowrap text-error-ink">
+                {error}
+              </span>
+            )}
+          </div>
+        )}
         {events.map(({ name, time }, eventIndex) => (
           <span
             key={eventIndex}
@@ -328,6 +368,7 @@ function useVisibleRows(rowCount: number) {
     const element = scroller.current;
     if (!element) return;
     const update = () => setView({ top: element.scrollTop, height: element.clientHeight });
+    update();
     const observer = new ResizeObserver(update);
     observer.observe(element);
     element.addEventListener("scroll", update, { passive: true });
@@ -341,7 +382,7 @@ function useVisibleRows(rowCount: number) {
     const element = scroller.current;
     if (!element) return;
     const top = index * ROW_HEIGHT;
-    const bottomGap = element.clientHeight - 2 * ROW_HEIGHT;
+    const bottomGap = element.clientHeight - HEADER_HEIGHT - ROW_HEIGHT;
     if (top < element.scrollTop) {
       element.scrollTop = top;
     } else if (top > element.scrollTop + bottomGap) {
