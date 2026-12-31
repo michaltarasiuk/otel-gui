@@ -17,6 +17,7 @@
     "loading-dev": "0.6.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "shiki": "4.8.3",
     "skullet": "0.0.3"
   },
   "devDependencies": {

@@ -63,10 +63,10 @@ function SetupPage() {
             ))}
           </ToggleGroup>
           <ol className="space-y-5">
-            {steps.map(({ title, code, note }) => (
+            {steps.map(({ title, code, language: codeLanguage, note }) => (
               <li key={title}>
                 <h3 className="mb-1.5 font-medium">{title}</h3>
-                <CodeBlock code={code} label={`Copy the ${label} code`} />
+                <CodeBlock code={code} language={codeLanguage} label={`Copy the ${label} code`} />
                 {note && <p className="mt-1.5 text-muted">{note}</p>}
               </li>
             ))}

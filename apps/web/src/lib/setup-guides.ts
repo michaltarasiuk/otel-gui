@@ -5,9 +5,12 @@ export interface SetupGuide {
   steps: SetupStep[];
 }
 
+export type CodeLanguage = "go" | "javascript";
+
 interface SetupStep {
   title: string;
   code: string;
+  language?: CodeLanguage;
   note?: string;
 }
 
@@ -72,6 +75,7 @@ export function setupGuides(receiver: Receiver): Record<Language, SetupGuide> {
         },
         {
           title: "Start tracing in main and wrap your handler",
+          language: "go",
           code: `exporter, err := autoexport.NewSpanExporter(ctx)
 if err != nil {
 	log.Fatal(err)
@@ -116,6 +120,7 @@ handler := otelhttp.NewHandler(mux, "server")`,
         },
         {
           title: "Run this before the rest of your code",
+          language: "javascript",
           code: `import { trace } from "@opentelemetry/api";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { registerInstrumentations } from "@opentelemetry/instrumentation";
