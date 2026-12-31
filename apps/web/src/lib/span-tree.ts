@@ -1,3 +1,5 @@
+import { criticalPath } from "./critical-path.ts";
+import type { TimeSection } from "./critical-path.ts";
 import { nanosToMillis } from "./format.ts";
 import type { Span } from "./queries.ts";
 
@@ -6,6 +8,7 @@ export interface SpanNode {
   label: string;
   /** Milliseconds from the start of the trace. */
   start: number;
+  end: number;
   duration: number;
   children?: SpanNode[];
   span: Span;
@@ -17,6 +20,7 @@ export interface SpanTree {
   roots: SpanNode[];
   nodes: Map<string, SpanNode>;
   duration: number;
+  criticalPath: Map<string, TimeSection[]>;
 }
 
 export function buildSpanTree(spans: Span[]): SpanTree {
@@ -55,19 +59,22 @@ export function buildSpanTree(spans: Span[]): SpanTree {
 
   return {
     roots: roots.toSorted((a, b) => a.start - b.start),
+    criticalPath: criticalPath(roots),
     nodes,
-    duration: sorted.reduce((end, node) => Math.max(end, node.start + node.duration), 0),
+    duration: sorted.reduce((end, node) => Math.max(end, node.end), 0),
   };
 }
 
 function toNode(span: Span, traceStart: bigint): SpanNode {
   const start = BigInt(span.startTimeUnixNano);
-  const end = BigInt(span.endTimeUnixNano);
+  const reportedEnd = BigInt(span.endTimeUnixNano);
+  const end = reportedEnd > start ? reportedEnd : start;
   return {
     value: span.spanId,
     label: span.name,
     start: nanosToMillis(start - traceStart),
-    duration: end > start ? nanosToMillis(end - start) : 0,
+    end: nanosToMillis(end - traceStart),
+    duration: nanosToMillis(end - start),
     span,
     hasMissingParent: false,
   };

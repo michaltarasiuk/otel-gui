@@ -5,9 +5,11 @@ import { useEffect, useState } from "react";
 import { CopyButton, ICON_BUTTON_CLASS } from "../../components/icon-button.tsx";
 import { Icon } from "../../components/icon.tsx";
 import { Message, Page } from "../../components/page.tsx";
+import { ServiceName } from "../../components/service-name.tsx";
 import { SpanDetails } from "../../components/span-details.tsx";
 import { TraceWaterfall, WaterfallSkeleton } from "../../components/trace-waterfall.tsx";
 import { errorLabel } from "../../lib/attributes.ts";
+import { criticalShares } from "../../lib/critical-path.ts";
 import { formatDateTime, formatDuration, nanosToMillis } from "../../lib/format.ts";
 import { traceQuery, tracesQuery } from "../../lib/queries.ts";
 import type { TraceSummary } from "../../lib/queries.ts";
@@ -183,7 +185,22 @@ function Status({ tree, summary, isError }: StatusProps) {
           {errorCount} {errorCount === 1 ? "error" : "errors"}
         </span>
       )}
+      {tree && <CriticalShares tree={tree} />}
       {isError && tree && <span className="text-error-ink">Can't reach the API, retrying</span>}
     </>
+  );
+}
+
+function CriticalShares({ tree }: { tree: SpanTree }) {
+  return (
+    <span className="ml-auto flex flex-wrap items-center gap-x-4">
+      <span title="Share of the time that decided how long the trace took">Critical path</span>
+      {criticalShares(tree).map(({ service, share }) => (
+        <span key={service} className="flex items-center gap-1.5">
+          <ServiceName service={service} />
+          <span className="text-ink tabular-nums">{Math.round(share * 100)}%</span>
+        </span>
+      ))}
+    </span>
   );
 }

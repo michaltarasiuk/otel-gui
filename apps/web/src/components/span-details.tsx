@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { errorLabel, findAttribute, formatAttribute, isException } from "../lib/attributes.ts";
 import type { Attribute, SpanEvent } from "../lib/attributes.ts";
+import { selfTime } from "../lib/critical-path.ts";
 import { formatDuration, nanosToMillis } from "../lib/format.ts";
 import type { Span } from "../lib/queries.ts";
 import type { SpanNode } from "../lib/span-tree.ts";
@@ -52,6 +53,7 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
             )}
           </Fact>
           <Fact label="Duration">{formatDuration(duration)}</Fact>
+          <Fact label="Self time">{formatDuration(selfTime(node))}</Fact>
           <Fact label="Starts at">{formatDuration(start)}</Fact>
           <Fact label="Kind">{SPAN_KINDS[span.kind]}</Fact>
           {scope && (

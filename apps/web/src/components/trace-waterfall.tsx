@@ -14,6 +14,8 @@ import {
 import { SkeletonBox } from "skullet/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { errorLabel } from "../lib/attributes.ts";
+import { selfTime, subtreeSections } from "../lib/critical-path.ts";
+import type { TimeSection } from "../lib/critical-path.ts";
 import { formatDuration } from "../lib/format.ts";
 import { serviceClass } from "../lib/services.ts";
 import type { SpanNode, SpanTree } from "../lib/span-tree.ts";
@@ -32,6 +34,8 @@ interface TraceWaterfallProps {
 
 const ROW_HEIGHT = 27;
 const OVERSCAN_ROWS = 8;
+// Shorter critical sections would only be specks, unless they fill the whole span.
+const MIN_CRITICAL_SHARE = 0.02;
 const MIN_RANGE_MS = 0.001;
 const MAX_TICK_STEPS = 7;
 // A label further right than this would be cut off.
@@ -65,10 +69,11 @@ export function TraceWaterfall({
     () => [...tree.nodes.values()].filter((node) => node.children).map((node) => node.value),
     [tree],
   );
-  const expanded = useMemo(() => {
-    const hidden = new Set(collapsed);
-    return branches.filter((branch) => !hidden.has(branch));
-  }, [branches, collapsed]);
+  const hiddenBranches = useMemo(() => new Set(collapsed), [collapsed]);
+  const expanded = useMemo(
+    () => branches.filter((branch) => !hiddenBranches.has(branch)),
+    [branches, hiddenBranches],
+  );
   const rows = useMemo(() => visibleWaterfallRows(tree.roots, expanded), [tree, expanded]);
   const { scroller, firstRow, lastRow, showRow } = useVisibleRows(rows.length);
 
@@ -152,6 +157,12 @@ export function TraceWaterfall({
                 key={node.value}
                 node={node}
                 index={index}
+                range={range}
+                criticalSections={
+                  hiddenBranches.has(node.value)
+                    ? subtreeSections(tree.criticalPath, node)
+                    : (tree.criticalPath.get(node.value) ?? [])
+                }
                 isHoveredParent={hoveredParents.has(node.value)}
                 onHover={setHovered}
                 onFocus={setFocused}
@@ -167,20 +178,31 @@ export function TraceWaterfall({
 interface SpanRowProps {
   node: SpanNode;
   index: number;
+  range: [number, number];
+  criticalSections: TimeSection[];
   isHoveredParent: boolean;
   onHover: (spanId: string) => void;
   onFocus: (spanId: string) => void;
 }
 
-function SpanRow({ node, index, isHoveredParent, onHover, onFocus }: SpanRowProps) {
-  const { value, label, start, duration, span, children, hasMissingParent } = node;
+function SpanRow({
+  node,
+  index,
+  range,
+  criticalSections,
+  isHoveredParent,
+  onHover,
+  onFocus,
+}: SpanRowProps) {
+  const { value, label, start, end, duration, span, children, hasMissingParent } = node;
   const error = errorLabel(span);
+  const rangeSize = range[1] - range[0];
 
   return (
     <WaterfallRow
       value={value}
       aria-rowindex={index + 1}
-      title={`Starts at ${formatDuration(start)}, takes ${formatDuration(duration)}`}
+      title={`Starts at ${formatDuration(start)}, takes ${formatDuration(duration)}, ${formatDuration(selfTime(node))} of it in the span itself`}
       onMouseEnter={() => onHover(value)}
       onFocus={() => onFocus(value)}
       className={`${COLUMNS} absolute inset-x-0 h-[27px] cursor-default items-center hover:bg-hover/70 data-selected:bg-selected ${isHoveredParent ? "bg-hover/70" : ""}`}
@@ -223,6 +245,23 @@ function SpanRow({ node, index, isHoveredParent, onHover, onFocus }: SpanRowProp
             </span>
           )}
         </div>
+        {criticalSections
+          .filter(
+            (section) =>
+              section.end - section.start >= rangeSize * MIN_CRITICAL_SHARE ||
+              (section.start <= start && section.end >= end),
+          )
+          .map((section) => (
+            <div
+              key={section.start}
+              data-critical=""
+              className="absolute top-[21px] h-0.5 min-w-0.5 bg-(--service)"
+              style={{
+                left: `${((section.start - range[0]) / rangeSize) * 100}%`,
+                width: `${((section.end - section.start) / rangeSize) * 100}%`,
+              }}
+            />
+          ))}
       </WaterfallBar>
     </WaterfallRow>
   );
