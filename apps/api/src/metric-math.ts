@@ -22,7 +22,7 @@ export function changesOf(samples: Sample[], isDelta: boolean): Change[] {
   const writers = isDelta ? [samples] : Map.groupBy(samples, ({ startTime }) => startTime).values();
   return [...writers]
     .flatMap((own) => changesOfWriter(own, isDelta))
-    .toSorted((a, b) => a.time - b.time);
+    .sort((a, b) => a.time - b.time);
 }
 
 function changesOfWriter(samples: Sample[], isDelta: boolean): Change[] {
@@ -93,7 +93,7 @@ export function mergeBuckets(all: Buckets[]): Buckets {
       totals.set(upper, (totals.get(upper) ?? 0) + count);
     }
   }
-  const uppers = [...totals.keys()].toSorted((a, b) => a - b);
+  const uppers = [...totals.keys()].sort((a, b) => a - b);
   return {
     bounds: uppers.filter((upper) => upper !== Infinity),
     counts: uppers.map((upper) => totals.get(upper) ?? 0),

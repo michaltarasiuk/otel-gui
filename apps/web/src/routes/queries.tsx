@@ -45,7 +45,7 @@ function QueriesPage() {
       const searched = `${text} ${system} ${service}`.toLowerCase();
       return words.every((word) => searched.includes(word));
     })
-    .toSorted((a, b) => valueOf(b, sort) - valueOf(a, sort) || a.text.localeCompare(b.text));
+    .sort((a, b) => valueOf(b, sort) - valueOf(a, sort) || a.text.localeCompare(b.text));
   const selected = data?.queries.find(({ id }) => id === selectedId);
   const isFiltered = query !== "" || filters.last !== undefined || filters.from !== undefined;
 

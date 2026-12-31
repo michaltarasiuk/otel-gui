@@ -36,7 +36,7 @@ export function traceOutline(spans: Span[]) {
         repeats.length < MIN_REPEATS ? repeats.map((span) => [span]) : [repeats],
       )
       .map((repeats) => ({ repeats, level }))
-      .toReversed();
+      .reverse();
   }
 
   const hidden = lines.length - MAX_LINES;

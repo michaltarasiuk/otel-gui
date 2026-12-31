@@ -17,7 +17,7 @@ interface TraceOperationsProps {
 
 export function TraceOperations({ nodes, selected, onSelect }: TraceOperationsProps) {
   const [sort, setSort] = useState<OperationSort>("self");
-  const operations = summarizeOperations(nodes).toSorted((a, b) => b[sort] - a[sort]);
+  const operations = summarizeOperations(nodes).sort((a, b) => b[sort] - a[sort]);
   const highestSelf = Math.max(...operations.map(({ self }) => self));
 
   function sortable(column: OperationSort) {

@@ -22,7 +22,7 @@ export function compareOperations(first: SpanTree, second: SpanTree): OperationC
       const change = (after?.self ?? 0) - (before?.self ?? 0);
       return { id, name, service, first: before, second: after, change };
     })
-    .toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change));
+    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
 }
 
 function operationsOf({ nodes }: SpanTree) {

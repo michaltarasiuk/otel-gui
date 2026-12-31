@@ -86,7 +86,7 @@ function VersionSelect({ label, versions, value, onChange }: VersionSelectProps)
         onChange={(event) => onChange(event.target.value)}
         className="max-w-36 bg-transparent text-ink outline-none"
       >
-        {[...names].toSorted(byVersion).map((version) => (
+        {[...names].sort(byVersion).map((version) => (
           <option key={version}>{version}</option>
         ))}
       </select>

@@ -21,7 +21,7 @@ export function criticalPath(roots: SpanNode[]) {
   for (let section = pending.pop(); section; section = pending.pop()) {
     const own: TimeSection[] = [];
     let time = section.end;
-    for (const child of blockingChildren(section).toSorted((a, b) => b.end - a.end)) {
+    for (const child of blockingChildren(section).sort((a, b) => b.end - a.end)) {
       if (child.end > time) continue;
       if (child.end < time) own.unshift({ start: child.end, end: time });
       pending.push(child);
@@ -45,7 +45,7 @@ export function criticalShares(tree: SpanTree) {
   }
   return [...times]
     .map(([service, time]) => ({ service, share: time / total }))
-    .toSorted((a, b) => b.share - a.share);
+    .sort((a, b) => b.share - a.share);
 }
 
 export function selfTime(node: SpanNode) {

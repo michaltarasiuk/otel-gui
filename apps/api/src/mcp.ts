@@ -213,7 +213,7 @@ function createServer(db: Database, projectId: string) {
     (input) =>
       answer(
         (listQueries(db, projectId, since(input.last_minutes))?.queries ?? [])
-          .toSorted((a, b) => b.total - a.total)
+          .sort((a, b) => b.total - a.total)
           .slice(0, input.limit)
           .map(({ text: sql, system, service, count, failed, total, median, p95, ...rest }) => ({
             query: sql,

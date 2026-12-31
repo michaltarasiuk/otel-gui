@@ -2,6 +2,11 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "react", "unicorn", "oxc", "import", "vitest"],
   "categories": { "correctness": "error", "suspicious": "warn" },
-  "rules": { "react/react-in-jsx-scope": "off", "import/no-unassigned-import": "off" },
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off"
+  },
   "ignorePatterns": ["**/dist/**", "**/routeTree.gen.ts", "**/src/gen/**"]
 }

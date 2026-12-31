@@ -26,9 +26,7 @@ export function newErrors(db: Database, projectId: string, since: number, now = 
     `);
     db.transaction(() => {
       for (const [id, failures] of unknown) {
-        const first = failures
-          .map(({ endTime }) => endTime)
-          .toSorted((a, b) => (a < b ? -1 : 1))[0];
+        const first = failures.map(({ endTime }) => endTime).sort((a, b) => (a < b ? -1 : 1))[0];
         remember.run(projectId, id, older.has(id) ? 0n : first);
       }
     })();

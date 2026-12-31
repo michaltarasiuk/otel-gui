@@ -65,7 +65,7 @@ test("lays out services with very many paths between them", () => {
   const calls = names.flatMap((source, i) =>
     names
       .slice(i + 1)
-      .toReversed()
+      .reverse()
       .map((target) => edge(source, target)),
   );
 

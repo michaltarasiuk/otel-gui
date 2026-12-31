@@ -38,7 +38,7 @@ function ErrorsPage() {
       const text = `${type} ${message} ${service} ${operation}`.toLowerCase();
       return words.every((word) => text.includes(word));
     })
-    .toSorted((a, b) =>
+    .sort((a, b) =>
       sort === "count" ? b.count - a.count : Number(BigInt(b.lastSeen) - BigInt(a.lastSeen)),
     );
   const selected = data?.errors.find(({ id }) => id === selectedId);

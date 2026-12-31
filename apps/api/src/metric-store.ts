@@ -173,7 +173,7 @@ export function readMetric(db: Database, projectId: string, filters: MetricFilte
   const groups = [...Map.groupBy(series, ({ group }) => group)]
     .map(([name, members]) => ({ name, points: pointsFrom(members, range.step, coveredSeconds) }))
     .filter((group) => group.points.length > 0)
-    .toSorted((a, b) => size(b.points) - size(a.points));
+    .sort((a, b) => size(b.points) - size(a.points));
 
   return {
     ...range,
@@ -189,7 +189,7 @@ export function readMetric(db: Database, projectId: string, filters: MetricFilte
       .flat()
       .flatMap(({ exemplars }) => JSON.parse(exemplars) as StoredExemplar[])
       .filter(isInRange)
-      .toSorted((a, b) => a.time - b.time)
+      .sort((a, b) => a.time - b.time)
       .slice(-MAX_EXEMPLARS),
   };
 }
@@ -366,7 +366,7 @@ function bucketize<Item extends { time: number }>(
   }
   return [...buckets]
     .map(([time, bySeries]) => ({ time, bySeries }))
-    .toSorted((a, b) => a.time - b.time);
+    .sort((a, b) => a.time - b.time);
 }
 
 function toSample(point: StoredPoint): Sample {
@@ -392,13 +392,13 @@ function groupKeys(stored: StoredSeries[]) {
   const keys = stored.flatMap(({ attributes }) =>
     (JSON.parse(attributes) as KeyValueJson[]).map(({ key = "" }) => key),
   );
-  return [SERVICE_KEY, ...[...new Set(keys)].toSorted()];
+  return [SERVICE_KEY, ...[...new Set(keys)].sort()];
 }
 
 function usualGap(bySeries: Map<bigint, { time: number }[]>) {
   const gaps = [...bySeries.values()]
     .flatMap((points) => points.slice(1).map(({ time }, i) => time - points[i]!.time))
-    .toSorted((a, b) => a - b);
+    .sort((a, b) => a - b);
   return Math.floor(gaps[Math.floor(gaps.length / 2)] ?? 0);
 }
 

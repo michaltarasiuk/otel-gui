@@ -26,7 +26,7 @@ export function writeViews(views: SavedView[]) {
 }
 
 export function withView(views: SavedView[], view: SavedView) {
-  return [...views.filter(({ name }) => name !== view.name), view].toSorted((a, b) =>
+  return [...views.filter(({ name }) => name !== view.name), view].sort((a, b) =>
     a.name.localeCompare(b.name),
   );
 }

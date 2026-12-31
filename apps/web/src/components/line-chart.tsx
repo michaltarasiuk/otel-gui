@@ -52,7 +52,7 @@ export function LineChart(props: LineChartProps) {
   const top = Math.max(Math.ceil(highest / valueStep), 1) * valueStep;
 
   const hoveredTime = pointer && Math.floor(timeAt(pointer.x) / step) * step;
-  const marked = pointer && dragStart !== null && [dragStart, pointer.x].toSorted((a, b) => a - b);
+  const marked = pointer && dragStart !== null && [dragStart, pointer.x].sort((a, b) => a - b);
 
   function xOf(time: number) {
     return (time - from) / (to - from);
@@ -95,7 +95,7 @@ export function LineChart(props: LineChartProps) {
     setDragStart(null);
     const end = pointerAt(event);
     if (Math.abs(end.x - dragStart) >= MIN_DRAG_SHARE) {
-      const [first = 0, last = 0] = [dragStart, end.x].toSorted((a, b) => a - b);
+      const [first = 0, last = 0] = [dragStart, end.x].sort((a, b) => a - b);
       onSelect([Math.floor(timeAt(first)), Math.ceil(timeAt(last))]);
     } else {
       const exemplar = nearestExemplar(end);

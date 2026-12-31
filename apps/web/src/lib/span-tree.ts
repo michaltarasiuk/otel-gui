@@ -38,9 +38,7 @@ export function buildSpanTree(spans: Span[]): SpanTree {
     .map((span) => BigInt(span.startTimeUnixNano))
     .reduce((earliest, start) => (start < earliest ? start : earliest));
 
-  const sorted = spans
-    .map((span) => toNode(span, traceStart))
-    .toSorted((a, b) => a.start - b.start);
+  const sorted = spans.map((span) => toNode(span, traceStart)).sort((a, b) => a.start - b.start);
   const nodes = new Map(sorted.map((node) => [node.value, node]));
 
   const roots = linkSpans(sorted, nodes);
@@ -51,7 +49,7 @@ export function buildSpanTree(spans: Span[]): SpanTree {
   const groups = groupChildren(sorted);
 
   return {
-    roots: roots.toSorted((a, b) => a.start - b.start),
+    roots: roots.sort((a, b) => a.start - b.start),
     criticalPath: critical,
     nodes,
     groups,

@@ -71,7 +71,7 @@ function failures({ nodes }: SpanTree) {
 function repeats({ groups, duration }: SpanTree) {
   return [...groups.values()]
     .filter((group) => group.selfTime >= duration * MIN_SHARE)
-    .toSorted((a, b) => b.selfTime - a.selfTime)
+    .sort((a, b) => b.selfTime - a.selfTime)
     .map((group) => ({
       title: `${group.label} ran ${group.children?.length} times`,
       detail: `${formatDuration(group.selfTime)} in total. One call for everything may be faster.`,
@@ -83,7 +83,7 @@ function sequences({ nodes, duration }: SpanTree) {
   return [...nodes.values()]
     .flatMap(({ children = [] }) => runsOf(children.filter((child) => isLong(child, duration))))
     .map((run) => ({ run, saving: added(run) - Math.max(...run.map((node) => node.duration)) }))
-    .toSorted((a, b) => b.saving - a.saving)
+    .sort((a, b) => b.saving - a.saving)
     .map(({ run, saving }) => ({
       title: `${run.map(({ label }) => label).join(", ")} ran one after another`,
       detail: `If they don't need each other's results, running them together saves up to ${formatDuration(saving)}.`,
@@ -98,7 +98,7 @@ function gaps({ nodes, criticalPath, duration }: SpanTree) {
       return node?.children ? sections.map(({ start, end }) => ({ node, time: end - start })) : [];
     })
     .filter(({ time }) => time >= duration * MIN_GAP_SHARE)
-    .toSorted((a, b) => b.time - a.time)
+    .sort((a, b) => b.time - a.time)
     .map(({ node, time }) => ({
       title: `${formatDuration(time)} in ${node.label} that no span covers`,
       detail: "Its own code took this long, or a call in it isn't instrumented.",

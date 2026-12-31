@@ -400,7 +400,7 @@ export function commonAttributes(
         others: Number(others) / Math.max(totalOthers, 1),
       }))
       .filter(({ selected, others }) => selected - others >= MIN_SHARE_DIFFERENCE)
-      .toSorted((a, b) => b.selected - b.others - (a.selected - a.others))
+      .sort((a, b) => b.selected - b.others - (a.selected - a.others))
       .slice(0, MAX_COMMON_ATTRIBUTES),
   };
 }
@@ -512,7 +512,7 @@ export function usualDuration(
     )
     .pluck()
     .all({ projectId, service, name, traceId })
-    .toSorted((a, b) => Number(a - b));
+    .sort((a, b) => Number(a - b));
   return {
     calls: durations.length,
     medianNano: String(durations[Math.floor(durations.length / 2)] ?? 0),

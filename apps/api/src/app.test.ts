@@ -79,7 +79,7 @@ it("accepts text with half of an emoji, which JavaScript sends after cutting it"
   tracer.startSpan("cut").setAttribute("title", "Party 🎉".slice(0, -1)).end();
   await exportSpans("json", url, await finishedSpans());
 
-  expect((await listNames({})).toSorted()).toEqual(["cut", "whole"]);
+  expect((await listNames({})).sort()).toEqual(["cut", "whole"]);
 });
 
 it("lists the newest trace first", async () => {

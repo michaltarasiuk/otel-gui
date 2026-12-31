@@ -179,7 +179,7 @@ function explicitBuckets(point: ExponentialHistogramDataPoint) {
   const zero = { upper: point.zeroThreshold, count: Number(point.zeroCount) };
   const lowest = base ** positive.offset;
   const gap = above.length > 0 && lowest > zero.upper ? [{ upper: lowest, count: 0 }] : [];
-  const all = [...below.toReversed(), zero, ...gap, ...above];
+  const all = [...below.reverse(), zero, ...gap, ...above];
   return { bounds: all.map(({ upper }) => upper), buckets: [...all.map(({ count }) => count), 0] };
 }
 

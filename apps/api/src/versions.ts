@@ -76,6 +76,6 @@ export function compareVersions(
         p95: p95 / NANOS,
       })),
     }))
-    .toSorted((a, b) => Number(a.firstCall - b.firstCall))
+    .sort((a, b) => Number(a.firstCall - b.firstCall))
     .map(({ firstCall, ...version }) => ({ ...version, firstCall: String(firstCall) }));
 }
