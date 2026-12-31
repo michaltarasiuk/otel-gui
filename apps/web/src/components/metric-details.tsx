@@ -10,7 +10,7 @@ import type { TimeRange } from "../lib/range.ts";
 import { DataTable } from "./data-table.tsx";
 import { LineChart } from "./line-chart.tsx";
 import { MetricControls } from "./metric-controls.tsx";
-import { Message } from "./page.tsx";
+import { Loading, Message, Unreachable } from "./page.tsx";
 
 interface MetricDetailsProps {
   summary: MetricSummary;
@@ -23,7 +23,11 @@ export function MetricDetails(props: MetricDetailsProps) {
   const { summary, filters, onFiltersChange, onOpenTrace } = props;
   const { name, unit, kind, description } = summary;
   const { groupBy, stat = "percentiles" } = filters;
-  const { data: metric, isPlaceholderData } = useQuery(metricQuery(summary, filters));
+  const {
+    data: metric,
+    errorUpdateCount,
+    isPlaceholderData,
+  } = useQuery(metricQuery(summary, filters));
   const lines = metric ? linesOf(metric, stat, groupBy) : [];
   const isRate = metric?.isRate || (kind === "histogram" && stat === "rate");
   const showsDurations = kind === "histogram" && stat !== "rate";
@@ -78,10 +82,12 @@ export function MetricDetails(props: MetricDetailsProps) {
               )}
             </p>
           </>
+        ) : metric !== undefined ? (
+          <Message title="No measurements in this time">Choose a longer time range.</Message>
+        ) : errorUpdateCount > 0 ? (
+          <Unreachable />
         ) : (
-          metric !== undefined && (
-            <Message title="No measurements in this time">Choose a longer time range.</Message>
-          )
+          <Loading label="Loading the metric" className="h-72" />
         )}
       </div>
     </section>

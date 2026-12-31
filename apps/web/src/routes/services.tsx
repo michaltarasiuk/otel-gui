@@ -2,10 +2,16 @@ import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
 import { ToggleGroup } from "@ui-sdk/react/toggle";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Arc } from "loading-dev";
 import { CallTable } from "../components/call-table.tsx";
 import { ClearData } from "../components/clear-data.tsx";
-import { ListStatus, Message, Page, ReceiverAddress, Unreachable } from "../components/page.tsx";
+import {
+  ListStatus,
+  Loading,
+  Message,
+  Page,
+  ReceiverAddress,
+  Unreachable,
+} from "../components/page.tsx";
 import { ServiceDetails } from "../components/service-details.tsx";
 import { ServiceMap } from "../components/service-map.tsx";
 import { ServiceName } from "../components/service-name.tsx";
@@ -138,10 +144,5 @@ function LiveMap({ filters, selected, onSelect }: LiveMapProps) {
   if (map) return <ServiceMap map={map} selected={selected} onSelect={onSelect} />;
   if (isError) return <Unreachable />;
 
-  return (
-    <div role="status" className="appear-late flex h-full items-center justify-center text-muted">
-      <Arc size={24} />
-      <span className="sr-only">Loading the service map</span>
-    </div>
-  );
+  return <Loading label="Loading the service map" className="appear-late h-full" />;
 }

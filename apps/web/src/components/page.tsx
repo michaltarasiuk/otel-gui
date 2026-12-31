@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Arc } from "loading-dev";
 import type { ReactNode } from "react";
 import { OTLP_ADDRESS } from "../lib/api.ts";
 import { CommandMenu } from "./command-menu.tsx";
@@ -84,6 +85,20 @@ export function Unreachable() {
       Start otel-gui again with <code className="font-mono">pnpm start</code>. This page keeps
       trying.
     </Message>
+  );
+}
+
+interface LoadingProps {
+  label: string;
+  className: string;
+}
+
+export function Loading({ label, className }: LoadingProps) {
+  return (
+    <div role="status" className={`flex items-center justify-center text-muted ${className}`}>
+      <Arc size={24} />
+      <span className="sr-only">{label}</span>
+    </div>
   );
 }
 
