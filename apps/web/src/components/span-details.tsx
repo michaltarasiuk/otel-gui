@@ -70,7 +70,7 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
       <Tabs defaultValue={aiCall ? "messages" : "attributes"}>
         <TabsList
           aria-label="Span data"
-          className="sticky top-0 z-10 mb-1.5 flex gap-3.5 overflow-x-auto border-b border-line bg-paper px-3.5"
+          className="sticky top-0 z-10 mb-1.5 flex gap-3 overflow-x-auto border-b border-line bg-paper px-3.5"
         >
           {aiCall && (
             <Tab value="messages" count={aiCall.messages.length + aiCall.answer.length}>

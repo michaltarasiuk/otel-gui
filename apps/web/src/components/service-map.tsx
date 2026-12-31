@@ -11,9 +11,9 @@ interface ServiceMapProps {
   onSelect: (service: string) => void;
 }
 
-const NODE_WIDTH = 208;
+const NODE_WIDTH = 200;
 const NODE_HEIGHT = 48;
-const COLUMN_WIDTH = 360;
+const COLUMN_WIDTH = 320;
 const ROW_HEIGHT = 72;
 const LABEL_AT = 0.4;
 const MAX_LINE_WIDTH = 4;
@@ -67,7 +67,7 @@ export function ServiceMap({ map, selected, onSelect }: ServiceMapProps) {
         {nodes.map((node) => (
           <div
             key={node.id}
-            className="absolute h-12 w-52"
+            className="absolute h-12 w-50"
             style={{ left: node.x * COLUMN_WIDTH, top: node.y * ROW_HEIGHT }}
             onPointerEnter={() => setHovered(node.id)}
             onPointerLeave={() => setHovered(null)}

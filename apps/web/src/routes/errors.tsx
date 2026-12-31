@@ -142,19 +142,19 @@ function ErrorTable({ errors, selectedId, sort, onSelect, onSortChange }: ErrorT
       <thead>
         <tr>
           <th>Error</th>
-          <th className="w-32">Service</th>
-          <th className="w-40">Over time</th>
+          <th className="w-28">Service</th>
+          <th className="w-28">Over time</th>
           <SortableHeader
-            className="w-20"
+            className="w-18"
             isNumeric
             isSorted={sort === "count"}
             onSort={() => onSortChange("count")}
           >
             Times
           </SortableHeader>
-          <th className="w-20 text-right">Traces</th>
+          <th className="w-18 text-right">Traces</th>
           <SortableHeader
-            className="w-39.5"
+            className="w-36"
             isSorted={sort === "last"}
             onSort={() => onSortChange("last")}
           >
