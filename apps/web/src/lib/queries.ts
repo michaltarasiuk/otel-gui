@@ -4,12 +4,15 @@ import type { InferResponseType } from "hono/client";
 import { api } from "./api.ts";
 import { nanosToMillis } from "./format.ts";
 import type { DurationSelection } from "./duration-chart.ts";
-import { rememberServices } from "./services.ts";
+import { minSeverity } from "./log-filters.ts";
+import type { LogFilters } from "./log-filters.ts";
+import { loadServices, rememberServices } from "./services.ts";
+import type { Timeline } from "./timeline.ts";
 import { timeLimits } from "./time-window.ts";
 import type { TraceFilters } from "./trace-filters.ts";
 
 export type TraceSummary = InferResponseType<typeof api.traces.$get, 200>["traces"][number];
-export type TraceHistogram = InferResponseType<typeof api.traces.histogram.$get, 200>["histogram"];
+export type Log = InferResponseType<typeof api.logs.$get, 200>["logs"][number];
 export type CommonAttribute = InferResponseType<
   typeof api.traces.common.$get,
   200
@@ -23,6 +26,7 @@ export interface TraceList {
 
 const REFRESH_MS = 1000;
 const WAIT_FACTOR = 10;
+const MAX_TRACE_LOGS = "2000";
 const MIN_USUAL_CALLS = 3;
 const TRACE_STALE_MS = 10_000;
 const refreshWaits = new Map<string, number>();
@@ -46,8 +50,64 @@ export function traceHistogramQuery(filters: TraceFilters) {
       const res = await api.traces.histogram.$get({ query: filterParameters(filters) });
       if (!res.ok) throw new Error(`API responded with ${res.status}`);
       const { histogram } = await res.json();
-      return histogram;
+      return toTimeline(histogram, ({ traces, failed }) => [failed, traces - failed]);
     },
+  );
+}
+
+export function logsQuery(filters: LogFilters) {
+  return liveQuery(["logs", filters], async () => {
+    const res = await api.logs.$get({ query: logParameters(filters) });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    const { logs } = await res.json();
+    await rememberServices(logs.map(({ service }) => service));
+    return { filters, logs };
+  });
+}
+
+export function logHistogramQuery(filters: LogFilters) {
+  return liveQuery(["logs", "histogram", filters], async () => {
+    const res = await api.logs.histogram.$get({ query: logParameters(filters) });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    const { histogram } = await res.json();
+    return toTimeline(histogram, ({ errors, warnings, others }) => [errors, warnings, others]);
+  });
+}
+
+export function servicesQuery() {
+  return liveQuery(["services"], loadServices);
+}
+
+export function traceLogsQuery(traceId: string) {
+  return liveQuery(["logs", "trace", traceId], async () => {
+    const res = await api.logs.$get({ query: { traceId, limit: MAX_TRACE_LOGS } });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    const { logs } = await res.json();
+    return logs.toReversed();
+  });
+}
+
+function logParameters({ query, level, service, last, from, to }: LogFilters) {
+  return {
+    query,
+    service,
+    minSeverity: String(minSeverity(level)),
+    ...timeLimits({ last, from, to }),
+  };
+}
+
+function toTimeline<Bucket extends { start: number }>(
+  histogram: { from: number; to: number; step: number; buckets: Bucket[] } | null,
+  countsOf: (bucket: Bucket) => number[],
+): Timeline | null {
+  return (
+    histogram && {
+      ...histogram,
+      buckets: histogram.buckets.map((bucket) => ({
+        start: bucket.start,
+        counts: countsOf(bucket),
+      })),
+    }
   );
 }
 

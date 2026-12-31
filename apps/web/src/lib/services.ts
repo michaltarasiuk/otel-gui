@@ -11,6 +11,7 @@ export async function loadServices() {
   if (!res.ok) throw new Error(`API responded with ${res.status}`);
   const { services } = await res.json();
   assignColors(services);
+  return services;
 }
 
 export async function rememberServices(services: string[]) {

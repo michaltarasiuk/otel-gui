@@ -1,26 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
+import { Tabs, TabsList, TabsPanel } from "@ui-sdk/react/tabs";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import type { ReactNode } from "react";
-import {
-  attributeQuery,
-  errorLabel,
-  findAttribute,
-  formatAttribute,
-  isException,
-} from "../lib/attributes.ts";
-import type { Attribute, SpanEvent } from "../lib/attributes.ts";
+import { errorLabel, findAttribute, isException } from "../lib/attributes.ts";
+import type { SpanEvent } from "../lib/attributes.ts";
 import { curlCommand } from "../lib/curl.ts";
 import { formatDuration, nanosToMillis } from "../lib/format.ts";
-import { usualDurationQuery } from "../lib/queries.ts";
+import { traceLogsQuery, usualDurationQuery } from "../lib/queries.ts";
 import type { Span } from "../lib/queries.ts";
 import type { SpanNode } from "../lib/span-tree.ts";
-import { NO_FILTERS } from "../lib/trace-filters.ts";
-import { CopyButton, IconButton } from "./icon-button.tsx";
-import { Icon } from "./icon.tsx";
-import { ServiceName } from "./service-name.tsx";
-import { SteadyText } from "./steady-text.tsx";
+import { AttributeList, DetailsHeader, Empty, Facts, Row, Tab } from "./details.tsx";
+import { CopyButton } from "./icon-button.tsx";
+import { SpanLogs } from "./span-logs.tsx";
 
 const SPAN_KINDS = ["", "internal", "server", "client", "producer", "consumer"];
 const FRAMES_SHOWN = 3;
@@ -37,11 +28,13 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
   const json = JSON.stringify(span, null, 2);
   const curl = curlCommand(span);
   const { data: usual = null } = useQuery(usualDurationQuery(span));
+  const { data: traceLogs = [] } = useQuery(traceLogsQuery(span.traceId));
+  const logs = traceLogs.filter(({ spanId }) => spanId === span.spanId);
   const slowdown = usual ? duration / usual : 0;
 
   return (
     <section aria-label="Span details" className="h-full overflow-auto">
-      <Header
+      <DetailsHeader
         title={span.name}
         service={span.service}
         kind={SPAN_KINDS[span.kind]}
@@ -71,13 +64,16 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
       <Tabs defaultValue="attributes">
         <TabsList
           aria-label="Span data"
-          className="sticky top-0 z-10 mb-1.5 flex gap-4.5 overflow-x-auto border-b border-line bg-paper px-3.5"
+          className="sticky top-0 z-10 mb-1.5 flex gap-3.5 overflow-x-auto border-b border-line bg-paper px-3.5"
         >
           <Tab value="attributes" count={attributes.length}>
             Attributes
           </Tab>
           <Tab value="events" count={events.length}>
             Events
+          </Tab>
+          <Tab value="logs" count={logs.length}>
+            Logs
           </Tab>
           <Tab value="links" count={links.length}>
             Links
@@ -88,7 +84,7 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
           <Tab value="json">JSON</Tab>
         </TabsList>
         <TabsPanel value="attributes">
-          <AttributeList attributes={attributes} isSearchable />
+          <AttributeList attributes={attributes} searchIn="traces" />
           <dl className={`py-1.5 ${attributes.length > 0 ? "mt-2 border-t border-line" : ""}`}>
             <Row label="Span ID" value={span.spanId} />
             {span.parentSpanId !== null && <Row label="Parent span ID" value={span.parentSpanId} />}
@@ -102,6 +98,9 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
           {events.map((event, index) => (
             <Event key={index} event={event} span={span} />
           ))}
+        </TabsPanel>
+        <TabsPanel value="logs">
+          <SpanLogs logs={logs} span={span} />
         </TabsPanel>
         <TabsPanel value="links">
           {links.length === 0 && <Empty>This span has no links.</Empty>}
@@ -123,7 +122,7 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
         </TabsPanel>
         <TabsPanel value="resource">
           {resourceAttributes.length === 0 && <Empty>No resource attributes.</Empty>}
-          <AttributeList attributes={resourceAttributes} isSearchable />
+          <AttributeList attributes={resourceAttributes} searchIn="traces" />
         </TabsPanel>
         <TabsPanel value="json">
           <pre className="overflow-x-auto px-3.5 py-1 font-mono text-small">{json}</pre>
@@ -140,7 +139,7 @@ export function GroupDetails({ node, onClose }: SpanDetailsProps) {
 
   return (
     <section aria-label="Span details" className="h-full overflow-auto">
-      <Header
+      <DetailsHeader
         title={`${label} ×${children.length}`}
         service={span.service}
         kind={SPAN_KINDS[span.kind]}
@@ -160,53 +159,6 @@ export function GroupDetails({ node, onClose }: SpanDetailsProps) {
         everything may be faster. Expand the row to see each call.
       </p>
     </section>
-  );
-}
-
-interface HeaderProps {
-  title: string;
-  service: string;
-  kind?: string;
-  actions?: ReactNode;
-  onClose: () => void;
-}
-
-function Header({ title, service, kind, actions, onClose }: HeaderProps) {
-  return (
-    <div className="flex items-start gap-1.5 ps-3.5 pe-2 pt-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 py-0.75">
-        <h2 className="min-w-0 text-sm font-semibold wrap-anywhere">{title}</h2>
-        <span className="flex min-w-0 text-muted">
-          <ServiceName service={service} />
-          {kind && `, ${kind}`}
-        </span>
-      </div>
-      <div className="ml-auto flex">
-        {actions}
-        <IconButton icon="close" label="Close details" onClick={onClose} />
-      </div>
-    </div>
-  );
-}
-
-interface FactsProps {
-  facts: [label: string, value: string][];
-  children?: ReactNode;
-}
-
-function Facts({ facts, children }: FactsProps) {
-  return (
-    <div className="flex flex-wrap gap-x-4.5 px-3.5 pt-0.5 pb-2.5 text-muted tabular-nums">
-      <dl className="contents">
-        {facts.map(([label, value]) => (
-          <div key={label} className="flex gap-1">
-            <dt>{label}</dt>
-            <dd className="text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {children}
-    </div>
   );
 }
 
@@ -270,63 +222,6 @@ function Event({ event, span }: { event: SpanEvent; span: Span }) {
   );
 }
 
-function Tab({ value, count, children }: { value: string; count?: number; children: string }) {
-  return (
-    <TabsTab value={value} className="tab">
-      <SteadyText>
-        {children} {count ? count : null}
-      </SteadyText>
-    </TabsTab>
-  );
-}
-
-interface AttributeListProps {
-  attributes: Attribute[];
-  isSearchable?: boolean;
-}
-
-function AttributeList({ attributes, isSearchable = false }: AttributeListProps) {
-  return (
-    attributes.length > 0 && (
-      <dl>
-        {attributes.map(({ key = "", value }) => (
-          <Row
-            key={key}
-            label={key}
-            value={formatAttribute(value)}
-            query={isSearchable ? attributeQuery({ key, value }) : null}
-          />
-        ))}
-      </dl>
-    )
-  );
-}
-
-function Row({ label, value, query }: { label: string; value: string; query?: string | null }) {
-  return (
-    <div className="group relative flex px-3.5 py-0.75 leading-4.75 hover:bg-hover">
-      <dt className="w-43 shrink-0 wrap-anywhere text-muted">{label}</dt>
-      <dd className="min-w-0 flex-1 font-mono text-small leading-4.75 wrap-anywhere whitespace-pre-wrap">
-        {value}
-      </dd>
-      <span className="absolute top-0 right-1 flex bg-hover opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-        {query && (
-          <Link
-            to="/"
-            search={{ ...NO_FILTERS, query }}
-            aria-label={`Find traces with this ${label}`}
-            title="Find traces with this value"
-            className="flex size-6.5 items-center justify-center rounded-md text-muted hover:bg-ink/6 hover:text-ink"
-          >
-            <Icon name="find" />
-          </Link>
-        )}
-        <CopyButton text={value} label={`Copy ${label}`} />
-      </span>
-    </div>
-  );
-}
-
 function HoverCopy({ text, label, className }: { text: string; label: string; className: string }) {
   return (
     <span
@@ -335,8 +230,4 @@ function HoverCopy({ text, label, className }: { text: string; label: string; cl
       <CopyButton text={text} label={label} />
     </span>
   );
-}
-
-function Empty({ children }: { children: ReactNode }) {
-  return <p className="px-3.5 py-1 text-muted">{children}</p>;
 }

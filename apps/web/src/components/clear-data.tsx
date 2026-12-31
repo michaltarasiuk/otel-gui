@@ -4,7 +4,7 @@ import { api } from "../lib/api.ts";
 import { forgetServices } from "../lib/services.ts";
 import { Modal } from "./modal.tsx";
 
-export function ClearTraces({ onCleared }: { onCleared: () => void }) {
+export function ClearData({ onCleared }: { onCleared: () => void }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
   const clear = useMutation({
@@ -15,7 +15,7 @@ export function ClearTraces({ onCleared }: { onCleared: () => void }) {
     onSuccess: async () => {
       forgetServices();
       onCleared();
-      await queryClient.invalidateQueries({ queryKey: ["traces"] });
+      await queryClient.invalidateQueries();
       setOpen(false);
     },
   });
@@ -34,9 +34,10 @@ export function ClearTraces({ onCleared }: { onCleared: () => void }) {
       >
         Clear
       </button>
-      <Modal title="Delete all traces?" open={open} onOpenChange={changeOpen}>
+      <Modal title="Delete all data?" open={open} onOpenChange={changeOpen}>
         <p className="mt-1 text-muted">
-          This deletes every stored trace, including those your filters hide. You can't undo it.
+          This deletes every stored trace and log, including those your filters hide. You can't undo
+          it.
         </p>
         <div className="mt-4 flex items-center gap-1.5">
           {clear.isError && (

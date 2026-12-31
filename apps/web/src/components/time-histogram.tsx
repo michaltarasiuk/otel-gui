@@ -2,15 +2,12 @@ import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import type { TimeRange } from "../lib/range.ts";
 import { clockTicks, formatClock } from "../lib/time-axis.ts";
+import { sum } from "../lib/timeline.ts";
+import type { TimelineBucket } from "../lib/timeline.ts";
 
 export interface HistogramSeries {
   name: string;
   className: string;
-}
-
-export interface HistogramBucket {
-  start: number;
-  counts: number[];
 }
 
 interface TimeHistogramProps {
@@ -18,7 +15,7 @@ interface TimeHistogramProps {
   range: TimeRange;
   step: number;
   series: HistogramSeries[];
-  buckets: HistogramBucket[];
+  buckets: TimelineBucket[];
   onSelect: (range: TimeRange) => void;
 }
 
@@ -33,13 +30,13 @@ export function TimeHistogram(props: TimeHistogramProps) {
   const [hovered, setHovered] = useState<number | null>(null);
   const [dragStart, setDragStart] = useState<number | null>(null);
 
-  const highest = Math.max(1, ...buckets.map(({ counts }) => total(counts)));
+  const highest = Math.max(1, ...buckets.map(({ counts }) => sum(counts)));
   const marked: TimeRange | null =
     hovered === null
       ? null
       : [Math.min(hovered, dragStart ?? hovered), Math.max(hovered, dragStart ?? hovered) + step];
   const markedCounts = series.map((_, index) =>
-    total(
+    sum(
       buckets
         .filter((bucket) => marked && bucket.start >= marked[0] && bucket.start < marked[1])
         .map(({ counts }) => counts[index] ?? 0),
@@ -134,8 +131,4 @@ export function TimeHistogram(props: TimeHistogramProps) {
       </div>
     </div>
   );
-}
-
-function total(counts: number[]) {
-  return counts.reduce((sum, count) => sum + count, 0);
 }

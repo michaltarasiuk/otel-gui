@@ -1,7 +1,15 @@
 import { ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import type { Attributes, Context } from "@opentelemetry/api";
+import { SeverityNumber } from "@opentelemetry/api-logs";
+import type { LogRecord } from "@opentelemetry/api-logs";
+import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-proto";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { resourceFromAttributes } from "@opentelemetry/resources";
+import {
+  InMemoryLogRecordExporter,
+  LoggerProvider,
+  SimpleLogRecordProcessor,
+} from "@opentelemetry/sdk-logs";
 import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
@@ -11,7 +19,8 @@ import { LOOPBACK_HOST } from "./constants.ts";
 import { env } from "./env.ts";
 
 const { CLIENT, SERVER, PRODUCER, CONSUMER } = SpanKind;
-const URL = `http://${LOOPBACK_HOST}:${env.PORT}/v1/traces`;
+const URL = `http://${LOOPBACK_HOST}:${env.PORT}/v1`;
+const SLOW_QUERY_MS = 40;
 
 interface SeedSpan {
   name: string;
@@ -30,19 +39,82 @@ type Call = [name: string, service: string, count?: number];
 
 const finished = new InMemorySpanExporter();
 const providers = new Map<string, TracerProvider>();
+const writtenLogs = new InMemoryLogRecordExporter();
+const loggerProviders = new Map<string, LoggerProvider>();
+
+function resourceOf(service: string) {
+  return resourceFromAttributes({
+    "service.name": service,
+    "service.version": "1.4.2",
+    "deployment.environment.name": "local",
+    "host.name": "dev-laptop",
+    "process.runtime.name": "nodejs",
+    "process.runtime.version": "26.15.1",
+  });
+}
+
+function writeLog(service: string, log: LogRecord) {
+  const provider =
+    loggerProviders.get(service) ??
+    new LoggerProvider({
+      resource: resourceOf(service),
+      processors: [new SimpleLogRecordProcessor({ exporter: writtenLogs })],
+    });
+  loggerProviders.set(service, provider);
+  provider.getLogger("shop").emit({
+    severityText: SeverityNumber[log.severityNumber ?? SeverityNumber.INFO],
+    ...log,
+  });
+}
+
+function writeSpanLogs(
+  { name, service, start, end, error, exception }: SeedSpan,
+  traceStart: number,
+  context: Context,
+) {
+  const [operation = "", target = ""] = name.split(" ");
+  const duration = end - start;
+  const log = { timestamp: new Date(traceStart + end), context };
+  if (exception) {
+    writeLog(service, {
+      ...log,
+      severityNumber: SeverityNumber.ERROR,
+      body: `Charge failed: ${exception.message}`,
+      attributes: { "exception.type": exception.name, "charge.amount": 12900 },
+    });
+  } else if (error) {
+    writeLog(service, { ...log, severityNumber: SeverityNumber.ERROR, body: `${name}: ${error}` });
+  } else if (operation === "SELECT" && duration > SLOW_QUERY_MS) {
+    writeLog(service, {
+      ...log,
+      severityNumber: SeverityNumber.WARN,
+      body: `Slow query on ${target}`,
+      attributes: { "db.collection.name": target, duration_ms: Math.round(duration) },
+    });
+  } else if (operation === "redis") {
+    writeLog(service, { ...log, severityNumber: SeverityNumber.DEBUG, body: `redis ${target} ok` });
+  } else if (name === "smtp.send") {
+    writeLog(service, {
+      ...log,
+      severityNumber: SeverityNumber.INFO,
+      body: "Order confirmation sent",
+    });
+  } else if (target.startsWith("/")) {
+    const status = error === undefined ? 200 : 504;
+    writeLog(service, {
+      ...log,
+      severityNumber: error === undefined ? SeverityNumber.INFO : SeverityNumber.WARN,
+      body: `${name} ${status} in ${Math.round(duration)} ms`,
+      attributes: { "http.route": target, "http.response.status_code": status },
+    });
+  }
+}
 
 function tracerOf(service: string, scope: string) {
   const provider =
     providers.get(service) ??
     new TracerProvider({
-      resource: resourceFromAttributes({
-        "service.name": service,
-        "service.version": "1.4.2",
-        "deployment.environment.name": "local",
-        "host.name": "dev-laptop",
-        "process.runtime.name": "nodejs",
-        "process.runtime.version": "26.15.1",
-      }),
+      resource: resourceOf(service),
       spanProcessors: [new SimpleSpanProcessor({ exporter: finished })],
     });
   providers.set(service, provider);
@@ -69,6 +141,7 @@ function record(seed: SeedSpan, traceStart: number, parent: Context = ROOT_CONTE
     span.setStatus({ code: SpanStatusCode.ERROR, message: seed.error });
   }
   span.end(traceStart + seed.end);
+  writeSpanLogs(seed, traceStart, trace.setSpan(ROOT_CONTEXT, span));
 }
 
 function knownCall(operation: string, target: string) {
@@ -409,8 +482,17 @@ for (const [secondsAgo, seed] of TRACES) record(seed, now - secondsAgo * 1000);
 
 const spans = [...finished.getFinishedSpans()];
 await new Promise<void>((resolve, reject) => {
-  new OTLPTraceExporter({ url: URL }).export(spans, ({ error }) =>
+  new OTLPTraceExporter({ url: `${URL}/traces` }).export(spans, ({ error }) =>
     error ? reject(error) : resolve(),
   );
 });
-console.log(`Sent ${TRACES.length} traces with ${spans.length} spans to ${URL}`);
+
+const logs = [...writtenLogs.getFinishedLogRecords()];
+await new Promise<void>((resolve, reject) => {
+  new OTLPLogExporter({ url: `${URL}/logs` }).export(logs, ({ error }) =>
+    error ? reject(error) : resolve(),
+  );
+});
+console.log(
+  `Sent ${TRACES.length} traces, ${spans.length} spans and ${logs.length} logs to ${URL}`,
+);

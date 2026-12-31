@@ -1,30 +1,30 @@
 import { noop, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
-import { CopyButton } from "../../components/icon-button.tsx";
-import { Icon } from "../../components/icon.tsx";
-import { Message, Page } from "../../components/page.tsx";
-import { ServiceName } from "../../components/service-name.tsx";
-import { TraceView } from "../../components/trace-view.tsx";
-import { TRACE_VIEWS } from "../../components/trace-toolbar.tsx";
-import type { TraceViewName } from "../../components/trace-toolbar.tsx";
-import { WaterfallSkeleton } from "../../components/trace-waterfall.tsx";
-import { errorLabel } from "../../lib/attributes.ts";
-import { criticalShares } from "../../lib/critical-path.ts";
-import { formatDateTime, formatDuration, nanosToMillis } from "../../lib/format.ts";
-import { spanCountQuery, traceQuery, tracesQuery } from "../../lib/queries.ts";
-import type { TraceSummary } from "../../lib/queries.ts";
-import { queryClient } from "../../lib/query-client.ts";
-import { useShortcuts } from "../../lib/shortcuts.ts";
-import { buildSpanTree } from "../../lib/span-tree.ts";
-import type { SpanTree } from "../../lib/span-tree.ts";
+import { CopyButton } from "../../../components/icon-button.tsx";
+import { Icon } from "../../../components/icon.tsx";
+import { Message, Page } from "../../../components/page.tsx";
+import { ServiceName } from "../../../components/service-name.tsx";
+import { TraceView } from "../../../components/trace-view.tsx";
+import { TRACE_VIEWS } from "../../../components/trace-toolbar.tsx";
+import type { TraceViewName } from "../../../components/trace-toolbar.tsx";
+import { WaterfallSkeleton } from "../../../components/trace-waterfall.tsx";
+import { errorLabel } from "../../../lib/attributes.ts";
+import { criticalShares } from "../../../lib/critical-path.ts";
+import { formatDateTime, formatDuration, nanosToMillis } from "../../../lib/format.ts";
+import { spanCountQuery, traceQuery, tracesQuery } from "../../../lib/queries.ts";
+import type { TraceSummary } from "../../../lib/queries.ts";
+import { queryClient } from "../../../lib/query-client.ts";
+import { useShortcuts } from "../../../lib/shortcuts.ts";
+import { buildSpanTree } from "../../../lib/span-tree.ts";
+import type { SpanTree } from "../../../lib/span-tree.ts";
 
 interface TraceSearch {
   span?: string;
   view?: TraceViewName;
 }
 
-export const Route = createFileRoute("/traces/$traceId")({
+export const Route = createFileRoute("/_traces/traces/$traceId")({
   validateSearch: ({ span, view }: Record<string, unknown>) => {
     const search: TraceSearch = {};
     if (span !== undefined) search.span = String(span);
@@ -85,11 +85,9 @@ function TracePage({ traceId }: { traceId: string }) {
 
   return (
     <Page
+      section="traces"
       path={
         <>
-          <Link to="/" className="text-muted hover:text-ink">
-            Traces
-          </Link>
           <span className="text-muted">/</span>
           <h1 className="truncate font-semibold">{name}</h1>
           <span className="flex min-w-0 items-center gap-0.5 font-mono text-small text-muted">

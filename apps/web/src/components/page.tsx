@@ -1,15 +1,25 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { OTLP_ADDRESS } from "../lib/api.ts";
 import { ShortcutsHelp } from "./shortcuts-help.tsx";
+import { SteadyText } from "./steady-text.tsx";
+
+const SECTIONS = [
+  { name: "traces", label: "Traces", to: "/" },
+  { name: "logs", label: "Logs", to: "/logs" },
+] as const;
+
+type Section = (typeof SECTIONS)[number]["name"];
 
 interface PageProps {
+  section: Section;
   path: ReactNode;
   aside?: ReactNode;
   status: ReactNode;
   children: ReactNode;
 }
 
-export function Page({ path, aside, status, children }: PageProps) {
+export function Page({ section, path, aside, status, children }: PageProps) {
   return (
     <div className="flex h-dvh flex-col bg-paper text-ui text-ink">
       <header className="flex min-h-10.5 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-line bg-chrome px-3 py-1">
@@ -17,6 +27,18 @@ export function Page({ path, aside, status, children }: PageProps) {
           otel<span className="font-normal text-muted">-gui</span>
         </Link>
         <span className="h-4 w-px bg-line" />
+        <nav aria-label="Main" className="flex gap-0.5">
+          {SECTIONS.map(({ name, label, to }) => (
+            <Link
+              key={name}
+              to={to}
+              aria-current={name === section ? "page" : undefined}
+              className="rounded-md px-2 py-1 text-muted hover:text-ink aria-[current=page]:bg-selected aria-[current=page]:font-medium aria-[current=page]:text-ink"
+            >
+              <SteadyText>{label}</SteadyText>
+            </Link>
+          ))}
+        </nav>
         {path}
         <div className="ml-auto flex items-center gap-3 text-muted">
           {aside}
@@ -28,6 +50,14 @@ export function Page({ path, aside, status, children }: PageProps) {
         {status}
       </footer>
     </div>
+  );
+}
+
+export function ReceiverAddress() {
+  return (
+    <span>
+      Receiving on <span className="font-mono text-small">{OTLP_ADDRESS}</span>
+    </span>
   );
 }
 

@@ -1,7 +1,7 @@
 import { ToggleGroup } from "@ui-sdk/react/toggle";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import type { TraceFilters } from "../lib/trace-filters.ts";
-import { ClearTraces } from "./clear-traces.tsx";
+import { ClearData } from "./clear-data.tsx";
 import { SavedViews } from "./saved-views.tsx";
 import { TimeRangeToggle } from "./time-range-toggle.tsx";
 import { Field, SearchField, Separator, Toolbar, ToolbarToggle } from "./toolbar.tsx";
@@ -89,7 +89,7 @@ export function TraceListToolbar(props: TraceListToolbarProps) {
       />
       <Separator />
       <SavedViews filters={filters} onFiltersChange={onFiltersChange} />
-      <ClearTraces onCleared={() => onPausedChange(false)} />
+      <ClearData onCleared={() => onPausedChange(false)} />
     </Toolbar>
   );
 }

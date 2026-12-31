@@ -1,29 +1,30 @@
-import { LOOPBACK_HOST, OTLP_HTTP_DEFAULT_PORT } from "@otel-gui/api/constants";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { SkeletonBox } from "skullet/react";
-import { CommonAttributes } from "../components/common-attributes.tsx";
-import { DataTable, SortableHeader } from "../components/data-table.tsx";
-import { DurationChart } from "../components/duration-chart.tsx";
-import { Icon } from "../components/icon.tsx";
-import { Message, Page } from "../components/page.tsx";
-import { ServiceName } from "../components/service-name.tsx";
-import { TimeHistogram } from "../components/time-histogram.tsx";
-import { TraceListToolbar } from "../components/trace-list-toolbar.tsx";
-import type { DurationSelection } from "../lib/duration-chart.ts";
-import { formatDuration, formatRecentTime, nanosToMillis } from "../lib/format.ts";
-import { countNew } from "../lib/new-traces.ts";
-import { traceHistogramQuery, tracesQuery } from "../lib/queries.ts";
-import type { TraceHistogram, TraceList, TraceSummary } from "../lib/queries.ts";
-import { useSettled } from "../lib/settled.ts";
-import { useShortcuts } from "../lib/shortcuts.ts";
-import { isFiltering, NO_FILTERS } from "../lib/trace-filters.ts";
-import type { TraceFilters, TraceSort } from "../lib/trace-filters.ts";
+import { CommonAttributes } from "../../components/common-attributes.tsx";
+import { DataTable, SortableHeader } from "../../components/data-table.tsx";
+import { DurationChart } from "../../components/duration-chart.tsx";
+import { Icon } from "../../components/icon.tsx";
+import { Message, Page, ReceiverAddress } from "../../components/page.tsx";
+import { ServiceName } from "../../components/service-name.tsx";
+import { TimeHistogram } from "../../components/time-histogram.tsx";
+import { TraceListToolbar } from "../../components/trace-list-toolbar.tsx";
+import type { DurationSelection } from "../../lib/duration-chart.ts";
+import { OTLP_ADDRESS } from "../../lib/api.ts";
+import { formatDuration, formatRecentTime, nanosToMillis } from "../../lib/format.ts";
+import { countNew } from "../../lib/timeline.ts";
+import type { Timeline } from "../../lib/timeline.ts";
+import { traceHistogramQuery, tracesQuery } from "../../lib/queries.ts";
+import type { TraceList, TraceSummary } from "../../lib/queries.ts";
+import { useRowKeys } from "../../lib/row-keys.ts";
+import { useSettled } from "../../lib/settled.ts";
+import { useShortcuts } from "../../lib/shortcuts.ts";
+import { isFiltering, NO_FILTERS } from "../../lib/trace-filters.ts";
+import type { TraceFilters, TraceSort } from "../../lib/trace-filters.ts";
 
-export const Route = createFileRoute("/")({ component: TracesPage });
+export const Route = createFileRoute("/_traces/")({ component: TracesPage });
 
-const OTLP_ADDRESS = `${LOOPBACK_HOST}:${OTLP_HTTP_DEFAULT_PORT}`;
 const EXAMPLE_COMMAND = `telemetrygen traces --otlp-http --otlp-insecure --otlp-endpoint ${OTLP_ADDRESS} --traces 3 --child-spans 4`;
 const SKELETON_NAME_WIDTHS = [90, 60, 75, 105, 85, 115, 95, 80, 110, 70, 88, 64, 100, 78];
 
@@ -35,7 +36,7 @@ const HISTOGRAM_SERIES = [
 
 interface PausedPage {
   list?: TraceList;
-  histogram?: TraceHistogram | null;
+  histogram?: Timeline | null;
   points?: TraceList;
 }
 
@@ -68,12 +69,9 @@ function TracesPage() {
 
   return (
     <Page
-      path={<h1 className="font-semibold">Traces</h1>}
-      aside={
-        <span>
-          Receiving on <span className="font-mono text-small">{OTLP_ADDRESS}</span>
-        </span>
-      }
+      section="traces"
+      path={<h1 className="sr-only">Traces</h1>}
+      aside={<ReceiverAddress />}
       status={<Status traces={traces} isFiltered={isFiltering(filters)} isError={isError} />}
     >
       <TraceListToolbar
@@ -97,10 +95,7 @@ function TracesPage() {
           range={[histogram.from, histogram.to]}
           step={histogram.step}
           series={HISTOGRAM_SERIES}
-          buckets={histogram.buckets.map(({ start, traces: count, failed }) => ({
-            start,
-            counts: [failed, count - failed],
-          }))}
+          buckets={histogram.buckets}
           onSelect={([from, to]) => changeFilters({ ...filters, last: undefined, from, to })}
         />
       ) : (
@@ -230,20 +225,7 @@ function TraceRows({ traces }: { traces: TraceSummary[] }) {
   const [listedAtFirst] = useState(() => new Set(traces.map(({ traceId }) => traceId)));
   const body = useRef<HTMLTableSectionElement>(null);
 
-  function moveFocus(step: 1 | -1) {
-    const links = [...(body.current?.querySelectorAll("a") ?? [])];
-    const current = links.findIndex((link) => link === document.activeElement);
-    const next = links[Math.min(Math.max(current + step, 0), links.length - 1)];
-    next?.focus({ preventScroll: true });
-    next?.closest("tr")?.scrollIntoView({ block: "nearest" });
-  }
-
-  useShortcuts({
-    ArrowDown: () => moveFocus(1),
-    ArrowUp: () => moveFocus(-1),
-    j: () => moveFocus(1),
-    k: () => moveFocus(-1),
-  });
+  useRowKeys(body);
 
   return (
     <tbody ref={body}>
@@ -267,6 +249,7 @@ function TraceRow({ trace, hasJustArrived }: { trace: TraceSummary; hasJustArriv
       </td>
       <td className="truncate font-medium">
         <Link
+          data-row
           to="/traces/$traceId"
           params={{ traceId: trace.traceId }}
           className="outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"

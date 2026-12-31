@@ -10,7 +10,7 @@
 - [x] Storage in one local SQLite file
 - [x] Clear all data, and delete the oldest automatically above a limit
 - [x] `pnpm seed` for realistic example traces
-- [ ] OTLP logs
+- [x] OTLP logs
 - [ ] OTLP metrics
 
 ## Trace list
@@ -51,8 +51,8 @@
 
 ## Logs
 
-- [ ] Logs page: live, search, filters by level and service, histogram
-- [ ] Logs of a span in the trace details, and a log's trace
+- [x] Logs page: live, search, filters by level and service, histogram
+- [x] Logs of a span in the trace details, and a log's trace
 
 ## Metrics
 
