@@ -2,11 +2,7 @@
 
 See what your app does while you build it. otel-gui receives OpenTelemetry traces, logs and metrics on your computer and shows what was slow, what failed and why. The data stays in one SQLite file on your disk.
 
-<p>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/trace-details-dark.png"><img alt="A checkout trace: a waterfall of spans from five services, with a failed payment call selected and its error, stack trace and attributes beside it" src="docs/trace-details.png" width="800"></picture><br>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/traces-dark.png"><img alt="The list of traces under a chart of how many started over time, with the failed ones in red" src="docs/traces.png" width="398"></picture>
-  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/metrics-dark.png"><img alt="Percentiles of request duration over half an hour" src="docs/metrics.png" width="398"></picture>
-</p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/trace-dark.webp"><img alt="A checkout trace: a waterfall of spans from five services, with a failed payment call selected and its error, stack trace and attributes beside it" src="docs/trace.webp"></picture>
 
 ## Quick start
 
@@ -34,6 +30,8 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
 
 The Setup page has code to copy for Node, Python, Go, Java and the browser. To open it, click **Receiving on** at the top of any list.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/setup-dark.webp"><img alt="The Setup page with the commands to install and run OpenTelemetry in a Node app" src="docs/setup.webp"></picture>
+
 | Protocol       | Address                 |
 | -------------- | ----------------------- |
 | OTLP over HTTP | `http://127.0.0.1:4318` |
@@ -47,11 +45,16 @@ OTEL_EXPORTER_OTLP_HEADERS=x-otel-gui-project=shop
 
 ## Find the trace
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/traces-dark.webp"><img alt="The list of traces under a chart of how many started over half an hour, with the failed ones in red" src="docs/traces.webp"></picture>
+
 - New traces appear on their own. **Pause** stops the list while you read.
 - Search by name, service or attribute, such as `http.response.status_code=500`.
-- The **Duration** chart has a dot for each trace. Click one to open it, or drag around the slow ones to see what they have in common.
 - Pin a trace with a note, and **Clear** won't delete it.
 - <kbd>⌘ K</kbd> or <kbd>Ctrl K</kbd> searches traces, logs, metrics and pages at once.
+
+The **Duration** chart has a dot for each trace. Click one to open it, or drag around the slow ones to see what they have in common.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/durations-dark.webp"><img alt="A dot for each trace by start time and duration, with the failed ones in red, above the list of traces" src="docs/durations.webp"></picture>
 
 ## Find the cause
 
@@ -59,20 +62,71 @@ OTEL_EXPORTER_OTLP_HEADERS=x-otel-gui-project=shop
 - **Hints** point out repeated queries, calls that could run in parallel and time that no span covers.
 - Identical calls share one row, such as `SELECT products ×24`.
 - The details of a span show its error, stack trace, logs, attributes and how long the same operation usually takes. A line of the stack trace opens in your editor.
-- The same trace is also available as a flame graph and as a table of operations.
-- **Compare** puts two traces side by side and lists what got slower.
 - Save a trace as an HTML file that anyone can open, or as JSON to import later.
-- Calls to AI models have their own view with messages, tokens and cost.
+
+### Flame graph
+
+The same trace, with each span under the one that called it.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/flame-graph-dark.webp"><img alt="The checkout trace as a flame graph, with the failed payment call selected" src="docs/flame-graph.webp"></picture>
+
+### Operations
+
+The same trace as a table, with the operations that took the most time of their own first.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/operations-dark.webp"><img alt="A table of the operations in the checkout trace with their calls, total, average and self time" src="docs/operations.webp"></picture>
+
+### AI calls
+
+Calls to AI models with their messages, tokens and cost.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/ai-calls-dark.webp"><img alt="The calls of an AI agent with their tokens and cost, and the messages of the selected call beside them" src="docs/ai-calls.webp"></picture>
+
+### Compare
+
+Two traces side by side, with a list of what got slower.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/compare-dark.webp"><img alt="Two checkout traces compared: the second took 308 ms longer, and the payment call and product queries added the most" src="docs/compare.webp"></picture>
 
 ## See the whole app
 
-| Page     | What it shows                                                                               |
-| -------- | ------------------------------------------------------------------------------------------- |
-| Logs     | Live logs with a link to their trace. **Group similar** puts repeated messages in one row   |
-| Metrics  | Charts of counters, gauges and histograms, with a link to the traces behind a point         |
-| Errors   | The same error in one row, with its traces. You get a notice when a new one appears         |
-| Queries  | Database queries of all traces, with the slowest and the most repeated                      |
-| Services | Traffic, failures and p95 of each service, a map of calls, and a comparison of two versions |
+### Logs
+
+Live logs with a link to their trace.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/logs-dark.webp"><img alt="Live logs under a chart of errors, warnings and other logs over half an hour" src="docs/logs.webp"></picture>
+
+**Group similar** puts repeated messages in one row.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/similar-logs-dark.webp"><img alt="Log messages grouped by pattern, with how often each one was written over time" src="docs/similar-logs.webp"></picture>
+
+### Metrics
+
+Charts of counters, gauges and histograms, with a link to the traces behind a point.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/metrics-dark.webp"><img alt="The p50, p95 and p99 of request duration over half an hour, with a marker for each linked trace" src="docs/metrics.webp"></picture>
+
+### Errors
+
+The same error in one row, with its traces. You get a notice when a new one appears.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/errors-dark.webp"><img alt="Errors grouped by type and message, with the stack trace of the selected one and every time it happened" src="docs/errors.webp"></picture>
+
+### Queries
+
+Database queries of all traces, with the slowest and the most repeated.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/queries-dark.webp"><img alt="Database queries sorted by total time, with how often each one ran and the most in a single trace" src="docs/queries.webp"></picture>
+
+### Services
+
+Traffic, failures and p95 of each service, and a comparison of two versions.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/services-dark.webp"><img alt="Five services with their calls, failures, median and p95, and the operations of the selected one" src="docs/services.webp"></picture>
+
+**Map** shows which service calls which.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/service-map-dark.webp"><img alt="A map of services and databases with the number of calls between them, the failing ones in red" src="docs/service-map.webp"></picture>
 
 ## Let a coding agent read it
 
