@@ -33,6 +33,10 @@
 }
 
 @layer components {
+  .tab {
+    @apply h-8 shrink-0 cursor-default px-1 border-b-2 border-transparent text-muted hover:text-ink aria-selected:border-focus aria-selected:text-ink;
+  }
+
   /* Fast loads never flash a skeleton. */
   .appear-late {
     animation: appear 150ms 150ms both;

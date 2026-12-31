@@ -1,6 +1,7 @@
 import type { Span } from "./queries.ts";
 
-type Attribute = Span["attributes"][number];
+export type Attribute = Span["attributes"][number];
+export type SpanEvent = Span["events"][number];
 type AttributeValue = NonNullable<Attribute["value"]>;
 
 const STATUS_ERROR = 2;
@@ -21,14 +22,19 @@ export function formatAttribute(value: AttributeValue | undefined): string {
 export function errorLabel({ statusCode, attributes, events }: Span) {
   if (statusCode !== STATUS_ERROR) return null;
 
-  const exception = events.find(({ name }) => name === "exception");
-  const reason =
-    find(attributes, "error.type") ??
-    find(exception?.attributes ?? [], "exception.type") ??
-    find(attributes, "http.response.status_code");
-  return reason ? formatAttribute(reason) : "error";
+  const exception = events.find(isException);
+  return (
+    findAttribute(attributes, "error.type") ||
+    findAttribute(exception?.attributes, "exception.type") ||
+    findAttribute(attributes, "http.response.status_code") ||
+    "error"
+  );
 }
 
-function find(attributes: Attribute[], key: string) {
-  return attributes.find((attribute) => attribute.key === key)?.value;
+export function isException({ name }: SpanEvent) {
+  return name === "exception";
+}
+
+export function findAttribute(attributes: Attribute[] = [], key: string) {
+  return formatAttribute(attributes.find((attribute) => attribute.key === key)?.value);
 }

@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
 import { useEffect, useState } from "react";
 import { CopyButton, ICON_BUTTON_CLASS } from "../../components/icon-button.tsx";
 import { Icon } from "../../components/icon.tsx";
 import { Message, Page } from "../../components/page.tsx";
+import { SpanDetails } from "../../components/span-details.tsx";
 import { TraceWaterfall, WaterfallSkeleton } from "../../components/trace-waterfall.tsx";
 import { errorLabel } from "../../lib/attributes.ts";
 import { formatDateTime, formatDuration, nanosToMillis } from "../../lib/format.ts";
@@ -35,6 +37,7 @@ function TracePage({ traceId }: { traceId: string }) {
   const { data: tree, isError, refetch } = useQuery(traceQuery(traceId));
   const [collapsed, setCollapsed] = useState<string[]>([]);
 
+  const selectedNode = selected === null ? undefined : tree?.nodes.get(selected);
   const position = traces?.findIndex((trace) => trace.traceId === traceId) ?? -1;
   const summary = traces?.[position];
   const name = summary?.name ?? tree?.roots[0]?.label ?? "Trace";
@@ -82,13 +85,37 @@ function TracePage({ traceId }: { traceId: string }) {
     >
       <main className="min-h-0 flex-1">
         {tree ? (
-          <TraceWaterfall
-            tree={tree}
-            selected={selected}
-            onSelect={select}
-            collapsed={collapsed}
-            onCollapsedChange={setCollapsed}
-          />
+          <Resizable autoSaveId="trace-details" className="h-full">
+            <ResizablePanel id="waterfall" minSize="320px" className="min-w-0">
+              <TraceWaterfall
+                tree={tree}
+                selected={selected}
+                onSelect={select}
+                collapsed={collapsed}
+                onCollapsedChange={setCollapsed}
+              />
+            </ResizablePanel>
+            {selectedNode && (
+              <>
+                <ResizableHandle
+                  aria-label="Resize details"
+                  className="w-px bg-line focus-visible:bg-focus data-dragging:bg-focus data-hovering:bg-focus"
+                />
+                <ResizablePanel
+                  id="details"
+                  defaultSize="392px"
+                  minSize="280px"
+                  className="min-w-0"
+                >
+                  <SpanDetails
+                    key={selectedNode.value}
+                    node={selectedNode}
+                    onClose={() => select(null)}
+                  />
+                </ResizablePanel>
+              </>
+            )}
+          </Resizable>
         ) : tree === null ? (
           <Message title="Trace not found">
             It may have been cleared, or its spans haven't arrived yet.
