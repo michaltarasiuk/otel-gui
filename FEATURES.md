@@ -37,7 +37,7 @@
 - [x] Repeated calls grouped under one row (`×24`)
 - [x] Span panel: error with stack trace, attributes, events, links, resource, JSON
 - [x] Newer and older trace
-- [ ] `f` zooms to the selected span
+- [x] `f` zooms to the selected span
 - [ ] Service colours that stay the same on every page and after a reload
 - [ ] Operation summary: how many times each operation ran and how long it took in total
 - [ ] Hints: repeated queries, calls that could run in parallel, time that no span covers

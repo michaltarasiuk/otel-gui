@@ -28,6 +28,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       [["c"], "Only the critical path"],
       [["s"], "Only the slowest 10%"],
       [["+", "-"], "Zoom in or out"],
+      [["f"], "Zoom to the selected span"],
       [["0"], "Reset zoom"],
       [["[", "]"], "Newer or older trace"],
       [["Esc"], "Close the details, then reset zoom"],

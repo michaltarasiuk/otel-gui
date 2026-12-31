@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { MIN_RANGE_MS, moveRange, zoomRange } from "./range.ts";
+import { MIN_RANGE_MS, moveRange, rangeAround, zoomRange } from "./range.ts";
 import type { TimeRange } from "./range.ts";
 
 const FULL: TimeRange = [0, 100];
@@ -15,6 +15,12 @@ test("stays inside the trace", () => {
   expect(zoomRange([20, 80], 10, 0.5, FULL)).toEqual(FULL);
   expect(moveRange([80, 90], 5, FULL)).toEqual([90, 100]);
   expect(moveRange([10, 20], -5, FULL)).toEqual([0, 10]);
+});
+
+test("shows a span with some space around it", () => {
+  expect(rangeAround([40, 48], FULL)).toEqual([39, 49]);
+  expect(rangeAround([0, 8], FULL)).toEqual([0, 10]);
+  expect(rangeAround(FULL, FULL)).toEqual(FULL);
 });
 
 test("stops zooming in at the smallest range", () => {
