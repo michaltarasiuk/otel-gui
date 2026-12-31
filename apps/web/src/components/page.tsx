@@ -26,3 +26,12 @@ export function Page({ path, aside, status, children }: PageProps) {
     </div>
   );
 }
+
+export function Message({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="mx-auto max-w-2xl px-4 pt-24 text-muted">
+      <h2 className="mb-1 text-sm font-semibold text-ink">{title}</h2>
+      {children}
+    </div>
+  );
+}

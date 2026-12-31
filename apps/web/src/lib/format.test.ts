@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { formatDuration, formatRecentTime } from "./format.ts";
 
 test.each([
-  [0, "0 ns"],
+  [0, "0 ms"],
   [0.0005, "500 ns"],
   [0.001, "1.00 µs"],
   [0.9999, "1.00 ms"],

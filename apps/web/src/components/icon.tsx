@@ -1,9 +1,19 @@
 const PATHS = {
+  check: "M4.5 10.5l3.5 3.5 7.5-8",
+  chevronDown: "M6 8l4 4 4-4",
+  chevronRight: "M8 6l4 4-4 4",
+  chevronUp: "M6 12l4-4 4 4",
+  close: "M5.5 5.5l9 9M14.5 5.5l-9 9",
+  collapse: "M6 4l4 4 4-4M6 16l4-4 4 4",
+  copy: "M7.5 7.5h8v8h-8zM12.5 7.5v-3h-8v8h3",
   error: "M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM10 6.5v4M10 13.4v.1",
+  expand: "M6 8l4-4 4 4M6 12l4 4 4-4",
 };
 
+export type IconName = keyof typeof PATHS;
+
 interface IconProps {
-  name: keyof typeof PATHS;
+  name: IconName;
   size?: number;
 }
 

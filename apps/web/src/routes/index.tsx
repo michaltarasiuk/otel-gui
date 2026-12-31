@@ -1,9 +1,9 @@
 import { LOOPBACK_HOST, OTLP_HTTP_DEFAULT_PORT } from "@otel-gui/api/constants";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { SkeletonBox } from "skullet/react";
 import { Icon } from "../components/icon.tsx";
-import { Page } from "../components/page.tsx";
+import { Message, Page } from "../components/page.tsx";
 import { ServiceName } from "../components/service-name.tsx";
 import { formatDuration, formatRecentTime, nanosToMillis } from "../lib/format.ts";
 import { tracesQuery } from "../lib/queries.ts";
@@ -67,15 +67,6 @@ function Status({ traces, isError }: { traces?: TraceSummary[]; isError: boolean
   );
 }
 
-function Message({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="mx-auto max-w-2xl px-4 pt-24 text-muted">
-      <h2 className="mb-1 text-sm font-semibold text-ink">{title}</h2>
-      {children}
-    </div>
-  );
-}
-
 function TraceTable({ traces }: { traces?: TraceSummary[] }) {
   return (
     <table className="w-full min-w-190 table-fixed border-separate border-spacing-0 text-left tabular-nums [&_td]:h-7.5 [&_td]:border-b [&_td]:border-grid [&_td]:px-3">
@@ -110,12 +101,20 @@ function TraceTable({ traces }: { traces?: TraceSummary[] }) {
 
 function TraceRow({ trace }: { trace: TraceSummary }) {
   return (
-    <tr className="hover:bg-hover">
+    <tr className="relative hover:bg-hover">
       <td className="text-muted">{formatRecentTime(trace.startTimeUnixNano)}</td>
       <td>
         <ServiceName service={trace.service} />
       </td>
-      <td className="truncate font-medium">{trace.name}</td>
+      <td className="truncate font-medium">
+        <Link
+          to="/traces/$traceId"
+          params={{ traceId: trace.traceId }}
+          className="after:absolute after:inset-0"
+        >
+          {trace.name}
+        </Link>
+      </td>
       <td className="text-right">{formatDuration(nanosToMillis(trace.durationNano))}</td>
       <td className="text-right">{trace.spanCount}</td>
       <td>

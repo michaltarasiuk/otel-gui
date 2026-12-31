@@ -59,6 +59,10 @@
     --service: #3b8fd1;
     --service-soft: #d8eaf9;
   }
+  .service-error {
+    --service: var(--color-error);
+    --service-soft: #fbdfe7;
+  }
   .service-yellow {
     --service: #b08a00;
     --service-soft: #f7ebbd;

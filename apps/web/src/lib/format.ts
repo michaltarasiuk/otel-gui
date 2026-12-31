@@ -1,5 +1,5 @@
 const NANOS_PER_MILLI = 1_000_000;
-const UNITS = [
+export const DURATION_UNITS = [
   { name: "s", milliseconds: 1000 },
   { name: "ms", milliseconds: 1 },
   { name: "µs", milliseconds: 0.001 },
@@ -24,7 +24,9 @@ export function formatDuration(milliseconds: number) {
 
   // Round first, so 999.9 µs becomes 1.00 ms and not 1000 µs.
   const rounded = Number(milliseconds.toPrecision(3));
-  const unit = UNITS.find((candidate) => rounded >= candidate.milliseconds);
+  if (rounded === 0) return "0 ms";
+
+  const unit = DURATION_UNITS.find((candidate) => rounded >= candidate.milliseconds);
   if (unit) {
     return `${(rounded / unit.milliseconds).toPrecision(3)} ${unit.name}`;
   } else {

@@ -3,7 +3,7 @@
 ## Next
 
 - [x] Trace list page, using `GET /api/traces`
-- [ ] Single-trace waterfall, using `GET /api/traces/:traceId`, including spans whose parent never arrived
+- [x] Single-trace waterfall, using `GET /api/traces/:traceId`, including spans whose parent never arrived
 - [ ] "Clear traces" button and endpoint, because the database only grows
 
 ## Once the UI is in use
