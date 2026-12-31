@@ -72,6 +72,15 @@ it("summarizes a trace", async () => {
   ]);
 });
 
+it("accepts text with half of an emoji, which JavaScript sends after cutting it", async () => {
+  const { tracer, finishedSpans } = createSdk();
+  tracer.startSpan("whole").end();
+  tracer.startSpan("cut").setAttribute("title", "Party 🎉".slice(0, -1)).end();
+  await exportSpans("json", url, await finishedSpans());
+
+  expect((await listNames({})).toSorted()).toEqual(["cut", "whole"]);
+});
+
 it("lists the newest trace first", async () => {
   const { tracer, finishedSpans } = createSdk();
   tracer.startSpan("older", { startTime: [1, 0] }).end([2, 0]);

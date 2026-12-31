@@ -11,6 +11,11 @@ it("replaces the parts that change between messages", () => {
   );
 });
 
+it("finds one pattern for long messages with numbers of different length", () => {
+  const messages = [9, 10, 100].map((id) => `Order ${id} failed: ${"because ".repeat(90)}`);
+  expect(new Set(messages.map(messagePattern)).size).toBe(1);
+});
+
 it("keeps ordinary words", () => {
   expect(messagePattern("Can't connect, the server didn't answer")).toBe(
     "Can't connect, the server didn't answer",

@@ -64,6 +64,7 @@ const ListedLogsQuery = LogFiltersQuery.extend({
 });
 
 const MetricQuery = z.object({
+  kind: z.enum(["gauge", "counter", "sum", "histogram"]).optional(),
   name: z.string(),
   groupBy: z.string().optional(),
   from: TimeLimit,

@@ -146,12 +146,16 @@ export function openDatabase(path: string) {
       kind TEXT NOT NULL,
       unit TEXT NOT NULL,
       description TEXT NOT NULL,
-      is_monotonic INTEGER NOT NULL,
       is_delta INTEGER NOT NULL,
       service TEXT NOT NULL,
+      scope_name TEXT NOT NULL,
+      scope_version TEXT NOT NULL,
       attributes TEXT NOT NULL,
       resource_attributes TEXT NOT NULL,
-      UNIQUE (project_id, name, kind, service, attributes, resource_attributes)
+      UNIQUE (
+        project_id, name, kind, is_delta, service, scope_name, scope_version, attributes,
+        resource_attributes
+      )
     ) STRICT;
     CREATE TABLE IF NOT EXISTS metric_points (
       series_id INTEGER NOT NULL REFERENCES metric_series (id) ON DELETE CASCADE,

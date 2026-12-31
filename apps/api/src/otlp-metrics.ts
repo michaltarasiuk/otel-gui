@@ -1,3 +1,4 @@
+import * as z from "zod";
 import type { ExportMetricsServiceRequest } from "./gen/opentelemetry/proto/collector/metrics/v1/metrics_service_pb.js";
 import type { KeyValue } from "./gen/opentelemetry/proto/common/v1/common_pb.js";
 import { AggregationTemporality } from "./gen/opentelemetry/proto/metrics/v1/metrics_pb.js";
@@ -18,7 +19,7 @@ import {
 } from "./otlp.ts";
 import type { Violation } from "./otlp.ts";
 
-export type MetricKind = "gauge" | "sum" | "histogram";
+export type MetricKind = "gauge" | "counter" | "sum" | "histogram";
 export type PointRow = SeriesRow & PointValues & PointTimes;
 
 export interface SeriesRow {
@@ -26,9 +27,10 @@ export interface SeriesRow {
   kind: MetricKind;
   unit: string;
   description: string;
-  isMonotonic: number;
   isDelta: number;
   service: string;
+  scopeName: string;
+  scopeVersion: string;
   attributes: string;
   resourceAttributes: string;
 }
@@ -62,6 +64,11 @@ export interface StoredExemplar {
 }
 
 const NO_RECORDED_VALUE = 1;
+const ValidPoint = z.object({
+  timeUnixNano: unixNano,
+  startTimeUnixNano: z.int64("must be below 2^63"),
+  count: z.int64("must be below 2^63").optional(),
+});
 const NO_BUCKETS = { count: null, min: null, max: null, bounds: "[]", buckets: "[]" };
 
 export function parseMetrics({ resourceMetrics }: ExportMetricsServiceRequest) {
@@ -71,17 +78,17 @@ export function parseMetrics({ resourceMetrics }: ExportMetricsServiceRequest) {
 
   for (const [r, { resource, scopeMetrics }] of resourceMetrics.entries()) {
     const resourceFields = describeResource(resource);
-    for (const [s, { metrics }] of scopeMetrics.entries()) {
+    for (const [s, { scope, metrics }] of scopeMetrics.entries()) {
       for (const [m, metric] of metrics.entries()) {
         const series = describeMetric(metric);
         for (const [i, point] of (metric.data.value?.dataPoints ?? []).entries()) {
-          const { error } = unixNano.safeParse(point.timeUnixNano);
+          const { error } = ValidPoint.safeParse(point);
           const values = valuesOf(point);
           if (error) {
             rejectedPoints += 1;
             if (violations.length < MAX_REPORTED_VIOLATIONS) {
               violations.push({
-                field: `resourceMetrics[${r}].scopeMetrics[${s}].metrics[${m}].dataPoints[${i}].timeUnixNano`,
+                field: `resourceMetrics[${r}].scopeMetrics[${s}].metrics[${m}].dataPoints[${i}].${error.issues[0]!.path.join(".")}`,
                 description: error.issues[0]!.message,
               });
             }
@@ -89,6 +96,8 @@ export function parseMetrics({ resourceMetrics }: ExportMetricsServiceRequest) {
             points.push({
               ...series,
               ...resourceFields,
+              scopeName: scope?.name ?? "",
+              scopeVersion: scope?.version ?? "",
               ...values,
               attributes: sortedJson(point.attributes),
               timeUnixNano: point.timeUnixNano,
@@ -106,15 +115,23 @@ export function parseMetrics({ resourceMetrics }: ExportMetricsServiceRequest) {
 function describeMetric({ name, unit, description, data }: Metric) {
   const temporality =
     data.value && "aggregationTemporality" in data.value ? data.value.aggregationTemporality : null;
-  const kind: MetricKind = data.case === "gauge" || data.case === "sum" ? data.case : "histogram";
   return {
     name,
-    kind,
+    kind: kindOf(data),
     unit,
     description,
-    isMonotonic: Number(data.case === "sum" && data.value.isMonotonic),
     isDelta: Number(temporality === AggregationTemporality.DELTA),
   };
+}
+
+function kindOf(data: Metric["data"]): MetricKind {
+  if (data.case === "gauge") {
+    return "gauge";
+  } else if (data.case === "sum") {
+    return data.value.isMonotonic ? "counter" : "sum";
+  } else {
+    return "histogram";
+  }
 }
 
 function valuesOf(point: DataPoint): PointValues | null {

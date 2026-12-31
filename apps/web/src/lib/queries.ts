@@ -94,10 +94,13 @@ export function metricsQuery() {
   });
 }
 
-export function metricQuery(name: string, { groupBy, last, from, to }: MetricFilters) {
-  return liveQuery(["metrics", name, { groupBy, last, from, to }], async () => {
+export function metricQuery(
+  { name, kind }: MetricSummary,
+  { groupBy, last, from, to }: MetricFilters,
+) {
+  return liveQuery(["metrics", name, kind, { groupBy, last, from, to }], async () => {
     const res = await api.metrics.data.$get({
-      query: { name, groupBy, ...timeLimits({ last, from, to }) },
+      query: { name, kind, groupBy, ...timeLimits({ last, from, to }) },
     });
     if (!res.ok) throw new Error(`API responded with ${res.status}`);
     return (await res.json()).metric;

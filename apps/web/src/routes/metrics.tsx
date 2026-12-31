@@ -29,7 +29,9 @@ function MetricsPage() {
     words.every((word) => `${name} ${description}`.toLowerCase().includes(word)),
   );
   const selected =
-    filters.name === undefined ? metrics?.[0] : metrics?.find(({ name }) => name === filters.name);
+    filters.name === undefined
+      ? metrics?.[0]
+      : metrics?.find(({ name, kind }) => name === filters.name && kind === (filters.kind ?? kind));
 
   function changeFilters(changed: MetricFilters) {
     void navigate({ search: changed, replace: true });
@@ -71,7 +73,7 @@ function MetricsPage() {
       ) : (
         <Resizable autoSaveId="metrics" className="min-h-0 flex-1">
           <ResizablePanel id="metrics" defaultSize="320px" minSize="200px" className="min-w-0">
-            <MetricList metrics={found ?? []} filters={filters} selected={selected?.name} />
+            <MetricList metrics={found ?? []} filters={filters} selected={selected} />
           </ResizablePanel>
           <ResizableHandle
             aria-label="Resize the list"
@@ -81,7 +83,7 @@ function MetricsPage() {
             <main className="h-full">
               {selected ? (
                 <MetricDetails
-                  key={selected.name}
+                  key={`${selected.name} ${selected.kind}`}
                   summary={selected}
                   filters={filters}
                   onFiltersChange={changeFilters}
@@ -111,7 +113,7 @@ function MetricsPage() {
 interface MetricListProps {
   metrics: MetricSummary[];
   filters: MetricFilters;
-  selected?: string;
+  selected?: MetricSummary;
 }
 
 function MetricList({ metrics, filters, selected }: MetricListProps) {
@@ -122,13 +124,13 @@ function MetricList({ metrics, filters, selected }: MetricListProps) {
     <nav aria-label="Metrics" className="h-full overflow-auto">
       <ul ref={list}>
         {metrics.map(({ name, kind }) => (
-          <li key={name}>
+          <li key={`${name} ${kind}`}>
             <Link
               data-row
               to="/metrics"
-              search={{ name, last: filters.last, from: filters.from, to: filters.to }}
+              search={{ name, kind, last: filters.last, from: filters.from, to: filters.to }}
               replace
-              data-selected={name === selected || undefined}
+              data-selected={(name === selected?.name && kind === selected.kind) || undefined}
               className="flex h-7.75 items-center gap-3 border-b border-grid px-3.5 hover:bg-hover data-selected:bg-selected"
             >
               <span className="min-w-0 flex-1 truncate font-mono text-small" title={name}>

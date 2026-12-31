@@ -62,7 +62,7 @@ export function createMetricSdk(format: keyof typeof METRIC_EXPORTERS, url: stri
       new PeriodicExportingMetricReader({ exporter: new METRIC_EXPORTERS[format]({ url }) }),
     ],
   });
-  return { meter: provider.getMeter("test"), send: () => provider.shutdown() };
+  return { provider, meter: provider.getMeter("test"), send: () => provider.shutdown() };
 }
 
 export function exportLogs(

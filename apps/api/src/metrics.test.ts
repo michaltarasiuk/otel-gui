@@ -1,3 +1,4 @@
+import { setTimeout } from "node:timers/promises";
 import { hc } from "hono/client";
 import type { InferRequestType } from "hono/client";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -64,10 +65,17 @@ describe.each(["json", "protobuf"] as const)(
       meter.createCounter("orders", { unit: "{order}", description: "Orders placed" }).add(3);
       meter.createHistogram("request.duration", { unit: "ms" }).record(20);
       meter.createGauge("queue.size").record(7);
+      await setTimeout(5);
       await sendAll();
 
       expect(await listMetrics()).toEqual([
-        { name: "orders", kind: "sum", unit: "{order}", description: "Orders placed", series: 1 },
+        {
+          name: "orders",
+          kind: "counter",
+          unit: "{order}",
+          description: "Orders placed",
+          series: 1,
+        },
         { name: "queue.size", kind: "gauge", unit: "", description: "", series: 1 },
         { name: "request.duration", kind: "histogram", unit: "ms", description: "", series: 1 },
       ]);
@@ -159,9 +167,13 @@ it("reads percentiles and exemplars from a histogram", async () => {
 
   const metric = await readMetric({ name: "duration" });
 
-  expect(metric?.groups[0]?.points).toMatchObject([
-    { value: 10, average: 12, p50: 10, p95: 19, p99: 19.8 },
-  ]);
+  expect(metric?.groups[0]?.points.at(0)).toMatchObject({
+    value: 10,
+    average: 12,
+    p50: 10,
+    p95: 19,
+    p99: 19.8,
+  });
   expect(metric?.exemplars).toEqual([
     { time: 1_009_000, value: 18, traceId: "a".repeat(32), spanId: "b".repeat(16) },
   ]);
@@ -178,7 +190,161 @@ it("reads percentiles from an exponential histogram", async () => {
     },
   });
 
-  expect((await readMetric({ name: "duration" }))?.groups[0]?.points).toMatchObject([{ p50: 3 }]);
+  expect((await readMetric({ name: "duration" }))?.groups[0]?.points.at(0)).toMatchObject({
+    p50: 3,
+  });
+});
+
+function counter(name: string, dataPoints: object[], aggregationTemporality = 2) {
+  return { name, sum: { isMonotonic: true, aggregationTemporality, dataPoints } };
+}
+
+function pool(stringValue: string, asInt: number) {
+  return { asInt, attributes: [{ key: "pool", value: { stringValue } }] };
+}
+
+function withExemplars(name: string, start: number) {
+  return point(2000, {
+    asInt: 1,
+    ...route(name),
+    exemplars: Array.from({ length: 400 }, (_, i) => ({
+      timeUnixNano: String((start + i) * SECOND),
+      asInt: 1,
+      traceId: "a".repeat(32),
+      spanId: "b".repeat(16),
+    })),
+  });
+}
+
+function every(seconds: number, count: number, valueAt: (second: number) => number) {
+  return Array.from({ length: count }, (_, i) => {
+    const second = 1000 + (i + 1) * seconds;
+    return point(second, { asInt: valueAt(second) });
+  });
+}
+
+async function values(query: MetricQuery) {
+  const metric = await readMetric(query);
+  return metric?.groups[0]?.points.map(({ value }) => Number(value?.toFixed(3)));
+}
+
+it("keeps metrics of two instrumentation scopes apart", async () => {
+  const { meter, provider, send: sendAll } = createMetricSdk("json", url);
+  meter.createCounter("requests").add(1000);
+  provider.getMeter("db").createCounter("requests").add(10);
+  await sendAll();
+
+  expect(await listMetrics()).toMatchObject([{ name: "requests", series: 2 }]);
+});
+
+it("shows a steady counter as a steady rate, however it is zoomed", async () => {
+  await send(
+    counter(
+      "steady",
+      every(60, 120, (second) => second - 1000),
+    ),
+  );
+  const inside = { from: String(1_630_000), to: String(1_930_000) };
+
+  expect(new Set(await values({ name: "steady" }))).toEqual(new Set([1]));
+  expect(new Set(await values({ name: "steady", ...inside }))).toEqual(new Set([1]));
+
+  await send(
+    counter(
+      "often",
+      every(10, 725, (second) => second - 1000),
+    ),
+  );
+  expect(new Set(await values({ name: "often" }))).toEqual(new Set([1]));
+});
+
+it("doesn't take a total with an unknown start for an increase", async () => {
+  const dataPoints = [0, 10, 20].map((second) => point(1000 + second, { asInt: 1e6 + second }));
+  await send(counter("requests", dataPoints));
+
+  expect(new Set(await values({ name: "requests" }))).toEqual(new Set([1]));
+});
+
+it("adds up series that are sent at different intervals", async () => {
+  await send({
+    name: "connections",
+    sum: {
+      aggregationTemporality: 2,
+      dataPoints: [
+        ...Array.from({ length: 31 }, (_, i) => point(1000 + i * 10, pool("often", 5))),
+        ...Array.from({ length: 6 }, (_, i) => point(1000 + i * 60, pool("rarely", 100))),
+      ],
+    },
+  });
+
+  expect(new Set(await values({ name: "connections" }))).toEqual(new Set([105]));
+});
+
+it("reads a metric whose sender switched from changes to totals", async () => {
+  await send(counter("jobs", [point(1010, { asInt: 50 })], 1));
+  const totals = [1040, 1050, 1060].map((second) => ({
+    ...point(second, { asInt: 100 }),
+    startTimeUnixNano: String(1030 * SECOND),
+  }));
+  await send(counter("jobs", totals));
+
+  const points = (await readMetric({ name: "jobs" }))?.groups[0]?.points ?? [];
+  const at = (second: number) => points.find(({ time }) => time === second * 1000)?.value;
+  expect([at(1000), at(1030), at(1040), at(1050)]).toEqual([5, 10, 0, 0]);
+});
+
+it("doesn't mix metrics of different kinds under one name", async () => {
+  await send({ name: "queue", gauge: { dataPoints: [point(1010, { asInt: 5 })] } });
+  await send({
+    name: "queue",
+    histogram: { aggregationTemporality: 2, dataPoints: [point(1010, { count: 10, sum: 5000 })] },
+  });
+
+  expect(await listMetrics()).toMatchObject([{ kind: "gauge" }, { kind: "histogram" }]);
+  expect(await values({ name: "queue", kind: "gauge" })).toEqual([5]);
+  expect(
+    (await readMetric({ name: "queue", kind: "histogram" }))?.groups[0]?.points[0],
+  ).toMatchObject({ average: 500 });
+});
+
+it("rejects only the points with numbers that don't fit", async () => {
+  const tooLarge = String(2n ** 64n - 1n);
+  const res = await send({
+    name: "duration",
+    histogram: {
+      aggregationTemporality: 2,
+      dataPoints: [
+        point(1010, { count: 1, sum: 1 }),
+        point(1020, { count: tooLarge, sum: 1 }),
+        { ...point(1030, { count: 1, sum: 1 }), startTimeUnixNano: tooLarge },
+      ],
+    },
+  });
+
+  expect(res.status).toBe(200);
+  expect(await res.json()).toMatchObject({ partialSuccess: { rejectedDataPoints: "2" } });
+  expect(await listMetrics()).toMatchObject([{ name: "duration" }]);
+});
+
+it("keeps the newest exemplars of all series", async () => {
+  await send({
+    name: "size",
+    gauge: { dataPoints: [withExemplars("/busy", 1500), withExemplars("/quiet", 1100)] },
+  });
+
+  const times = (await readMetric({ name: "size", from: "1000000" }))?.exemplars.map(
+    ({ time }) => time,
+  );
+  expect([times?.length, times?.at(0), times?.at(-1)]).toEqual([300, 1_600_000, 1_899_000]);
+});
+
+it("shows no average when a histogram was sent without a sum", async () => {
+  await send({
+    name: "duration",
+    histogram: { aggregationTemporality: 2, dataPoints: [point(1010, { count: 10 })] },
+  });
+
+  expect((await readMetric({ name: "duration" }))?.groups[0]?.points[0]?.average).toBeNull();
 });
 
 it("reads only the requested time range", async () => {

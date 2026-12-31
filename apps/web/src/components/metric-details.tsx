@@ -23,7 +23,7 @@ export function MetricDetails(props: MetricDetailsProps) {
   const { summary, filters, onFiltersChange, onOpenTrace } = props;
   const { name, unit, kind, description } = summary;
   const { groupBy, stat = "percentiles" } = filters;
-  const { data: metric } = useQuery(metricQuery(name, filters));
+  const { data: metric } = useQuery(metricQuery(summary, filters));
   const lines = metric ? linesOf(metric, stat, groupBy) : [];
   const isRate = metric?.isRate || (kind === "histogram" && stat === "rate");
   const showsDurations = kind === "histogram" && stat !== "rate";

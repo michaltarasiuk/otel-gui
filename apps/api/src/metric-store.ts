@@ -2,13 +2,14 @@ import type { Database } from "better-sqlite3";
 import { attributeText } from "./attributes.ts";
 import { addServices } from "./db.ts";
 import type { KeyValueJson } from "./gen/opentelemetry/proto/common/v1/common_pb.js";
-import { histogramRange, millisToNanos } from "./histogram.ts";
-import { changesOf, mergeBuckets, percentile } from "./metric-math.ts";
+import { histogramRange, millisToNanos, NANOS_PER_MILLI } from "./histogram.ts";
+import { changesOf, mergeBuckets, percentile, portion, spreadOverSteps } from "./metric-math.ts";
 import type { Change, Sample } from "./metric-math.ts";
 import type { MetricKind, PointRow, SeriesRow, StoredExemplar } from "./otlp-metrics.ts";
 
 export interface MetricFilters {
   name: string;
+  kind?: MetricKind;
   groupBy?: string;
   from?: number;
   to?: number;
@@ -23,9 +24,8 @@ export interface MetricPoint {
   p99: number | null;
 }
 
-interface StoredSeries extends Omit<SeriesRow, "isMonotonic" | "isDelta"> {
+interface StoredSeries extends Omit<SeriesRow, "isDelta"> {
   id: bigint;
-  isMonotonic: bigint;
   isDelta: bigint;
 }
 
@@ -50,6 +50,8 @@ interface Series {
 
 const MAX_GROUPS = 5;
 const MAX_EXEMPLARS = 300;
+const MAX_MISSED_GAPS = 1.5;
+const MIN_COVERED_MS = 1000;
 const SERVICE_KEY = "service.name";
 const POINT_COLUMNS = `
   series_id AS seriesId,
@@ -60,11 +62,11 @@ const POINT_COLUMNS = `
 export function insertPoints(db: Database, projectId: string, points: PointRow[]) {
   const addSeries = db.prepare(`
     INSERT OR IGNORE INTO metric_series (
-      project_id, name, kind, unit, description, is_monotonic, is_delta, service, attributes,
-      resource_attributes
+      project_id, name, kind, unit, description, is_delta, service, scope_name, scope_version,
+      attributes, resource_attributes
     ) VALUES (
-      @projectId, @name, @kind, @unit, @description, @isMonotonic, @isDelta, @service, @attributes,
-      @resourceAttributes
+      @projectId, @name, @kind, @unit, @description, @isDelta, @service, @scopeName, @scopeVersion,
+      @attributes, @resourceAttributes
     )
   `);
   const addPoint = db.prepare(`
@@ -76,7 +78,8 @@ export function insertPoints(db: Database, projectId: string, points: PointRow[]
       id, @timeUnixNano, @startTimeUnixNano, @value, @count, @min, @max, @bounds, @buckets,
       @exemplars
     FROM metric_series
-    WHERE project_id = @projectId AND name = @name AND kind = @kind AND service = @service
+    WHERE project_id = @projectId AND name = @name AND kind = @kind AND is_delta = @isDelta
+      AND service = @service AND scope_name = @scopeName AND scope_version = @scopeVersion
       AND attributes = @attributes AND resource_attributes = @resourceAttributes
   `);
   db.transaction(() => {
@@ -97,23 +100,25 @@ export function listMetrics(db: Database, projectId: string) {
       `SELECT name, kind, unit, description, count(*) AS series
       FROM metric_series
       WHERE project_id = ?
-      GROUP BY name
-      ORDER BY name`,
+      GROUP BY name, kind
+      ORDER BY name, kind`,
     )
     .all(projectId)
     .map((metric) => ({ ...metric, series: Number(metric.series) }));
 }
 
 export function readMetric(db: Database, projectId: string, filters: MetricFilters) {
-  const stored = db
+  const named = db
     .prepare<[string, string], StoredSeries>(
       `SELECT
-        id, name, kind, unit, description, is_monotonic AS isMonotonic, is_delta AS isDelta,
-        service, attributes, resource_attributes AS resourceAttributes
+        id, name, kind, unit, description, is_delta AS isDelta, service, scope_name AS scopeName,
+        scope_version AS scopeVersion, attributes, resource_attributes AS resourceAttributes
       FROM metric_series
       WHERE project_id = ? AND name = ?`,
     )
     .all(projectId, filters.name);
+  const kind = filters.kind ?? named[0]?.kind;
+  const stored = named.filter((series) => series.kind === kind);
   const [first] = stored;
   if (!first) return null;
 
@@ -128,6 +133,64 @@ export function readMetric(db: Database, projectId: string, filters: MetricFilte
   if (limits.first === null || limits.last === null) return null;
 
   const rough = histogramRange(limits.first, limits.last, filters);
+  const roughPoints = readPoints(db, ids, rough);
+  const range = histogramRange(limits.first, limits.last, filters, usualGap(roughPoints));
+  const pointsOf =
+    range.from === rough.from && range.to === rough.to ? roughPoints : readPoints(db, ids, range);
+  const newest = Math.min(Number(limits.last) / Number(NANOS_PER_MILLI), range.to);
+  const isInRange = ({ time }: { time: number }) => time >= range.from && time < range.to;
+
+  const series = stored.map((description): Series => {
+    const samples = (pointsOf.get(description.id) ?? []).map(toSample);
+    const gap = usualGap(new Map([[description.id, samples]])) * MAX_MISSED_GAPS;
+    const isDelta = description.isDelta === 1n;
+    const changes = changesOf(samples, isDelta);
+    return {
+      group: groupOf(description, filters.groupBy),
+      samples: repeatInGaps(samples, range.step, gap, newest).filter(isInRange),
+      changes: (isDelta ? changes : continueUntil(changes, gap, newest))
+        .flatMap((change) => spreadOverSteps(change, range.step))
+        .filter(isInRange),
+    };
+  });
+  const oldest = series
+    .flatMap(({ changes }) => changes.slice(0, 1))
+    .reduce((earliest, { time }) => Math.min(earliest, time), Infinity);
+  const coveredSeconds = (time: number) => {
+    const covered = Math.min(time + range.step, newest) - Math.max(time, oldest);
+    return Math.min(range.step, Math.max(covered, MIN_COVERED_MS)) / 1000;
+  };
+  const pointsFrom = {
+    gauge: summarizeGauge,
+    counter: summarizeRate,
+    sum: summarizeTotal,
+    histogram: summarizeHistogram,
+  }[first.kind];
+  const groups = [...Map.groupBy(series, ({ group }) => group)]
+    .map(([name, members]) => ({ name, points: pointsFrom(members, range.step, coveredSeconds) }))
+    .filter((group) => group.points.length > 0)
+    .toSorted((a, b) => size(b.points) - size(a.points));
+
+  return {
+    ...range,
+    name: first.name,
+    kind: first.kind,
+    unit: first.unit,
+    description: first.description,
+    isRate: first.kind === "counter",
+    keys: groupKeys(stored),
+    groupCount: groups.length,
+    groups: groups.slice(0, MAX_GROUPS),
+    exemplars: [...pointsOf.values()]
+      .flat()
+      .flatMap(({ exemplars }) => JSON.parse(exemplars) as StoredExemplar[])
+      .filter(isInRange)
+      .toSorted((a, b) => a.time - b.time)
+      .slice(-MAX_EXEMPLARS),
+  };
+}
+
+function readPoints(db: Database, ids: string, { from, to }: { from: number; to: number }) {
   const points = db
     .prepare<Record<string, unknown>, StoredPoint>(
       `SELECT ${POINT_COLUMNS}
@@ -144,53 +207,8 @@ export function readMetric(db: Database, projectId: string, filters: MetricFilte
         )
       ORDER BY series_id, time_unix_nano`,
     )
-    .all({ ids, from: millisToNanos(rough.from), to: millisToNanos(rough.to) });
-
-  const pointsOf = Map.groupBy(points, ({ seriesId }) => seriesId);
-  const range = histogramRange(
-    limits.first,
-    limits.last,
-    filters,
-    usualGap([...pointsOf.values()]),
-  );
-  const isInRange = ({ time }: { time: number }) => time >= range.from && time < range.to;
-
-  const series = stored.map((description): Series => {
-    const samples = (pointsOf.get(description.id) ?? []).map(toSample);
-    return {
-      group: groupOf(description, filters.groupBy),
-      samples: samples.filter(isInRange),
-      changes: changesOf(samples, description.isDelta === 1n).filter(isInRange),
-    };
-  });
-  const pointsFrom =
-    first.kind === "histogram"
-      ? summarizeHistogram
-      : first.kind === "sum" && first.isMonotonic === 1n
-        ? summarizeRate
-        : first.kind === "sum"
-          ? summarizeTotal
-          : summarizeGauge;
-  const groups = [...Map.groupBy(series, ({ group }) => group)]
-    .map(([name, members]) => ({ name, points: pointsFrom(members, range.step) }))
-    .filter((group) => group.points.length > 0)
-    .toSorted((a, b) => size(b.points) - size(a.points));
-
-  return {
-    ...range,
-    name: first.name,
-    kind: first.kind,
-    unit: first.unit,
-    description: first.description,
-    isRate: first.kind === "sum" && first.isMonotonic === 1n,
-    keys: groupKeys(stored),
-    groupCount: groups.length,
-    groups: groups.slice(0, MAX_GROUPS),
-    exemplars: points
-      .flatMap(({ exemplars }) => JSON.parse(exemplars) as StoredExemplar[])
-      .filter(isInRange)
-      .slice(-MAX_EXEMPLARS),
-  };
+    .all({ ids, from: millisToNanos(from), to: millisToNanos(to) });
+  return Map.groupBy(points, ({ seriesId }) => seriesId);
 }
 
 export function deleteOldPoints(db: Database, projectId: string, maxPoints: number) {
@@ -206,6 +224,28 @@ export function deleteOldPoints(db: Database, projectId: string, maxPoints: numb
       WHERE project_id = ? AND id NOT IN (SELECT series_id FROM metric_points)
     `).run(projectId);
   })();
+}
+
+function repeatInGaps(samples: Sample[], step: number, maxGap: number, newest: number) {
+  return samples.flatMap((sample, i) => {
+    const next = samples[i + 1];
+    const firstMissing = (Math.floor(sample.time / step) + 1) * step;
+    const nextStep = next === undefined ? newest : Math.floor(next.time / step) * step - 1;
+    const last = Math.min(nextStep, sample.time + maxGap);
+    const missing = Math.max(Math.floor((last - firstMissing) / step) + 1, 0);
+    return [
+      sample,
+      ...Array.from({ length: missing }, (_, j) => ({ ...sample, time: firstMissing + j * step })),
+    ];
+  });
+}
+
+function continueUntil(changes: Change[], maxGap: number, newest: number) {
+  const last = changes.at(-1);
+  const missing = last === undefined ? 0 : Math.min(newest - last.time, maxGap);
+  return last && missing > 0
+    ? [...changes, { ...portion(last, missing / 1000), time: last.time + missing }]
+    : changes;
 }
 
 function summarizeGauge(members: Series[], step: number) {
@@ -226,21 +266,26 @@ function summarizeTotal(members: Series[], step: number) {
   );
 }
 
-function summarizeRate(members: Series[], step: number) {
+function summarizeRate(members: Series[], step: number, coveredSeconds: (time: number) => number) {
   return summarize(
     members,
     step,
     ({ changes }) => changes,
-    (changes) => total(changes.map(perSecond(step, (change) => change.value))),
+    (changes, time) => total(changes.flat().map(({ value }) => value)) / coveredSeconds(time),
   );
 }
 
-function summarizeHistogram(members: Series[], step: number): MetricPoint[] {
+function summarizeHistogram(
+  members: Series[],
+  step: number,
+  coveredSeconds: (time: number) => number,
+): MetricPoint[] {
   return bucketize(members, step, ({ changes }) => changes).flatMap(({ time, bySeries }) => {
     const changes = bySeries.flat();
     const count = total(changes.map((change) => change.count));
     if (count === 0) return [];
 
+    const sum = total(changes.map(({ value }) => value));
     const buckets = mergeBuckets(changes);
     const lowest = extreme(
       changes.map(({ min }) => min),
@@ -253,8 +298,8 @@ function summarizeHistogram(members: Series[], step: number): MetricPoint[] {
     return [
       {
         time,
-        value: total(bySeries.map(perSecond(step, (change) => change.count))),
-        average: total(changes.map((change) => change.value)) / count,
+        value: count / coveredSeconds(time),
+        average: Number.isNaN(sum) ? null : sum / count,
         p50: percentile(buckets, 0.5, lowest, highest),
         p95: percentile(buckets, 0.95, lowest, highest),
         p99: percentile(buckets, 0.99, lowest, highest),
@@ -267,11 +312,11 @@ function summarize<Item extends { time: number }>(
   members: Series[],
   step: number,
   itemsOf: (series: Series) => Item[],
-  valueOf: (bySeries: Item[][]) => number,
+  valueOf: (bySeries: Item[][], time: number) => number,
 ): MetricPoint[] {
   return bucketize(members, step, itemsOf).map(({ time, bySeries }) => ({
     time,
-    value: valueOf(bySeries),
+    value: valueOf(bySeries, time),
     average: null,
     p50: null,
     p95: null,
@@ -287,25 +332,22 @@ function bucketize<Item extends { time: number }>(
   const buckets = new Map<number, Item[][]>();
   for (const member of members) {
     const own = Map.groupBy(itemsOf(member), ({ time }) => Math.floor(time / step) * step);
-    for (const [time, items] of own) buckets.set(time, [...(buckets.get(time) ?? []), items]);
+    for (const [time, items] of own) {
+      const bySeries = buckets.get(time);
+      if (bySeries) bySeries.push(items);
+      else buckets.set(time, [items]);
+    }
   }
   return [...buckets]
     .map(([time, bySeries]) => ({ time, bySeries }))
     .toSorted((a, b) => a.time - b.time);
 }
 
-function perSecond(step: number, valueOf: (change: Change) => number) {
-  return (changes: Change[]) => {
-    const seconds = total(changes.map((change) => change.seconds));
-    return total(changes.map(valueOf)) / Math.max(seconds, step / 1000);
-  };
-}
-
 function toSample(point: StoredPoint): Sample {
   return {
     time: point.time,
     startTime: point.startTime,
-    value: point.value ?? 0,
+    value: point.value ?? NaN,
     count: Number(point.count ?? 0),
     min: point.min,
     max: point.max,
@@ -327,8 +369,8 @@ function groupKeys(stored: StoredSeries[]) {
   return [SERVICE_KEY, ...[...new Set(keys)].toSorted()];
 }
 
-function usualGap(bySeries: { time: number }[][]) {
-  const gaps = bySeries
+function usualGap(bySeries: Map<bigint, { time: number }[]>) {
+  const gaps = [...bySeries.values()]
     .flatMap((points) => points.slice(1).map(({ time }, i) => time - points[i]!.time))
     .toSorted((a, b) => a - b);
   return Math.floor(gaps[Math.floor(gaps.length / 2)] ?? 0);
@@ -340,7 +382,7 @@ function size(points: MetricPoint[]) {
 
 function extreme(values: (number | null)[], pick: (a: number, b: number) => number) {
   const known = values.filter((value) => value !== null);
-  return known.length === 0 ? null : known.reduce((a, b) => pick(a, b));
+  return known.length < values.length ? null : known.reduce((a, b) => pick(a, b));
 }
 
 function average(values: number[]) {

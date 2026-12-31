@@ -38,6 +38,8 @@ function toProtobufJson(key: string, value: unknown, context?: { source?: string
     return Buffer.from(value, "hex").toString("base64");
   } else if (typeof value === "number" && INT64_KEYS.has(key) && !Number.isSafeInteger(value)) {
     return context?.source;
+  } else if (typeof value === "string") {
+    return value.toWellFormed();
   } else {
     return value;
   }

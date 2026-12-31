@@ -16,6 +16,8 @@ export interface Change extends Sample {
   seconds: number;
 }
 
+const BOUND_TOLERANCE = 1e-9;
+
 export function changesOf(samples: Sample[], isDelta: boolean): Change[] {
   return samples.flatMap((sample, i) => {
     const previous = samples[i - 1];
@@ -32,7 +34,7 @@ export function changesOf(samples: Sample[], isDelta: boolean): Change[] {
         sample.count < previous.count ||
         (sample.count === 0 && sample.value < previous.value));
     if (previous === undefined || hasRestarted) {
-      return sample.startTime > 0 && sinceStart >= 0 ? [{ ...sample, seconds: sinceStart }] : [];
+      return sample.startTime > 0 && sinceStart > 0 ? [{ ...sample, seconds: sinceStart }] : [];
     }
 
     const seconds = (sample.time - previous.time) / 1000;
@@ -47,6 +49,31 @@ export function changesOf(samples: Sample[], isDelta: boolean): Change[] {
       },
     ];
   });
+}
+
+export function spreadOverSteps(change: Change, step: number): Change[] {
+  const start = change.time - change.seconds * 1000;
+  if (Math.floor(start / step) === Math.floor(change.time / step))
+    return [{ ...change, time: start }];
+
+  const parts: Change[] = [];
+  for (let from = start; from < change.time;) {
+    const to = Math.min((Math.floor(from / step) + 1) * step, change.time);
+    parts.push({ ...portion(change, (to - from) / 1000), time: from });
+    from = to;
+  }
+  return parts;
+}
+
+export function portion(change: Change, seconds: number): Change {
+  const share = seconds / change.seconds;
+  return {
+    ...change,
+    seconds,
+    value: change.value * share,
+    count: change.count * share,
+    counts: change.counts.map((count) => count * share),
+  };
 }
 
 export function mergeBuckets(all: Buckets[]): Buckets {
@@ -90,7 +117,7 @@ function rebin({ bounds, counts }: Buckets, target: number[]) {
   const result = Array.from({ length: target.length + 1 }, () => 0);
   for (const [i, count] of counts.entries()) {
     const upper = bounds[i] ?? Infinity;
-    const index = target.findIndex((bound) => bound >= upper);
+    const index = target.findIndex((bound) => bound >= upper - Math.abs(upper) * BOUND_TOLERANCE);
     result[index === -1 ? target.length : index]! += count;
   }
   return result;

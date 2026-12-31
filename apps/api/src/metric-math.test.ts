@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { changesOf, mergeBuckets, percentile } from "./metric-math.ts";
+import { changesOf, mergeBuckets, percentile, spreadOverSteps } from "./metric-math.ts";
 
 function sample(time: number, value: number, startTime = 1000) {
   return { time, startTime, value, count: 0, min: null, max: null, bounds: [], counts: [] };
@@ -39,6 +39,33 @@ it("subtracts buckets even when their bounds become coarser", () => {
   const after = { ...sample(3000, 0), count: 5, bounds: [2, 4], counts: [3, 2, 0] };
 
   expect(changesOf([before, after], false).at(-1)?.counts).toEqual([1, 1, 0]);
+});
+
+it("matches bucket bounds that differ by a rounding error", () => {
+  const before = {
+    ...sample(2000, 0),
+    count: 3,
+    bounds: [1, 2.0000000000000004],
+    counts: [0, 3, 0],
+  };
+  const after = { ...sample(3000, 0), count: 5, bounds: [2, 4], counts: [3, 2, 0] };
+
+  expect(changesOf([before, after], false).at(-1)?.counts).toEqual([0, 2, 0]);
+});
+
+it("skips the first total when it counts since the moment it was sent", () => {
+  expect(changes([sample(1000, 1e6), sample(2000, 1e6 + 4)], false)).toEqual([[4, 1]]);
+});
+
+it("spreads a change over the steps in which it happened", () => {
+  const change = { ...sample(5000, 40), seconds: 4 };
+  const spread = spreadOverSteps(change, 2000).map(({ time, value }) => [time, value]);
+
+  expect(spread).toEqual([
+    [1000, 10],
+    [2000, 20],
+    [4000, 10],
+  ]);
 });
 
 it("finds percentiles inside a bucket", () => {
