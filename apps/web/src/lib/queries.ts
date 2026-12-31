@@ -1,4 +1,5 @@
-import { keepPreviousData, queryOptions } from "@tanstack/react-query";
+import { hashKey, keepPreviousData, queryOptions } from "@tanstack/react-query";
+import type { QueryKey } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { api } from "./api.ts";
 import { rememberServices } from "./services.ts";
@@ -9,36 +10,43 @@ export type TraceSummary = InferResponseType<typeof api.traces.$get, 200>["trace
 export type Span = InferResponseType<(typeof api.traces)[":traceId"]["$get"], 200>["spans"][number];
 
 const REFRESH_MS = 1000;
+const WAIT_FACTOR = 10;
 const TRACE_STALE_MS = 10_000;
+const refreshWaits = new Map<string, number>();
 
-export function tracesQuery(filters: TraceFilters) {
-  return queryOptions({
-    queryKey: ["traces", filters],
-    queryFn: async () => {
-      const res = await api.traces.$get({
-        query: { ...filterParameters(filters), sort: filters.sort },
-      });
-      if (!res.ok) throw new Error(`API responded with ${res.status}`);
-      const { traces } = await res.json();
-      rememberServices(traces.map(({ service }) => service));
-      return { filters, traces };
-    },
-    placeholderData: keepPreviousData,
-    refetchInterval: REFRESH_MS,
+export function tracesQuery(filters: TraceFilters, limit?: number) {
+  return liveQuery(["traces", { ...filters, limit }], async () => {
+    const res = await api.traces.$get({
+      query: { ...filterParameters(filters), sort: filters.sort, limit: limit?.toString() },
+    });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    const { traces } = await res.json();
+    rememberServices(traces.map(({ service }) => service));
+    return { filters, traces };
   });
 }
 
 export function traceHistogramQuery(filters: TraceFilters) {
+  return liveQuery(["traces", "histogram", { ...filters, sort: undefined }], async () => {
+    const res = await api.traces.histogram.$get({ query: filterParameters(filters) });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    const { histogram } = await res.json();
+    return histogram;
+  });
+}
+
+function liveQuery<Data>(queryKey: QueryKey, load: () => Promise<Data>) {
+  const hash = hashKey(queryKey);
   return queryOptions({
-    queryKey: ["traces", "histogram", { ...filters, sort: undefined }],
+    queryKey,
     queryFn: async () => {
-      const res = await api.traces.histogram.$get({ query: filterParameters(filters) });
-      if (!res.ok) throw new Error(`API responded with ${res.status}`);
-      const { histogram } = await res.json();
-      return histogram;
+      const started = performance.now();
+      const data = await load();
+      refreshWaits.set(hash, Math.max(REFRESH_MS, (performance.now() - started) * WAIT_FACTOR));
+      return data;
     },
     placeholderData: keepPreviousData,
-    refetchInterval: REFRESH_MS,
+    refetchInterval: () => refreshWaits.get(hash) ?? REFRESH_MS,
   });
 }
 

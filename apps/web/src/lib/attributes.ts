@@ -17,6 +17,13 @@ export function formatAttribute(value: AttributeValue | undefined): string {
   }
 }
 
+export function attributeQuery({ key = "", value }: Attribute) {
+  const text = formatAttribute(value);
+  const isPlain = !value?.arrayValue && !value?.kvlistValue && !/[\s="]/.test(key);
+  if (!isPlain || text === "" || text.includes('"')) return null;
+  return /\s/.test(text) ? `${key}="${text}"` : `${key}=${text}`;
+}
+
 export function errorLabel({ statusCode, attributes, events }: Span) {
   if (statusCode !== STATUS_ERROR) return null;
 

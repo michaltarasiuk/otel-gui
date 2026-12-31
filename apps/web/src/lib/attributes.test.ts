@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { testSpan } from "../test/spans.ts";
-import { errorLabel, formatAttribute } from "./attributes.ts";
+import { attributeQuery, errorLabel, formatAttribute } from "./attributes.ts";
 
 test("formats every kind of attribute value", () => {
   expect(formatAttribute({ stringValue: "text" })).toBe("text");
@@ -13,6 +13,15 @@ test("formats every kind of attribute value", () => {
     formatAttribute({ kvlistValue: { values: [{ key: "a", value: { doubleValue: 0.5 } }] } }),
   ).toBe("{a: 0.5}");
   expect(formatAttribute(undefined)).toBe("");
+});
+
+test("writes a search for an attribute", () => {
+  expect(attributeQuery({ key: "status", value: { intValue: "500" } })).toBe("status=500");
+  expect(attributeQuery({ key: "user", value: { stringValue: "Jan Nowak" } })).toBe(
+    'user="Jan Nowak"',
+  );
+  expect(attributeQuery({ key: "quote", value: { stringValue: 'say "hi"' } })).toBeNull();
+  expect(attributeQuery({ key: "list", value: { arrayValue: { values: [] } } })).toBeNull();
 });
 
 test("names the reason a span failed", () => {

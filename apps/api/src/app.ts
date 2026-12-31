@@ -14,6 +14,8 @@ import { requireLocalHost } from "./middleware.ts";
 
 export type AppType = ReturnType<typeof createApp>;
 
+const MAX_LISTED_TRACES = 2000;
+
 const TimeLimit = z.coerce.number().int().nonnegative().optional();
 
 const TraceFiltersQuery = z.object({
@@ -26,6 +28,7 @@ const TraceFiltersQuery = z.object({
 
 const ListedTracesQuery = TraceFiltersQuery.extend({
   sort: z.enum(["start", "duration", "spans", "errors"]).default("start"),
+  limit: z.coerce.number().int().min(1).max(MAX_LISTED_TRACES).default(100),
 });
 
 export function createApp(db: Database) {

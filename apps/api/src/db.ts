@@ -3,15 +3,22 @@ import type { KeyValueJson } from "./gen/opentelemetry/proto/common/v1/common_pb
 import type { Span_EventJson, Span_LinkJson } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
 import { histogramRange, NANOS_PER_MILLI } from "./histogram.ts";
 import type { SpanRow } from "./otlp.ts";
+import { parseQuery } from "./search-query.ts";
 
 export const DEFAULT_PROJECT_ID = "local";
-const MAX_LISTED_TRACES = 100;
 const TRACE_ORDER = {
   start: "start_time DESC",
   duration: "end_time - start_time DESC, start_time DESC",
   spans: "span_count DESC, start_time DESC",
   errors: "error_count DESC, start_time DESC",
 };
+
+const ATTRIBUTE_TEXT = `
+  CASE content.type
+    WHEN 'true' THEN 'true'
+    WHEN 'false' THEN 'false'
+    ELSE CAST(content.value AS TEXT)
+  END`;
 
 export interface TraceFilters {
   query: string;
@@ -23,6 +30,7 @@ export interface TraceFilters {
 
 interface ListedTraces extends TraceFilters {
   sort: keyof typeof TRACE_ORDER;
+  limit: number;
 }
 
 interface TraceSummary {
@@ -134,7 +142,7 @@ export function listTraces(db: Database.Database, projectId: string, filters: Li
     ORDER BY ${order}
   `);
 
-  return traces.all({ ...parameters, limit: MAX_LISTED_TRACES }).map((trace) => ({
+  return traces.all({ ...parameters, limit: filters.limit }).map((trace) => ({
     traceId: trace.traceId,
     service: trace.service,
     name: trace.name,
@@ -146,14 +154,16 @@ export function listTraces(db: Database.Database, projectId: string, filters: Li
 }
 
 export function traceHistogram(db: Database.Database, projectId: string, filters: TraceFilters) {
-  const { sql, parameters } = matchingTraces(projectId, filters);
   const { first, last } = db
-    .prepare<Record<string, unknown>, { first: bigint | null; last: bigint | null }>(
-      `SELECT min(start_time) AS first, max(start_time) AS last FROM (${sql})`,
+    .prepare<[string], { first: bigint | null; last: bigint | null }>(
+      `SELECT min(start_time_unix_nano) AS first, max(start_time_unix_nano) AS last
+      FROM spans
+      WHERE project_id = ?`,
     )
-    .get(parameters)!;
+    .get(projectId)!;
   if (first === null || last === null) return null;
 
+  const { sql, parameters } = matchingTraces(projectId, filters);
   const { from, to, step } = histogramRange(first, last, filters);
   const buckets = db
     .prepare<Record<string, unknown>, { bucket: bigint; traces: bigint; failed: bigint }>(
@@ -179,9 +189,22 @@ export function traceHistogram(db: Database.Database, projectId: string, filters
   };
 }
 
+function tracesWithAttribute(index: number) {
+  const matches = ["attributes", "resource_attributes"].map(
+    (column) => `
+      instr(${column}, json_quote(@key${index})) > 0 AND EXISTS (
+        SELECT 1
+        FROM json_each(${column}) AS attribute, json_each(attribute.value, '$.value') AS content
+        WHERE attribute.value ->> 'key' = @key${index}
+          AND ${ATTRIBUTE_TEXT} = @value${index} COLLATE NOCASE
+      )`,
+  );
+  return `SELECT trace_id FROM spans WHERE project_id = @projectId AND (${matches.join(" OR ")})`;
+}
+
 function matchingTraces(projectId: string, filters: TraceFilters) {
   const { query, errors, longerThan, from, to } = filters;
-  const words = query.split(/\s+/).filter((word) => word !== "");
+  const { words, attributes } = parseQuery(query);
   const conditions = words.map(
     (_, i) =>
       `max(instr(lower(name || char(10) || service || char(10) || trace_id), lower(@word${i}))) > 0`,
@@ -201,6 +224,7 @@ function matchingTraces(projectId: string, filters: TraceFilters) {
         sum(status_code = 2) AS error_count
       FROM spans
       WHERE project_id = @projectId
+        ${attributes.map((_, i) => `AND trace_id IN (${tracesWithAttribute(i)})`).join("\n")}
       GROUP BY trace_id
       ${conditions.length > 0 ? `HAVING ${conditions.join(" AND ")}` : ""}
     `,
@@ -210,6 +234,12 @@ function matchingTraces(projectId: string, filters: TraceFilters) {
       from,
       to,
       ...Object.fromEntries(words.map((word, i) => [`word${i}`, word])),
+      ...Object.fromEntries(
+        attributes.flatMap(({ key, value }, i) => [
+          [`key${i}`, key],
+          [`value${i}`, value],
+        ]),
+      ),
     },
   };
 }

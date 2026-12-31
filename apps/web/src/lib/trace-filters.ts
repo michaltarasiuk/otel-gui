@@ -12,6 +12,15 @@ export interface TraceFilters extends TimeWindow {
   sort?: TraceSort;
 }
 
+export const NO_FILTERS: TraceFilters = {
+  query: undefined,
+  errors: undefined,
+  longerThan: undefined,
+  last: undefined,
+  from: undefined,
+  to: undefined,
+};
+
 export function parseTraceFilters(search: Record<string, unknown>) {
   const { query, errors, longerThan } = search;
   const filters: TraceFilters = parseTimeWindow(search);

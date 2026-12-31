@@ -13,7 +13,7 @@ import { formatDuration, formatRecentTime, nanosToMillis } from "../lib/format.t
 import { traceHistogramQuery, tracesQuery } from "../lib/queries.ts";
 import type { TraceSummary } from "../lib/queries.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
-import { isFiltering } from "../lib/trace-filters.ts";
+import { isFiltering, NO_FILTERS } from "../lib/trace-filters.ts";
 import type { TraceFilters, TraceSort } from "../lib/trace-filters.ts";
 
 export const Route = createFileRoute("/")({ component: TracesPage });
@@ -22,14 +22,6 @@ const OTLP_ADDRESS = `${LOOPBACK_HOST}:${OTLP_HTTP_DEFAULT_PORT}`;
 const EXAMPLE_COMMAND = `telemetrygen traces --otlp-http --otlp-insecure --otlp-endpoint ${OTLP_ADDRESS} --traces 3 --child-spans 4`;
 const SKELETON_NAME_WIDTHS = [90, 60, 75, 105, 85, 115, 95, 80, 110, 70, 88, 64, 100, 78];
 
-const NO_FILTERS: TraceFilters = {
-  query: undefined,
-  errors: undefined,
-  longerThan: undefined,
-  last: undefined,
-  from: undefined,
-  to: undefined,
-};
 const HISTOGRAM_SERIES = [
   { name: "with errors", className: "bg-error" },
   { name: "without", className: "bg-field" },
@@ -72,9 +64,7 @@ function TracesPage() {
           onSelect={([from, to]) => changeFilters({ ...filters, last: undefined, from, to })}
         />
       ) : (
-        (histogram === undefined || isFiltering(filters)) && (
-          <div className="h-18 shrink-0 border-b border-line" />
-        )
+        histogram === undefined && <div className="h-18 shrink-0 border-b border-line" />
       )}
       <main className="min-h-0 flex-1 scroll-pt-7.25 overflow-auto">
         {isError && !traces ? (

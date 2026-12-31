@@ -2,12 +2,20 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { errorLabel, findAttribute, formatAttribute, isException } from "../lib/attributes.ts";
+import {
+  attributeQuery,
+  errorLabel,
+  findAttribute,
+  formatAttribute,
+  isException,
+} from "../lib/attributes.ts";
 import type { Attribute, SpanEvent } from "../lib/attributes.ts";
 import { formatDuration, nanosToMillis } from "../lib/format.ts";
 import type { Span } from "../lib/queries.ts";
 import type { SpanNode } from "../lib/span-tree.ts";
+import { NO_FILTERS } from "../lib/trace-filters.ts";
 import { CopyButton, IconButton } from "./icon-button.tsx";
+import { Icon } from "./icon.tsx";
 import { ServiceName } from "./service-name.tsx";
 import { SteadyText } from "./steady-text.tsx";
 
@@ -61,7 +69,7 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
           <Tab value="json">JSON</Tab>
         </TabsList>
         <TabsPanel value="attributes">
-          <AttributeList attributes={attributes} />
+          <AttributeList attributes={attributes} isSearchable />
           <dl className={`py-1.5 ${attributes.length > 0 ? "mt-2 border-t border-line" : ""}`}>
             <Row label="Span ID" value={span.spanId} />
             {span.parentSpanId !== null && <Row label="Parent span ID" value={span.parentSpanId} />}
@@ -96,7 +104,7 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
         </TabsPanel>
         <TabsPanel value="resource">
           {resourceAttributes.length === 0 && <Empty>No resource attributes.</Empty>}
-          <AttributeList attributes={resourceAttributes} />
+          <AttributeList attributes={resourceAttributes} isSearchable />
         </TabsPanel>
         <TabsPanel value="json">
           <pre className="overflow-x-auto px-3.5 py-1 font-mono text-small">{json}</pre>
@@ -245,26 +253,49 @@ function Tab({ value, count, children }: { value: string; count?: number; childr
   );
 }
 
-function AttributeList({ attributes }: { attributes: Attribute[] }) {
+interface AttributeListProps {
+  attributes: Attribute[];
+  isSearchable?: boolean;
+}
+
+function AttributeList({ attributes, isSearchable = false }: AttributeListProps) {
   return (
     attributes.length > 0 && (
       <dl>
         {attributes.map(({ key = "", value }) => (
-          <Row key={key} label={key} value={formatAttribute(value)} />
+          <Row
+            key={key}
+            label={key}
+            value={formatAttribute(value)}
+            query={isSearchable ? attributeQuery({ key, value }) : null}
+          />
         ))}
       </dl>
     )
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, query }: { label: string; value: string; query?: string | null }) {
   return (
     <div className="group relative flex px-3.5 py-0.75 leading-4.75 hover:bg-hover">
       <dt className="w-43 shrink-0 wrap-anywhere text-muted">{label}</dt>
       <dd className="min-w-0 flex-1 font-mono text-small leading-4.75 wrap-anywhere whitespace-pre-wrap">
         {value}
       </dd>
-      <HoverCopy text={value} label={`Copy ${label}`} className="top-0 right-1 bg-hover" />
+      <span className="absolute top-0 right-1 flex bg-hover opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+        {query && (
+          <Link
+            to="/"
+            search={{ ...NO_FILTERS, query }}
+            aria-label={`Find traces with this ${label}`}
+            title="Find traces with this value"
+            className="flex size-6.5 items-center justify-center rounded-md text-muted hover:bg-ink/6 hover:text-ink"
+          >
+            <Icon name="find" />
+          </Link>
+        )}
+        <CopyButton text={value} label={`Copy ${label}`} />
+      </span>
     </div>
   );
 }

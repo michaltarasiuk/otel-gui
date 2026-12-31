@@ -22,7 +22,7 @@ export function TraceListToolbar({ filters, onFiltersChange }: TraceListToolbarP
     <Toolbar>
       <SearchField
         label="Find traces"
-        placeholder="Find by name, service, trace ID"
+        placeholder="Find by name, service or key=value"
         value={query}
         onValueChange={(value) => onFiltersChange({ ...filters, query: value || undefined })}
         onEnter={(input) => input.blur()}

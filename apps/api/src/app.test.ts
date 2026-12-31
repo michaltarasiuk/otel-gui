@@ -111,6 +111,21 @@ describe("filters", () => {
     expect(await listNames({ query: "100%" })).toEqual([]);
   });
 
+  it("finds a trace by attributes of its spans and services", async () => {
+    const { tracer, finishedSpans } = createSdk();
+    const attributes = { status: 500, cached: false, user: "Jan Nowak", ratio: 0.5 };
+    tracer.startSpan("matching", { attributes }).end();
+    tracer.startSpan("other", { attributes: { status: 5000, label: "status" } }).end();
+    await exportSpans("protobuf", url, await finishedSpans());
+
+    expect(await listNames({ query: "status=500" })).toEqual(["matching"]);
+    expect(await listNames({ query: 'cached=false ratio=0.5 user="jan nowak"' })).toEqual([
+      "matching",
+    ]);
+    expect(await listNames({ query: "service.name=my-service" })).toHaveLength(2);
+    expect(await listNames({ query: "status=500 other" })).toEqual([]);
+  });
+
   it("keeps only traces with errors", async () => {
     const { tracer, finishedSpans } = createSdk();
     tracer.startSpan("passed").end();
@@ -277,8 +292,12 @@ describe("histogram", () => {
     });
   });
 
-  it("is empty when nothing matches", async () => {
-    expect(await getHistogram({ query: "missing" })).toBeNull();
+  it("keeps the same range when nothing matches", async () => {
+    expect(await getHistogram({ query: "missing" })).toMatchObject({
+      from: 100_000,
+      to: 171_000,
+      buckets: [],
+    });
   });
 });
 

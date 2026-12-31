@@ -23,8 +23,8 @@
 - [ ] Scatter plot of durations, click a dot to open its trace
 - [ ] What slow traces have in common
 - [x] Sort by start, duration, spans or errors
-- [ ] Search by attribute, such as `http.response.status_code=500`
-- [ ] Click an attribute value to filter by it
+- [x] Search by attribute, such as `http.response.status_code=500`
+- [x] Click an attribute value to filter by it
 - [ ] Pause live updates, with a count of new traces
 - [ ] Saved views
 
