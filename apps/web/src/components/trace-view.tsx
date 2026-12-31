@@ -33,7 +33,6 @@ export function TraceView({ tree, selected, onSelect }: TraceViewProps) {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<QuickFilter[]>([]);
   const [hideOthers, setHideOthers] = useState(false);
-  const [showCritical, setShowCritical] = useState(true);
   const [zoom, setZoom] = useState<TimeRange | null>(null);
 
   const selectedRow = findRow(tree, selected);
@@ -95,8 +94,6 @@ export function TraceView({ tree, selected, onSelect }: TraceViewProps) {
       <TraceToolbar
         query={query}
         onQueryChange={setQuery}
-        showCritical={showCritical}
-        onShowCriticalChange={setShowCritical}
         filters={filters}
         onFiltersChange={setFilters}
         filterMatches={filterMatches}
@@ -120,7 +117,6 @@ export function TraceView({ tree, selected, onSelect }: TraceViewProps) {
             roots={roots}
             matches={matches}
             aboveMatches={aboveMatches}
-            showCritical={showCritical}
             full={full}
             range={zoom ?? full}
             onRangeChange={changeRange}

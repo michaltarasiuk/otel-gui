@@ -31,7 +31,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       [["→", "←"], "Expand or collapse a span"],
       [["/"], "Search"],
       [["n", "N"], "Next or previous match"],
-      [["c"], "Critical path"],
+      [["c"], "Only the critical path"],
       [["e"], "Only errors"],
       [["s"], "Only the slowest 10%"],
       [["+", "-"], "Zoom in or out"],

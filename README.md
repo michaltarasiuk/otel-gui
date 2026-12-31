@@ -9,7 +9,7 @@ A local web app for debugging with OpenTelemetry traces. Open a trace and quickl
 
 ## What it shows
 
-- **Critical path**: underlines the time that decided how long the trace took, and shows each service's share of it.
+- **Critical path**: fades every span that didn't affect how long the trace took, and shows each service's share of the time.
 - **Errors**: marks failed spans in the waterfall, with the message and stack trace in the details panel.
 - **Repeated calls**: groups identical calls under one row, such as `SELECT products ×24`, so N+1 queries stand out.
 - **Slowest spans**: filters to the 10% of spans with the most self time.

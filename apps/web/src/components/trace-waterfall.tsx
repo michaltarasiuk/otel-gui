@@ -15,8 +15,6 @@ import { SkeletonBox } from "skullet/react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { errorLabel } from "../lib/attributes.ts";
-import { subtreeSections } from "../lib/critical-path.ts";
-import type { TimeSection } from "../lib/critical-path.ts";
 import { formatDuration } from "../lib/format.ts";
 import { moveRange, zoomRange } from "../lib/range.ts";
 import type { TimeRange } from "../lib/range.ts";
@@ -34,7 +32,6 @@ interface TraceWaterfallProps {
   roots: SpanNode[];
   matches: Set<SpanNode> | null;
   aboveMatches: Set<SpanNode> | null;
-  showCritical: boolean;
   full: TimeRange;
   range: TimeRange;
   onRangeChange: (range: TimeRange) => void;
@@ -47,7 +44,6 @@ interface TraceWaterfallProps {
 const HEADER_HEIGHT = 28;
 const ROW_HEIGHT = 27;
 const OVERSCAN_ROWS = 8;
-const MIN_CRITICAL_SHARE = 0.02;
 const MAX_LABEL_STEPS = 5;
 const MAX_WHEEL_DELTA = 30;
 const WHEEL_DELTA_PER_ZOOM = 100;
@@ -81,7 +77,6 @@ export function TraceWaterfall({
   roots,
   matches,
   aboveMatches,
-  showCritical,
   full,
   range,
   onRangeChange,
@@ -257,17 +252,6 @@ export function TraceWaterfall({
                   !matches.has(node) &&
                   (isOpen(node, toggled) || !aboveMatches?.has(node))
                 }
-                criticalSections={
-                  !showCritical
-                    ? []
-                    : node.isGroup || !isOpen(node, toggled)
-                      ? subtreeSections(
-                          tree.criticalPath,
-                          node,
-                          (range[1] - range[0]) * MIN_CRITICAL_SHARE,
-                        )
-                      : (tree.criticalPath.get(node.value) ?? [])
-                }
                 isHoveredParent={hoveredParents.includes(node)}
                 onHover={setHovered}
                 onFocus={setFocused}
@@ -286,7 +270,6 @@ interface SpanRowProps {
   range: TimeRange;
   isBranch: boolean;
   isDimmed: boolean;
-  criticalSections: TimeSection[];
   isHoveredParent: boolean;
   onHover: (spanId: string) => void;
   onFocus: (spanId: string) => void;
@@ -298,7 +281,6 @@ function SpanRow({
   range,
   isBranch,
   isDimmed,
-  criticalSections,
   isHoveredParent,
   onHover,
   onFocus,
@@ -350,7 +332,7 @@ function SpanRow({
       >
         {end >= range[0] && start <= range[1] && (
           <div
-            className="absolute top-1 flex h-3.75 w-(--waterfall-size) min-w-2 overflow-hidden rounded-sm border border-(--service) bg-(--service-soft)"
+            className="absolute top-1.5 flex h-3.75 w-(--waterfall-size) min-w-2 overflow-hidden rounded-sm border border-(--service) bg-(--service-soft)"
             style={{ left: barLeft("var(--waterfall-start)") }}
           >
             {error && (
@@ -365,29 +347,10 @@ function SpanRow({
             key={eventIndex}
             title={`${name} at ${formatDuration(time)}`}
             data-event={name}
-            className="absolute top-2 size-1.75 -translate-x-1/2 rotate-45 border bg-paper border-(--service)"
+            className="absolute top-2.5 size-1.75 -translate-x-1/2 rotate-45 border bg-paper border-(--service)"
             style={{ left: `${((time - range[0]) / rangeSize) * 100}%` }}
           />
         ))}
-        {criticalSections
-          .filter(
-            (section) =>
-              section.end >= range[0] &&
-              section.start <= range[1] &&
-              (section.end - section.start >= rangeSize * MIN_CRITICAL_SHARE ||
-                (section.start <= start && section.end >= end)),
-          )
-          .map((section) => (
-            <div
-              key={section.start}
-              data-critical=""
-              className="absolute top-5.25 h-0.5 min-w-2 bg-(--service)"
-              style={{
-                left: barLeft(`${((section.start - range[0]) / rangeSize) * 100}%`),
-                width: `${((section.end - section.start) / rangeSize) * 100}%`,
-              }}
-            />
-          ))}
       </WaterfallBar>
     </WaterfallRow>
   );

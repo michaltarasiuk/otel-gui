@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { testSpan } from "../test/spans.ts";
-import { criticalPath, criticalShares, selfTime, subtreeSections } from "./critical-path.ts";
+import { criticalPath, criticalShares, selfTime } from "./critical-path.ts";
 import type { Span } from "./queries.ts";
 import { buildSpanTree } from "./span-tree.ts";
 
@@ -66,32 +66,6 @@ test("doesn't wait for a consumer started by a producer", () => {
 
   expect(pathOf(spans)).toEqual({ producer: [[0, 100]] });
   expect(selfTimeOf("producer", spans)).toBe(100);
-});
-
-test("joins the sections hidden inside a collapsed span", () => {
-  const { roots, nodes } = buildSpanTree([
-    testSpan("root", null, 0, 100),
-    testSpan("parent", "root", 10, 90),
-    testSpan("child", "parent", 20, 80),
-  ]);
-  const parent = nodes.get("parent");
-
-  expect(parent && subtreeSections(criticalPath(roots), parent)).toEqual([{ start: 10, end: 90 }]);
-});
-
-test("bridges gaps that are too small to see", () => {
-  const { criticalPath: sections, groups } = buildSpanTree([
-    testSpan("parent", null, 0, 100),
-    testSpan("a", "parent", 0, 30, { name: "query" }),
-    testSpan("b", "parent", 31, 60, { name: "query" }),
-    testSpan("c", "parent", 80, 100, { name: "query" }),
-  ]);
-  const [group] = groups.values();
-
-  expect(group && subtreeSections(sections, group, 2)).toEqual([
-    { start: 0, end: 60 },
-    { start: 80, end: 100 },
-  ]);
 });
 
 test("splits the critical path between services", () => {

@@ -10,8 +10,6 @@ import { SteadyText } from "./steady-text.tsx";
 interface TraceToolbarProps {
   query: string;
   onQueryChange: (query: string) => void;
-  showCritical: boolean;
-  onShowCriticalChange: (show: boolean) => void;
   filters: QuickFilter[];
   onFiltersChange: (filters: QuickFilter[]) => void;
   filterMatches: QuickFilters;
@@ -42,7 +40,7 @@ export function TraceToolbar(props: TraceToolbarProps) {
     "/": () => search.current?.select(),
     n: () => onStep(1),
     N: () => onStep(-1),
-    c: () => props.onShowCriticalChange(!props.showCritical),
+    c: () => toggleFilter("critical"),
     e: () => toggleFilter("errors"),
     s: () => toggleFilter("slowest"),
   });
@@ -71,13 +69,6 @@ export function TraceToolbar(props: TraceToolbarProps) {
         />
       </label>
       <Separator />
-      <ToolbarToggle
-        pressed={props.showCritical}
-        onPressedChange={props.onShowCriticalChange}
-        title="Underline the time that decided how long the trace took"
-      >
-        Critical path
-      </ToolbarToggle>
       <ToggleGroup
         multiple
         aria-label="Filters"
@@ -85,6 +76,9 @@ export function TraceToolbar(props: TraceToolbarProps) {
         onValueChange={props.onFiltersChange}
         className="flex items-center gap-1.5"
       >
+        <ToolbarToggle value="critical" title="Spans that decided how long the trace took">
+          Critical path <Count>{filterMatches.critical.size}</Count>
+        </ToolbarToggle>
         <ToolbarToggle value="errors">
           Errors <Count>{filterMatches.errors.size}</Count>
         </ToolbarToggle>

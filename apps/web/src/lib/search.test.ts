@@ -37,9 +37,10 @@ test("finds spans by name, service, ID and attributes", () => {
   expect(find("missing")).toEqual([]);
 });
 
-test("filters by errors and by the longest self time", () => {
-  const { errors, slowest } = quickFilters(TREE);
+test("filters by critical path, errors and the longest self time", () => {
+  const { critical, errors, slowest } = quickFilters(TREE);
 
+  expect(ids(critical)).toEqual(["root", "query", "failed"]);
   expect(ids(errors)).toEqual(["failed"]);
   expect(ids(slowest)).toEqual(["failed"]);
 });

@@ -7,15 +7,17 @@ import type { SpanNode, SpanTree } from "./span-tree.ts";
 const SLOWEST_SHARE = 0.1;
 
 export interface QuickFilters {
+  critical: Set<SpanNode>;
   errors: Set<SpanNode>;
   slowest: Set<SpanNode>;
 }
 
 export type QuickFilter = keyof QuickFilters;
 
-export function quickFilters({ nodes }: SpanTree): QuickFilters {
+export function quickFilters({ nodes, criticalPath }: SpanTree): QuickFilters {
   const spans = [...nodes.values()];
   return {
+    critical: new Set(spans.filter(({ value }) => criticalPath.has(value))),
     errors: new Set(spans.filter(({ span }) => errorLabel(span) !== null)),
     slowest: new Set(
       spans

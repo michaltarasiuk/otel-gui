@@ -33,16 +33,6 @@ export function criticalPath(roots: SpanNode[]) {
   return sections;
 }
 
-export function subtreeSections(sections: Map<string, TimeSection[]>, root: SpanNode, maxGap = 0) {
-  const all: TimeSection[] = [];
-  const pending = [root];
-  for (let node = pending.pop(); node; node = pending.pop()) {
-    for (const section of sections.get(node.value) ?? []) all.push(section);
-    for (const child of node.children ?? []) pending.push(child);
-  }
-  return mergeSections(all, maxGap);
-}
-
 export function criticalShares(tree: SpanTree) {
   const times = new Map<string, number>();
   let total = 0;
@@ -74,11 +64,11 @@ function blockingChildren({ node, start, end }: NodeSection): NodeSection[] {
     .filter((child) => child.start < child.end);
 }
 
-function mergeSections(sections: TimeSection[], maxGap = 0) {
+function mergeSections(sections: TimeSection[]) {
   const merged: TimeSection[] = [];
   for (const { start, end } of sections.toSorted((a, b) => a.start - b.start)) {
     const last = merged.at(-1);
-    if (last && start <= last.end + maxGap) {
+    if (last && start <= last.end) {
       last.end = Math.max(last.end, end);
     } else {
       merged.push({ start, end });
