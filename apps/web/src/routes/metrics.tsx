@@ -14,7 +14,7 @@ import {
 } from "../components/page.tsx";
 import { TimeRangeToggle } from "../components/time-range-toggle.tsx";
 import { SearchField, Separator, Toolbar } from "../components/toolbar.tsx";
-import { OTLP_ADDRESS } from "../lib/api.ts";
+import { otlpAddress } from "../lib/api.ts";
 import { parseMetricFilters } from "../lib/metric-filters.ts";
 import type { MetricFilters } from "../lib/metric-filters.ts";
 import { metricsQuery } from "../lib/queries.ts";
@@ -74,7 +74,7 @@ function MetricsPage() {
       ) : metrics?.length === 0 ? (
         <main className="min-h-0 flex-1 overflow-auto">
           <Message title="No metrics yet">
-            Send metrics to <code className="font-mono">http://{OTLP_ADDRESS}/v1/metrics</code>.{" "}
+            Send metrics to <code className="font-mono">http://{otlpAddress}/v1/metrics</code>.{" "}
             <SetupLink />
           </Message>
         </main>

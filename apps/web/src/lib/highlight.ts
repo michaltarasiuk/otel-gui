@@ -6,14 +6,14 @@ import dark from "shiki/themes/github-dark-default.mjs";
 import light from "shiki/themes/github-light-default.mjs";
 import type { CodeLanguage } from "./setup-guides.ts";
 
-const HIGHLIGHTER = createHighlighterCoreSync({
+const highlighter = createHighlighterCoreSync({
   engine: createJavaScriptRegexEngine(),
   langs: [go, javascript],
   themes: [light, dark],
 });
 
 export function highlight(code: string, language: CodeLanguage) {
-  return HIGHLIGHTER.codeToTokens(code, {
+  return highlighter.codeToTokens(code, {
     lang: language,
     themes: { light, dark },
     defaultColor: "light-dark()",

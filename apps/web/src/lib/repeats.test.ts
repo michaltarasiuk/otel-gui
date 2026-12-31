@@ -3,10 +3,10 @@ import { testSpan } from "../test/spans.ts";
 import type { Span } from "./queries.ts";
 import { buildSpanTree } from "./span-tree.ts";
 
-const ROOT = testSpan("root", null, 0, 100);
+const root = testSpan("root", null, 0, 100);
 
 function rowsUnderRoot(spans: Span[]) {
-  const { roots } = buildSpanTree([ROOT, ...spans]);
+  const { roots } = buildSpanTree([root, ...spans]);
   return roots[0]?.children?.map(({ label, children }) =>
     children ? `${label} ×${children.length}` : label,
   );
@@ -14,7 +14,7 @@ function rowsUnderRoot(spans: Span[]) {
 
 test("puts three or more identical calls in one row", () => {
   const { groups, nodes } = buildSpanTree([
-    ROOT,
+    root,
     testSpan("a", "root", 10, 20, { name: "query" }),
     testSpan("b", "root", 30, 40, { name: "query" }),
     testSpan("c", "root", 50, 60, { name: "query" }),

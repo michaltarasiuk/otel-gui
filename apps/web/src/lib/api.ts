@@ -5,9 +5,9 @@ import { currentProject } from "./projects.ts";
 
 export const { api } = hc<AppType>("/", { headers: projectHeaders });
 
-const HTTP_PORT = import.meta.env.PROD ? location.port : OTLP_HTTP_DEFAULT_PORT;
+const httpPort = import.meta.env.PROD ? location.port : OTLP_HTTP_DEFAULT_PORT;
 
-export const OTLP_ADDRESS = `${LOOPBACK_HOST}:${HTTP_PORT}`;
+export const otlpAddress = `${LOOPBACK_HOST}:${httpPort}`;
 
 export function projectHeaders() {
   return { [PROJECT_HEADER]: currentProject() };

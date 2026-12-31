@@ -11,7 +11,7 @@ const INT64_KEYS = new Set([
   "asInt",
 ]);
 const ID_KEYS = new Set(["traceId", "spanId", "parentSpanId"]);
-const REGISTRY = createRegistry(BadRequestSchema);
+const registry = createRegistry(BadRequestSchema);
 
 export function decodeJson<Schema extends DescMessage>(
   schema: Schema,
@@ -29,7 +29,7 @@ export function decodeProtobuf<Schema extends DescMessage>(
 }
 
 export function encodeProtobuf(schema: DescMessage, message: JsonObject) {
-  return toBinary(schema, fromJson(schema, message, { registry: REGISTRY }));
+  return toBinary(schema, fromJson(schema, message, { registry }));
 }
 
 // OTLP JSON has hex ids where protobuf JSON has base64, and JSON.parse rounds large integers.

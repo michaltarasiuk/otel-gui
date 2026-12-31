@@ -11,15 +11,15 @@ const TIME: Intl.DateTimeFormatOptions = {
   fractionalSecondDigits: 3,
   hourCycle: "h23",
 };
-const TIME_FORMAT = new Intl.DateTimeFormat("en", TIME);
-const COUNT_FORMAT = new Intl.NumberFormat("en");
-const COST_FORMAT = new Intl.NumberFormat("en", {
+const timeFormat = new Intl.DateTimeFormat("en", TIME);
+const countFormat = new Intl.NumberFormat("en");
+const costFormat = new Intl.NumberFormat("en", {
   style: "currency",
   currency: "USD",
   minimumFractionDigits: 4,
   maximumFractionDigits: 4,
 });
-const DATE_TIME_FORMAT = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", ...TIME });
+const dateTimeFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", ...TIME });
 
 export function nanosToMillis(nanos: string | bigint) {
   return Number(nanos) / NANOS_PER_MILLI;
@@ -45,21 +45,21 @@ export function formatName(name: string) {
 }
 
 export function formatDateTime(unixNano: string) {
-  return DATE_TIME_FORMAT.format(nanosToMillis(unixNano));
+  return dateTimeFormat.format(nanosToMillis(unixNano));
 }
 
 export function formatRecentTime(unixNano: string, now = new Date()) {
   const date = new Date(nanosToMillis(unixNano));
   const isToday = date.toDateString() === now.toDateString();
-  return (isToday ? TIME_FORMAT : DATE_TIME_FORMAT).format(date);
+  return (isToday ? timeFormat : dateTimeFormat).format(date);
 }
 
 export function formatCount(count: number) {
-  return COUNT_FORMAT.format(count);
+  return countFormat.format(count);
 }
 
 export function formatCost(dollars: number) {
-  return dollars > 0 && dollars < 0.0001 ? "< $0.0001" : COST_FORMAT.format(dollars);
+  return dollars > 0 && dollars < 0.0001 ? "< $0.0001" : costFormat.format(dollars);
 }
 
 export function formatShare(share: number) {

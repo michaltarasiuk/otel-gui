@@ -13,7 +13,7 @@ import { TimeHistogram } from "../../components/time-histogram.tsx";
 import { TraceListToolbar } from "../../components/trace-list-toolbar.tsx";
 import { cn } from "../../lib/cn.ts";
 import type { DurationSelection } from "../../lib/duration-chart.ts";
-import { OTLP_ADDRESS } from "../../lib/api.ts";
+import { otlpAddress } from "../../lib/api.ts";
 import { differs, useDraftFilters } from "../../lib/draft-filters.ts";
 import { formatDuration, formatName, formatRecentTime, nanosToMillis } from "../../lib/format.ts";
 import { countNew } from "../../lib/timeline.ts";
@@ -156,7 +156,7 @@ function TracesPage() {
           </Message>
         ) : traces?.length === 0 ? (
           <Message title="No traces yet">
-            Send traces to <code className="font-mono">http://{OTLP_ADDRESS}/v1/traces</code>.{" "}
+            Send traces to <code className="font-mono">http://{otlpAddress}/v1/traces</code>.{" "}
             <SetupLink />
           </Message>
         ) : (

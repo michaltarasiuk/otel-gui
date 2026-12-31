@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CodeBlock } from "../components/code-block.tsx";
 import { Page } from "../components/page.tsx";
 import { ToolbarToggle } from "../components/toolbar.tsx";
-import { OTLP_ADDRESS } from "../lib/api.ts";
+import { otlpAddress } from "../lib/api.ts";
 import { currentProject } from "../lib/projects.ts";
 import { healthQuery } from "../lib/queries.ts";
 import { LANGUAGES, mcpCommand, setupGuides } from "../lib/setup-guides.ts";
@@ -23,7 +23,7 @@ function SetupPage() {
   const navigate = Route.useNavigate();
   const { data: { grpcPort } = { grpcPort: OTLP_GRPC_DEFAULT_PORT } } = useQuery(healthQuery());
   const grpcAddress = `${LOOPBACK_HOST}:${grpcPort}`;
-  const guides = setupGuides({ address: OTLP_ADDRESS, project: currentProject() });
+  const guides = setupGuides({ address: otlpAddress, project: currentProject() });
   const { label, steps } = guides[language];
 
   return (
@@ -36,7 +36,7 @@ function SetupPage() {
       }
       status={
         <span>
-          HTTP on {OTLP_ADDRESS}, gRPC on {grpcAddress}
+          HTTP on {otlpAddress}, gRPC on {grpcAddress}
         </span>
       }
     >
@@ -74,7 +74,7 @@ function SetupPage() {
           <h2 className="mt-10 text-sm font-semibold">Other ways to send</h2>
           <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
             <dt className="text-muted">OTLP over HTTP</dt>
-            <dd className="font-mono text-small leading-5">http://{OTLP_ADDRESS}</dd>
+            <dd className="font-mono text-small leading-5">http://{otlpAddress}</dd>
             <dt className="text-muted">OTLP over gRPC</dt>
             <dd className="font-mono text-small leading-5">http://{grpcAddress}</dd>
           </dl>
@@ -92,9 +92,9 @@ function SetupPage() {
             The MCP server gives an agent your traces, logs, errors, queries and metrics to read.
             Passwords, tokens and emails are hidden.
           </p>
-          <CodeBlock code={mcpCommand(OTLP_ADDRESS, currentProject())} label="Copy the command" />
+          <CodeBlock code={mcpCommand(otlpAddress, currentProject())} label="Copy the command" />
           <p className="mt-1.5 text-muted">
-            This is for Claude Code. Other agents need the address http://{OTLP_ADDRESS}/mcp.
+            This is for Claude Code. Other agents need the address http://{otlpAddress}/mcp.
           </p>
           <p className="mt-10">
             <Link to="/" className="underline">

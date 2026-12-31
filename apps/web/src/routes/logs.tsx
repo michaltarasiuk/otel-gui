@@ -11,7 +11,7 @@ import { Message, Page, ReceiverAddress, SetupLink, Unreachable } from "../compo
 import { ServiceName } from "../components/service-name.tsx";
 import { SidePanel } from "../components/side-panel.tsx";
 import { TimeHistogram } from "../components/time-histogram.tsx";
-import { OTLP_ADDRESS } from "../lib/api.ts";
+import { otlpAddress } from "../lib/api.ts";
 import { cn } from "../lib/cn.ts";
 import { useDraftFilters } from "../lib/draft-filters.ts";
 import { formatRecentTime } from "../lib/format.ts";
@@ -148,7 +148,7 @@ function LogsPage() {
               </Message>
             ) : count === 0 ? (
               <Message title="No logs yet">
-                Send logs to <code className="font-mono">http://{OTLP_ADDRESS}/v1/logs</code>.{" "}
+                Send logs to <code className="font-mono">http://{otlpAddress}/v1/logs</code>.{" "}
                 <SetupLink />
               </Message>
             ) : isGrouped ? (

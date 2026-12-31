@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { test as base } from "@e2e-dev/web";
 
-const SEED = fileURLToPath(new URL("../../api/src/seed.ts", import.meta.url));
+const seedPath = fileURLToPath(new URL("../../api/src/seed.ts", import.meta.url));
 const run = promisify(execFile);
 
 export const test = base.extend<{ emptied: void; seed: () => Promise<void> }>({
@@ -17,7 +17,7 @@ export const test = base.extend<{ emptied: void; seed: () => Promise<void> }>({
   seed: async ({ app }, use) => {
     const { port } = new URL(app.baseUrl ?? "");
     await use(async () => {
-      await run("node", [SEED], { env: { ...process.env, PORT: port } });
+      await run("node", [seedPath], { env: { ...process.env, PORT: port } });
     });
   },
 });

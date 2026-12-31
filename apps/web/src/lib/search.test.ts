@@ -11,7 +11,7 @@ import {
 import { buildSpanTree } from "./span-tree.ts";
 import type { SpanNode } from "./span-tree.ts";
 
-const TREE = buildSpanTree([
+const tree = buildSpanTree([
   testSpan("root", null, 0, 100, { name: "GET /orders", service: "web" }),
   testSpan("query", "root", 0, 10, {
     name: "SELECT orders",
@@ -26,7 +26,7 @@ function ids(nodes: Iterable<SpanNode>) {
 }
 
 function find(query: string) {
-  return ids(findSpans(searchTexts(TREE), query));
+  return ids(findSpans(searchTexts(tree), query));
 }
 
 test("finds spans by name, service, ID and attributes", () => {
@@ -38,7 +38,7 @@ test("finds spans by name, service, ID and attributes", () => {
 });
 
 test("filters by critical path, errors and the longest self time", () => {
-  const { critical, errors, slowest } = quickFilters(TREE);
+  const { critical, errors, slowest } = quickFilters(tree);
 
   expect(ids(critical)).toEqual(["root", "query", "failed"]);
   expect(ids(errors)).toEqual(["failed"]);
@@ -46,9 +46,9 @@ test("filters by critical path, errors and the longest self time", () => {
 });
 
 test("keeps found spans and the rows above them", () => {
-  const found = findSpans(searchTexts(TREE), "postgresql");
-  const rows = pruneRows(TREE.roots, found.union(rowsAbove(found)));
+  const found = findSpans(searchTexts(tree), "postgresql");
+  const rows = pruneRows(tree.roots, found.union(rowsAbove(found)));
 
-  expect(ids(rowsInOrder(TREE.roots))).toEqual(["root", "query", "failed"]);
+  expect(ids(rowsInOrder(tree.roots))).toEqual(["root", "query", "failed"]);
   expect(ids(rowsInOrder(rows))).toEqual(["root", "query"]);
 });

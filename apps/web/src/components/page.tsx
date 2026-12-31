@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Arc } from "loading-dev";
 import type { ReactNode } from "react";
-import { OTLP_ADDRESS } from "../lib/api.ts";
+import { otlpAddress } from "../lib/api.ts";
 import { cn } from "../lib/cn.ts";
 import { CommandMenu } from "./command-menu.tsx";
 import { ProjectSwitch } from "./project-switch.tsx";
@@ -66,7 +66,7 @@ export function Page({ section, path, aside, status, children }: PageProps) {
 export function ReceiverAddress() {
   return (
     <Link to="/setup" title="How to send data from your app" className="hover:text-ink">
-      Receiving on <span className="font-mono text-small">{OTLP_ADDRESS}</span>
+      Receiving on <span className="font-mono text-small">{otlpAddress}</span>
     </Link>
   );
 }

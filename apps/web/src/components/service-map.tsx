@@ -18,7 +18,7 @@ const COLUMN_WIDTH = 320;
 const ROW_HEIGHT = 72;
 const LABEL_AT = 0.4;
 const MAX_LINE_WIDTH = 4;
-const NUMBER_FORMAT = new Intl.NumberFormat("en", { notation: "compact" });
+const numberFormat = new Intl.NumberFormat("en", { notation: "compact" });
 
 export function ServiceMap({ map, selected, onSelect }: ServiceMapProps) {
   const [hovered, setHovered] = useState<string | null>(null);
@@ -68,7 +68,7 @@ export function ServiceMap({ map, selected, onSelect }: ServiceMapProps) {
               <span className="sr-only">
                 {edge.source} calls {edge.targetName}{" "}
               </span>
-              {NUMBER_FORMAT.format(edge.calls)}×
+              {numberFormat.format(edge.calls)}×
               {edge.failed > 0 && `, ${formatShare(edge.failed / edge.calls)} failed`}
             </li>
           ))}

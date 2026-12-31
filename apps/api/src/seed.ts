@@ -21,7 +21,7 @@ import { ASSISTANT } from "./seed-assistant.ts";
 import { createSeedMetrics } from "./seed-metrics.ts";
 
 const { CLIENT, SERVER, PRODUCER, CONSUMER } = SpanKind;
-const URL = `http://${LOOPBACK_HOST}:${env.PORT}/v1`;
+const receiverUrl = `http://${LOOPBACK_HOST}:${env.PORT}/v1`;
 const SLOW_QUERY_MS = 40;
 const RELEASED_SECONDS_AGO = 16;
 const QUERY_KEYS: Partial<Record<string, string>> = {
@@ -527,23 +527,23 @@ for (const [secondsAgo, seed] of TRACES) {
 
 const spans = [...finished.getFinishedSpans()];
 await new Promise<void>((resolve, reject) => {
-  new OTLPTraceExporter({ url: `${URL}/traces` }).export(spans, ({ error }) =>
+  new OTLPTraceExporter({ url: `${receiverUrl}/traces` }).export(spans, ({ error }) =>
     error ? reject(error) : resolve(),
   );
 });
 
 const logs = [...writtenLogs.getFinishedLogRecords()];
 await new Promise<void>((resolve, reject) => {
-  new OTLPLogExporter({ url: `${URL}/logs` }).export(logs, ({ error }) =>
+  new OTLPLogExporter({ url: `${receiverUrl}/logs` }).export(logs, ({ error }) =>
     error ? reject(error) : resolve(),
   );
 });
-const response = await fetch(`${URL}/metrics`, {
+const response = await fetch(`${receiverUrl}/metrics`, {
   method: "POST",
   headers: { "content-type": "application/json" },
   body: JSON.stringify(createSeedMetrics(now, spans)),
 });
 if (!response.ok) throw new Error(`API responded with ${response.status}`);
 console.log(
-  `Sent ${TRACES.length} traces, ${spans.length} spans, ${logs.length} logs and half an hour of metrics to ${URL}`,
+  `Sent ${TRACES.length} traces, ${spans.length} spans, ${logs.length} logs and half an hour of metrics to ${receiverUrl}`,
 );

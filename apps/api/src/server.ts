@@ -13,13 +13,13 @@ import { listProjects } from "./projects.ts";
 import { createRoot } from "./root.ts";
 
 const CLEANUP_MS = 60_000;
-const WEB_ROOT = fileURLToPath(new URL("../../web/dist", import.meta.url));
+const webRoot = fileURLToPath(new URL("../../web/dist", import.meta.url));
 
 mkdirSync(dirname(env.DATABASE_PATH), { recursive: true });
 const db = openDatabase(env.DATABASE_PATH);
-const isBuilt = existsSync(WEB_ROOT);
+const isBuilt = existsSync(webRoot);
 const root = createRoot(db, {
-  webRoot: isBuilt ? WEB_ROOT : undefined,
+  webRoot: isBuilt ? webRoot : undefined,
   allowedOrigins: env.ALLOWED_ORIGINS,
 });
 

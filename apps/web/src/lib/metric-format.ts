@@ -9,7 +9,7 @@ const MILLISECONDS: Record<string, number> = {
   h: 3_600_000,
 };
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"];
-const NUMBER_FORMAT = new Intl.NumberFormat("en", {
+const numberFormat = new Intl.NumberFormat("en", {
   notation: "compact",
   maximumSignificantDigits: 3,
 });
@@ -27,8 +27,8 @@ export function formatMetric(value: number, unit: string, isRate = false) {
 
 function formatAmount(value: number, unit: string) {
   if (unit === "By") return formatBytes(value);
-  if (unit === "%") return `${NUMBER_FORMAT.format(value)}%`;
-  return `${NUMBER_FORMAT.format(value)} ${unitName(unit, value)}`.trim();
+  if (unit === "%") return `${numberFormat.format(value)}%`;
+  return `${numberFormat.format(value)} ${unitName(unit, value)}`.trim();
 }
 
 function unitName(unit: string, value: number) {
