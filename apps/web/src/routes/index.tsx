@@ -2,9 +2,9 @@ import { LOOPBACK_HOST, OTLP_HTTP_DEFAULT_PORT } from "@otel-gui/api/constants";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import type { ReactNode } from "react";
 import { SkeletonBox } from "skullet/react";
 import { CommonAttributes } from "../components/common-attributes.tsx";
+import { DataTable, SortableHeader } from "../components/data-table.tsx";
 import { DurationChart } from "../components/duration-chart.tsx";
 import { Icon } from "../components/icon.tsx";
 import { Message, Page } from "../components/page.tsx";
@@ -191,8 +191,8 @@ function TraceTable({ traces, sort = "start", onSortChange }: TraceTableProps) {
   }
 
   return (
-    <table className="w-full min-w-190 table-fixed [&_tr>:first-child]:ps-3.5 border-separate border-spacing-0 text-left tabular-nums [&_td]:h-7.75 [&_td]:border-b [&_td]:border-grid [&_td]:px-3">
-      <thead className="text-small text-muted [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:h-7.25 [&_th]:border-b [&_th]:border-line [&_th]:bg-paper [&_th]:px-3 [&_th]:font-normal">
+    <DataTable className="min-w-190">
+      <thead>
         <tr>
           <SortableHeader className="w-39.5" {...sortable("start")}>
             Started
@@ -219,36 +219,7 @@ function TraceTable({ traces, sort = "start", onSortChange }: TraceTableProps) {
           ))}
         </tbody>
       )}
-    </table>
-  );
-}
-
-interface SortableHeaderProps {
-  className: string;
-  isNumeric?: boolean;
-  isSorted: boolean;
-  onSort: () => void;
-  children: ReactNode;
-}
-
-function SortableHeader(props: SortableHeaderProps) {
-  const { className, isNumeric = false, isSorted, onSort, children } = props;
-  return (
-    <th
-      className={`${className} ${isNumeric ? "text-right" : ""}`}
-      aria-sort={isSorted ? "descending" : undefined}
-    >
-      <button
-        type="button"
-        onClick={onSort}
-        className={`group inline-flex cursor-default gap-1 hover:text-ink ${isNumeric ? "flex-row-reverse" : ""}`}
-      >
-        {children}
-        <span aria-hidden="true" className={isSorted ? "" : "opacity-0 group-hover:opacity-40"}>
-          ↓
-        </span>
-      </button>
-    </th>
+    </DataTable>
   );
 }
 

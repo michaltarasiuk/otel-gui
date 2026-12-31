@@ -5,7 +5,13 @@ import { useShortcuts } from "../lib/shortcuts.ts";
 import { IconButton } from "./icon-button.tsx";
 import { SearchField, Separator, Toolbar, ToolbarToggle } from "./toolbar.tsx";
 
+export const TRACE_VIEWS = ["waterfall", "flame", "operations"] as const;
+
+export type TraceViewName = (typeof TRACE_VIEWS)[number];
+
 interface TraceToolbarProps {
+  view: TraceViewName;
+  onViewChange: (view: TraceViewName) => void;
   query: string;
   onQueryChange: (query: string) => void;
   filters: QuickFilter[];
@@ -93,8 +99,24 @@ export function TraceToolbar(props: TraceToolbarProps) {
             Reset zoom
           </button>
         )}
-        <IconButton icon="expand" label="Expand all" onClick={props.onExpandAll} />
-        <IconButton icon="collapse" label="Collapse all" onClick={props.onCollapseAll} />
+        {props.view === "waterfall" && (
+          <>
+            <IconButton icon="expand" label="Expand all" onClick={props.onExpandAll} />
+            <IconButton icon="collapse" label="Collapse all" onClick={props.onCollapseAll} />
+            <Separator />
+          </>
+        )}
+        <ToggleGroup
+          aria-label="View"
+          deselectable={false}
+          value={[props.view]}
+          onValueChange={([view]) => view && props.onViewChange(view)}
+          className="flex items-center gap-0.5"
+        >
+          <ToolbarToggle value="waterfall">Waterfall</ToolbarToggle>
+          <ToolbarToggle value="flame">Flame graph</ToolbarToggle>
+          <ToolbarToggle value="operations">Operations</ToolbarToggle>
+        </ToggleGroup>
       </span>
     </Toolbar>
   );

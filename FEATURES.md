@@ -39,10 +39,10 @@
 - [x] Newer and older trace
 - [x] `f` zooms to the selected span
 - [x] Service colours that stay the same on every page and after a reload
-- [ ] Operation summary: how many times each operation ran and how long it took in total
+- [x] Operation summary: how many times each operation ran and how long it took in total
 - [ ] Hints: repeated queries, calls that could run in parallel, time that no span covers
 - [ ] Slower than usual: compare a span with how long the same operation usually takes
-- [ ] Flame graph
+- [x] Flame graph
 - [ ] Compare two traces
 - [ ] Export a trace to a file and import it back
 - [ ] Copy an HTTP span as cURL

@@ -16,13 +16,13 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { errorLabel } from "../lib/attributes.ts";
 import { formatDuration } from "../lib/format.ts";
-import { moveRange, zoomRange } from "../lib/range.ts";
 import type { TimeRange } from "../lib/range.ts";
 import { ancestorsOf, branchesOf, findRow, isOpen } from "../lib/rows.ts";
 import { serviceClass } from "../lib/services.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import type { SpanNode, SpanTree } from "../lib/span-tree.ts";
 import { roundStep, timesIn, timeTicks } from "../lib/ticks.ts";
+import { useWheelZoom } from "../lib/wheel-zoom.ts";
 import { Icon } from "./icon.tsx";
 import { ServiceName } from "./service-name.tsx";
 import { SteadyText } from "./steady-text.tsx";
@@ -45,8 +45,6 @@ const HEADER_HEIGHT = 28;
 const ROW_HEIGHT = 27;
 const OVERSCAN_ROWS = 8;
 const MAX_LABEL_STEPS = 5;
-const MAX_WHEEL_DELTA = 30;
-const WHEEL_DELTA_PER_ZOOM = 100;
 const MOVE_KEYS = new Set([
   "ArrowDown",
   "ArrowUp",
@@ -141,26 +139,7 @@ export function TraceWaterfall({
   );
 
   const timeline = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const element = scroller.current;
-    if (!element) return;
-    // React listens passively, which couldn't stop the browser from zooming the page.
-    const handleWheel = (event: WheelEvent) => {
-      const delta = event.deltaY || event.deltaX;
-      const { left = 0, width = 1 } = timeline.current?.getBoundingClientRect() ?? {};
-      if (event.ctrlKey || event.metaKey) {
-        const anchor = Math.min(Math.max((event.clientX - left) / width, 0), 1);
-        const speed = Math.min(Math.max(delta, -MAX_WHEEL_DELTA), MAX_WHEEL_DELTA);
-        event.preventDefault();
-        onRangeChange(zoomRange(range, Math.exp(speed / WHEEL_DELTA_PER_ZOOM), anchor, full));
-      } else if (event.shiftKey) {
-        event.preventDefault();
-        onRangeChange(moveRange(range, delta / width, full));
-      }
-    };
-    element.addEventListener("wheel", handleWheel, { passive: false });
-    return () => element.removeEventListener("wheel", handleWheel);
-  }, [scroller, range, full, onRangeChange]);
+  useWheelZoom({ scroller, timeline, range, full, onRangeChange });
 
   const step = roundStep(range, MAX_LABEL_STEPS);
   const ticks = timeTicks(range, step);

@@ -16,7 +16,10 @@ import { useShortcuts } from "../lib/shortcuts.ts";
 import type { SpanTree } from "../lib/span-tree.ts";
 import { GroupDetails, SpanDetails } from "./span-details.tsx";
 import { TraceOverview } from "./trace-overview.tsx";
+import { TraceFlame } from "./trace-flame.tsx";
+import { TraceOperations } from "./trace-operations.tsx";
 import { TraceToolbar } from "./trace-toolbar.tsx";
+import type { TraceViewName } from "./trace-toolbar.tsx";
 import { TraceWaterfall } from "./trace-waterfall.tsx";
 
 const KEY_ZOOM = 0.8;
@@ -25,9 +28,12 @@ interface TraceViewProps {
   tree: SpanTree;
   selected: string | null;
   onSelect: (value: string | null) => void;
+  view: TraceViewName;
+  onViewChange: (view: TraceViewName) => void;
 }
 
-export function TraceView({ tree, selected, onSelect }: TraceViewProps) {
+export function TraceView(props: TraceViewProps) {
+  const { tree, selected, onSelect, view, onViewChange } = props;
   const [toggled, setToggled] = useState(() => reveal(findRow(tree, selected), new Set()));
   const [revealed, setRevealed] = useState(selected);
   const [query, setQuery] = useState("");
@@ -93,6 +99,8 @@ export function TraceView({ tree, selected, onSelect }: TraceViewProps) {
     <div className="flex h-full flex-col">
       <TraceOverview tree={tree} full={full} range={zoom ?? full} onRangeChange={changeRange} />
       <TraceToolbar
+        view={view}
+        onViewChange={onViewChange}
         query={query}
         onQueryChange={setQuery}
         filters={filters}
@@ -113,19 +121,37 @@ export function TraceView({ tree, selected, onSelect }: TraceViewProps) {
       />
       <Resizable autoSaveId="trace-details" className="min-h-0 flex-1">
         <ResizablePanel id="waterfall" minSize="320px" className="min-w-0">
-          <TraceWaterfall
-            tree={tree}
-            roots={roots}
-            matches={matches}
-            aboveMatches={aboveMatches}
-            full={full}
-            range={zoom ?? full}
-            onRangeChange={changeRange}
-            selected={selected}
-            onSelect={onSelect}
-            toggled={toggled}
-            onToggledChange={setToggled}
-          />
+          {view === "flame" ? (
+            <TraceFlame
+              roots={roots}
+              matches={matches}
+              full={full}
+              range={zoom ?? full}
+              onRangeChange={changeRange}
+              selected={selected}
+              onSelect={onSelect}
+            />
+          ) : view === "operations" ? (
+            <TraceOperations
+              nodes={matches ? matchList : [...tree.nodes.values()]}
+              selected={selectedRow}
+              onSelect={onSelect}
+            />
+          ) : (
+            <TraceWaterfall
+              tree={tree}
+              roots={roots}
+              matches={matches}
+              aboveMatches={aboveMatches}
+              full={full}
+              range={zoom ?? full}
+              onRangeChange={changeRange}
+              selected={selected}
+              onSelect={onSelect}
+              toggled={toggled}
+              onToggledChange={setToggled}
+            />
+          )}
         </ResizablePanel>
         {selectedRow && (
           <>

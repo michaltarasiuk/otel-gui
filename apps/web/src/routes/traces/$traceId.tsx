@@ -6,6 +6,8 @@ import { Icon } from "../../components/icon.tsx";
 import { Message, Page } from "../../components/page.tsx";
 import { ServiceName } from "../../components/service-name.tsx";
 import { TraceView } from "../../components/trace-view.tsx";
+import { TRACE_VIEWS } from "../../components/trace-toolbar.tsx";
+import type { TraceViewName } from "../../components/trace-toolbar.tsx";
 import { WaterfallSkeleton } from "../../components/trace-waterfall.tsx";
 import { errorLabel } from "../../lib/attributes.ts";
 import { criticalShares } from "../../lib/critical-path.ts";
@@ -19,11 +21,17 @@ import type { SpanTree } from "../../lib/span-tree.ts";
 
 interface TraceSearch {
   span?: string;
+  view?: TraceViewName;
 }
 
 export const Route = createFileRoute("/traces/$traceId")({
-  validateSearch: ({ span }: Record<string, unknown>): TraceSearch =>
-    span === undefined ? {} : { span: String(span) },
+  validateSearch: ({ span, view }: Record<string, unknown>) => {
+    const search: TraceSearch = {};
+    if (span !== undefined) search.span = String(span);
+    const known = TRACE_VIEWS.find((name) => name === view);
+    if (known) search.view = known;
+    return search;
+  },
   loader: ({ params }) => void queryClient.query(traceQuery(params.traceId)).catch(noop),
   component: TraceRoute,
 });
@@ -34,7 +42,7 @@ function TraceRoute() {
 }
 
 function TracePage({ traceId }: { traceId: string }) {
-  const { span: selected = null, ...filters } = Route.useSearch();
+  const { span: selected = null, view, ...filters } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: list } = useQuery(tracesQuery(filters));
   const { data: spans, isError, refetch } = useQuery(traceQuery(traceId));
@@ -54,11 +62,23 @@ function TracePage({ traceId }: { traceId: string }) {
   }, [spanCount, refetch]);
 
   function select(span: string | null) {
-    void navigate({ search: span === null ? {} : { span }, replace: true });
+    void navigate({ search: { view, ...(span !== null && { span }) }, replace: true });
+  }
+
+  function changeView(changed: TraceViewName) {
+    void navigate({
+      search: (current) => ({ ...current, view: changed === "waterfall" ? undefined : changed }),
+      replace: true,
+    });
   }
 
   function open(trace: TraceSummary | undefined) {
-    if (trace) void navigate({ to: "/traces/$traceId", params: { traceId: trace.traceId } });
+    if (trace)
+      void navigate({
+        to: "/traces/$traceId",
+        params: { traceId: trace.traceId },
+        search: { view },
+      });
   }
 
   useShortcuts({ "[": () => open(previous), "]": () => open(next) });
@@ -91,7 +111,13 @@ function TracePage({ traceId }: { traceId: string }) {
     >
       <main className="min-h-0 flex-1">
         {tree ? (
-          <TraceView tree={tree} selected={selected} onSelect={select} />
+          <TraceView
+            tree={tree}
+            selected={selected}
+            onSelect={select}
+            view={view ?? "waterfall"}
+            onViewChange={changeView}
+          />
         ) : tree === null ? (
           <Message title="Trace not found">
             It may have been cleared, or its spans haven't arrived yet.
