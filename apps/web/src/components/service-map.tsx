@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { cn } from "../lib/cn.ts";
 import { formatDuration, formatShare } from "../lib/format.ts";
 import type { ServiceMap as ServiceMapData } from "../lib/queries.ts";
 import { layOutServices } from "../lib/service-graph.ts";
@@ -41,7 +42,11 @@ export function ServiceMap({ map, selected, onSelect }: ServiceMapProps) {
             <path
               key={edge.id}
               d={pathOf(edge)}
-              className={`fill-none transition-opacity ${edge.failed > 0 ? "stroke-error" : "stroke-field"} ${isDimmed(edge) ? "opacity-20" : ""}`}
+              className={cn(
+                "fill-none transition-opacity",
+                edge.failed > 0 ? "stroke-error" : "stroke-field",
+                isDimmed(edge) && "opacity-20",
+              )}
               strokeWidth={
                 1 + (Math.log1p(edge.calls) / Math.log1p(busiest)) * (MAX_LINE_WIDTH - 1)
               }
@@ -53,7 +58,11 @@ export function ServiceMap({ map, selected, onSelect }: ServiceMapProps) {
             <li
               key={edge.id}
               title={`${edge.source} calls ${edge.targetName} ${edge.calls} times, ${edge.failed} failed, p95 ${formatDuration(edge.p95)}`}
-              className={`absolute -translate-1/2 rounded-sm bg-paper px-1 text-small whitespace-nowrap tabular-nums transition-opacity ${edge.failed > 0 ? "text-error-ink" : "text-muted"} ${isDimmed(edge) ? "opacity-20" : ""}`}
+              className={cn(
+                "absolute -translate-1/2 rounded-sm bg-paper px-1 text-small whitespace-nowrap tabular-nums transition-opacity",
+                edge.failed > 0 ? "text-error-ink" : "text-muted",
+                isDimmed(edge) && "opacity-20",
+              )}
               style={labelPosition(edge)}
             >
               <span className="sr-only">
@@ -76,7 +85,10 @@ export function ServiceMap({ map, selected, onSelect }: ServiceMapProps) {
               <button
                 type="button"
                 onClick={() => onSelect(node.id)}
-                className={`flex size-full cursor-default flex-col justify-center rounded-md border px-3 text-start hover:bg-hover ${node.id === selected ? "border-focus bg-selected" : "border-field bg-paper"}`}
+                className={cn(
+                  "flex size-full cursor-default flex-col justify-center rounded-md border px-3 text-start hover:bg-hover",
+                  node.id === selected ? "border-focus bg-selected" : "border-field bg-paper",
+                )}
               >
                 <span className="flex max-w-full font-medium">
                   <ServiceName service={node.name} />

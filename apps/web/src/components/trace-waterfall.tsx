@@ -15,6 +15,7 @@ import { SkeletonBox } from "skullet/react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { errorLabel } from "../lib/attributes.ts";
+import { cn } from "../lib/cn.ts";
 import { formatDuration } from "../lib/format.ts";
 import type { TimeRange } from "../lib/range.ts";
 import { ancestorsOf, branchesOf, findRow, isOpen } from "../lib/rows.ts";
@@ -276,7 +277,11 @@ function SpanRow({
       title={`Starts at ${formatDuration(start)}, takes ${formatDuration(duration)}, self time ${formatDuration(node.selfTime)}`}
       onMouseEnter={() => onHover(value)}
       onFocus={() => onFocus(value)}
-      className={`absolute inset-x-0 flex min-w-195 h-6.75 cursor-default items-center hover:bg-hover/70 data-selected:bg-selected ${isHoveredParent ? "bg-hover/70" : ""} ${isDimmed ? "opacity-40" : ""}`}
+      className={cn(
+        "absolute inset-x-0 flex min-w-195 h-6.75 cursor-default items-center hover:bg-hover/70 data-selected:bg-selected",
+        isHoveredParent && "bg-hover/70",
+        isDimmed && "opacity-40",
+      )}
       style={{ top: HEADER_HEIGHT + index * ROW_HEIGHT }}
     >
       <WaterfallRowHeader className="tree-indent relative flex h-full w-75 shrink-0 items-center gap-1 pe-2 data-selected:font-semibold">
@@ -308,7 +313,10 @@ function SpanRow({
         {formatDuration(duration)}
       </WaterfallCell>
       <WaterfallBar
-        className={`relative me-3.5 h-full min-w-0 flex-1 border-s border-line overflow-hidden ${error ? "service-error" : serviceClass(span.service)}`}
+        className={cn(
+          "relative me-3.5 h-full min-w-0 flex-1 border-s border-line overflow-hidden",
+          error ? "service-error" : serviceClass(span.service),
+        )}
       >
         {end >= range[0] && start <= range[1] && (
           <div

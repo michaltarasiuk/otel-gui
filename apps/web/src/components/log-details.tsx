@@ -1,6 +1,7 @@
 import { hideLogSecrets } from "@otel-gui/api/hide-secrets";
 import { Link } from "@tanstack/react-router";
 import { Tabs, TabsList, TabsPanel } from "@ui-sdk/react/tabs";
+import { cn } from "../lib/cn.ts";
 import { formatDateTime } from "../lib/format.ts";
 import { levelOf } from "../lib/log-filters.ts";
 import type { Log } from "../lib/queries.ts";
@@ -63,7 +64,7 @@ export function LogDetails({ log, onClose }: LogDetailsProps) {
         </TabsList>
         <TabsPanel value="attributes">
           <AttributeList attributes={attributes} searchIn="logs" />
-          <dl className={`py-1.5 ${attributes.length > 0 ? "mt-2 border-t border-line" : ""}`}>
+          <dl className={cn("py-1.5", attributes.length > 0 && "mt-2 border-t border-line")}>
             {severityText && <Row label="Severity" value={severityText} />}
             {traceId !== null && (
               <Row label="Trace ID" value={traceId} query={traceId} searchIn="logs" />

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "../lib/cn.ts";
 import { serviceClass } from "../lib/services.ts";
 
 const HEIGHT = 20;
@@ -35,7 +36,7 @@ export function SparkLine({ label, service, values }: SparkLineProps) {
     <Spark label={label} width={values.length}>
       <path
         d={`M${points.join("L")}${points.length === 1 ? "h0" : ""}`}
-        className={`fill-none stroke-(--service) ${serviceClass(service)}`}
+        className={cn("fill-none stroke-(--service)", serviceClass(service))}
         strokeWidth={1.5}
         strokeLinecap="round"
         strokeLinejoin="round"

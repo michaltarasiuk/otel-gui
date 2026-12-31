@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { errorLabel } from "../lib/attributes.ts";
+import { cn } from "../lib/cn.ts";
 import { moveRange } from "../lib/range.ts";
 import type { TimeRange } from "../lib/range.ts";
 import { rowsInOrder } from "../lib/search.ts";
@@ -100,7 +101,7 @@ export function TraceOverview({ tree, full, range, onRangeChange }: TraceOvervie
             <path
               key={className}
               d={path}
-              className={`${className} stroke-(--service)`}
+              className={cn(className, "stroke-(--service)")}
               strokeWidth="1.5"
               vectorEffect="non-scaling-stroke"
             />

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { cn } from "../lib/cn.ts";
 import type { MetricFilters } from "../lib/metric-filters.ts";
 import { formatMetric } from "../lib/metric-format.ts";
 import { linesOf } from "../lib/metric-lines.ts";
@@ -112,7 +113,7 @@ function LineTable({ lines, format }: { lines: Line[]; format: (value: number) =
           return (
             <tr key={name}>
               <td>
-                <span className={`flex items-center gap-1.5 ${className}`}>
+                <span className={cn("flex items-center gap-1.5", className)}>
                   <span className="size-2 shrink-0 rounded-xs bg-(--service)" />
                   <span className="truncate">{name}</span>
                 </span>

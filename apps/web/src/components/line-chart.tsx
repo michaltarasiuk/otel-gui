@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { cn } from "../lib/cn.ts";
 import type { Line, LinePoint } from "../lib/metric-lines.ts";
 import type { TimeRange } from "../lib/range.ts";
 import { roundStep, timesIn } from "../lib/ticks.ts";
@@ -120,7 +121,10 @@ export function LineChart(props: LineChartProps) {
     <div
       role="img"
       aria-label={label}
-      className={`relative h-72 shrink-0 touch-none px-3.5 select-none ${hoveredExemplar ? "cursor-pointer" : "cursor-crosshair"}`}
+      className={cn(
+        "relative h-72 shrink-0 touch-none px-3.5 select-none",
+        hoveredExemplar ? "cursor-pointer" : "cursor-crosshair",
+      )}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -183,7 +187,7 @@ export function LineChart(props: LineChartProps) {
             <path
               key={name}
               d={pathOf(points)}
-              className={`fill-none stroke-(--service) ${className}`}
+              className={cn("fill-none stroke-(--service)", className)}
               strokeWidth={2}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -194,7 +198,10 @@ export function LineChart(props: LineChartProps) {
         {exemplars.map((exemplar) => (
           <span
             key={`${exemplar.traceId}${exemplar.time}`}
-            className={`absolute size-1.75 -translate-1/2 rotate-45 border border-ink ${exemplar === hoveredExemplar ? "bg-ink" : "bg-paper"}`}
+            className={cn(
+              "absolute size-1.75 -translate-1/2 rotate-45 border border-ink",
+              exemplar === hoveredExemplar ? "bg-ink" : "bg-paper",
+            )}
             style={{ left: `${xOf(exemplar.time) * 100}%`, top: `${yOf(exemplar.value) * 100}%` }}
           />
         ))}
@@ -218,7 +225,7 @@ export function LineChart(props: LineChartProps) {
                 {lines.map(({ name, className, points }) => {
                   const point = points.find(({ time }) => time === hoveredTime);
                   return (
-                    <div key={name} className={`flex items-center gap-1.5 ${className}`}>
+                    <div key={name} className={cn("flex items-center gap-1.5", className)}>
                       <span className="size-2 rounded-xs bg-(--service)" />
                       <span className="max-w-60 truncate">{name}</span>
                       <span className="ms-auto ps-3 font-medium">

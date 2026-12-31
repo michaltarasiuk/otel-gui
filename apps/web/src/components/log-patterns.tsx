@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
+import { cn } from "../lib/cn.ts";
 import { formatCount, formatDateTime, formatRecentTime } from "../lib/format.ts";
 import { levelOf } from "../lib/log-filters.ts";
 import type { LogPattern } from "../lib/queries.ts";
@@ -44,7 +45,7 @@ export function LogPatternTable({ patterns, selectedId, onSelect }: LogPatternTa
             .map(({ id, pattern, severity, service, counts, count, lastSeen }) => (
               <tr
                 key={id}
-                className={`relative hover:bg-hover ${id === selectedId ? "bg-selected" : ""}`}
+                className={cn("relative hover:bg-hover", id === selectedId && "bg-selected")}
               >
                 <td className="text-muted">{formatRecentTime(lastSeen)}</td>
                 <td>

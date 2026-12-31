@@ -12,6 +12,7 @@ import { ServiceName } from "../components/service-name.tsx";
 import { SidePanel } from "../components/side-panel.tsx";
 import { TimeHistogram } from "../components/time-histogram.tsx";
 import { OTLP_ADDRESS } from "../lib/api.ts";
+import { cn } from "../lib/cn.ts";
 import { useDraftFilters } from "../lib/draft-filters.ts";
 import { formatRecentTime } from "../lib/format.ts";
 import { NO_LOG_FILTERS, parseLogFilters } from "../lib/log-filters.ts";
@@ -211,7 +212,11 @@ function LogRows({ logs, selectedId, onSelect }: LogRowsProps) {
       {logs.map((log) => (
         <tr
           key={log.id}
-          className={`relative hover:bg-hover ${log.id === selectedId ? "bg-selected" : ""} ${listedAtFirst.has(log.id) ? "" : "just-arrived"}`}
+          className={cn(
+            "relative hover:bg-hover",
+            log.id === selectedId && "bg-selected",
+            !listedAtFirst.has(log.id) && "just-arrived",
+          )}
         >
           <td className="text-muted">{formatRecentTime(log.timeUnixNano)}</td>
           <td>

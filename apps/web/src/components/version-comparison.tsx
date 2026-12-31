@@ -1,3 +1,4 @@
+import { cn } from "../lib/cn.ts";
 import { formatDuration, formatShare } from "../lib/format.ts";
 import type { ServiceVersion } from "../lib/queries.ts";
 import { DataTable } from "./data-table.tsx";
@@ -143,7 +144,10 @@ function Change({ before, after }: { before?: number; after?: number }) {
     <span title={`${formatDuration(before)} before`}>
       {formatDuration(after)}{" "}
       <span
-        className={`inline-block w-11 ${isSmall ? "text-muted" : change > 0 ? "text-error-ink" : "text-green"}`}
+        className={cn(
+          "inline-block w-11",
+          isSmall ? "text-muted" : change > 0 ? "text-error-ink" : "text-green",
+        )}
       >
         {change < 0 ? "−" : "+"}
         {Math.round(Math.abs(change) * 100)}%

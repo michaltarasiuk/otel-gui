@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { cn } from "../lib/cn.ts";
 import { formatDuration } from "../lib/format.ts";
 import { summarizeOperations } from "../lib/operations.ts";
 import type { Operation } from "../lib/operations.ts";
@@ -74,7 +75,7 @@ interface OperationRowProps {
 function OperationRow({ operation, highestSelf, isSelected, onSelect }: OperationRowProps) {
   const { name, service, calls, total, average, errors, self } = operation;
   return (
-    <tr className={`relative hover:bg-hover ${isSelected ? "bg-selected" : ""}`}>
+    <tr className={cn("relative hover:bg-hover", isSelected && "bg-selected")}>
       <td className="truncate">
         <button
           type="button"
@@ -91,9 +92,9 @@ function OperationRow({ operation, highestSelf, isSelected, onSelect }: Operatio
       <td className="text-end">{calls}</td>
       <td className="text-end">{formatDuration(total)}</td>
       <td className="text-end">{formatDuration(average)}</td>
-      <td className={`text-end ${errors > 0 ? "text-error-ink" : "text-muted"}`}>{errors}</td>
+      <td className={cn("text-end", errors > 0 ? "text-error-ink" : "text-muted")}>{errors}</td>
       <td>
-        <span className={`flex items-center gap-2 ${serviceClass(service)}`}>
+        <span className={cn("flex items-center gap-2", serviceClass(service))}>
           <span className="h-2 flex-1">
             <span
               className="ms-auto block h-full rounded-xs bg-(--service)"

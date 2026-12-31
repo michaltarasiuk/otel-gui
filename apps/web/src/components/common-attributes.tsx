@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { attributeTerm, wordTerm } from "../lib/attributes.ts";
+import { cn } from "../lib/cn.ts";
 import type { DurationSelection } from "../lib/duration-chart.ts";
 import { formatDuration } from "../lib/format.ts";
 import { commonAttributesQuery } from "../lib/queries.ts";
@@ -103,7 +104,7 @@ function Share({ value, className }: { value: number; className: string }) {
         <span className="w-9 text-end">{Math.round(value * 100)}%</span>
         <span className="me-4 h-2 flex-1">
           <span
-            className={`block h-full rounded-xs ${className}`}
+            className={cn("block h-full rounded-xs", className)}
             style={{ width: `${value * 100}%` }}
           />
         </span>

@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import type { ReactNode } from "react";
+import { cn } from "../lib/cn.ts";
 import { formatDuration, formatShare } from "../lib/format.ts";
 import type { CallSort } from "../lib/overview-filters.ts";
 import type { CallSummary } from "../lib/queries.ts";
@@ -58,7 +59,7 @@ export function CallTable(props: CallTableProps) {
           {sortCalls(rows, sort).map((row) => (
             <tr
               key={row.name}
-              className={`relative hover:bg-hover ${row.name === selected ? "bg-selected" : ""}`}
+              className={cn("relative hover:bg-hover", row.name === selected && "bg-selected")}
             >
               <td>{renderName(row)}</td>
               <td className="text-end font-medium">{row.calls}</td>
@@ -69,7 +70,7 @@ export function CallTable(props: CallTableProps) {
                   failedCounts={row.failedCounts}
                 />
               </td>
-              <td className={`text-end ${row.failed > 0 ? "text-error-ink" : "text-muted"}`}>
+              <td className={cn("text-end", row.failed > 0 ? "text-error-ink" : "text-muted")}>
                 {formatShare(row.failed / row.calls)}
               </td>
               <td className="text-end">{formatDuration(row.median)}</td>

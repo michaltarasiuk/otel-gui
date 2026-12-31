@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { readAiCall } from "../lib/ai-calls.ts";
 import { errorLabel, findAttribute, isException } from "../lib/attributes.ts";
 import type { SpanEvent } from "../lib/attributes.ts";
+import { cn } from "../lib/cn.ts";
 import { curlCommand } from "../lib/curl.ts";
 import { formatDuration, nanosToMillis } from "../lib/format.ts";
 import { traceLogsQuery, usualDurationQuery } from "../lib/queries.ts";
@@ -101,7 +102,7 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
         )}
         <TabsPanel value="attributes">
           <AttributeList attributes={attributes} searchIn="traces" />
-          <dl className={`py-1.5 ${attributes.length > 0 ? "mt-2 border-t border-line" : ""}`}>
+          <dl className={cn("py-1.5", attributes.length > 0 && "mt-2 border-t border-line")}>
             <Row label="Span ID" value={span.spanId} />
             {span.parentSpanId !== null && <Row label="Parent span ID" value={span.parentSpanId} />}
             {span.scopeName && (

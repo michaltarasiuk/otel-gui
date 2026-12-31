@@ -12,6 +12,7 @@ import { SidePanel } from "../components/side-panel.tsx";
 import { SparkBars } from "../components/spark.tsx";
 import { TimeRangeToggle } from "../components/time-range-toggle.tsx";
 import { SearchField, Separator, Toolbar } from "../components/toolbar.tsx";
+import { cn } from "../lib/cn.ts";
 import { formatRecentTime } from "../lib/format.ts";
 import { parseErrorFilters } from "../lib/overview-filters.ts";
 import type { ErrorFilters, ErrorSort } from "../lib/overview-filters.ts";
@@ -169,7 +170,7 @@ function ErrorTable({ errors, selectedId, sort, onSelect, onSortChange }: ErrorT
             ({ id, type, message, operation, service, counts, count, traceCount, lastSeen }) => (
               <tr
                 key={id}
-                className={`relative hover:bg-hover ${id === selectedId ? "bg-selected" : ""}`}
+                className={cn("relative hover:bg-hover", id === selectedId && "bg-selected")}
               >
                 <td className="truncate">
                   <button

@@ -2,6 +2,7 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/r
 import { useState } from "react";
 import { costOf, innermostCalls, readPrices, writePrices } from "../lib/ai-calls.ts";
 import type { AiCall, PriceList, SpanCall, TokenPrices } from "../lib/ai-calls.ts";
+import { cn } from "../lib/cn.ts";
 import { formatCost, formatCount, formatDuration } from "../lib/format.ts";
 import { DataTable } from "./data-table.tsx";
 import { Message } from "./page.tsx";
@@ -56,7 +57,7 @@ export function TraceAiCalls({ calls, selected, onSelect }: TraceAiCallsProps) {
           {calls.map(({ node, call }) => (
             <tr
               key={node.value}
-              className={`relative hover:bg-hover ${node.value === selected ? "bg-selected" : ""}`}
+              className={cn("relative hover:bg-hover", node.value === selected && "bg-selected")}
             >
               <td className="truncate">
                 <button

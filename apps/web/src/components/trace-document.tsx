@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { errorLabel, formatAttribute } from "../lib/attributes.ts";
 import type { Attribute } from "../lib/attributes.ts";
+import { cn } from "../lib/cn.ts";
 import { formatDuration, nanosToMillis } from "../lib/format.ts";
 import type { Log } from "../lib/queries.ts";
 import { rowsInOrder } from "../lib/search.ts";
@@ -82,7 +83,10 @@ function SpanEntry({ node, total }: { node: SpanNode; total: number }) {
         <span className="w-18 shrink-0 text-end tabular-nums">{formatDuration(duration)}</span>
         <span className="relative h-3.5 min-w-20 flex-1">
           <span
-            className={`absolute inset-y-0 min-w-0.5 rounded-sm border border-(--service) bg-(--service-soft) ${error === null ? serviceClass(span.service) : "service-error"}`}
+            className={cn(
+              "absolute inset-y-0 min-w-0.5 rounded-sm border border-(--service) bg-(--service-soft)",
+              error === null ? serviceClass(span.service) : "service-error",
+            )}
             style={{ insetInlineStart: share(start), width: share(duration) }}
           />
         </span>

@@ -1,4 +1,5 @@
 import type { AiCall, AiMessage, MessagePart } from "../lib/ai-calls.ts";
+import { cn } from "../lib/cn.ts";
 import { formatCount } from "../lib/format.ts";
 import { Empty } from "./details.tsx";
 import { CopyButton } from "./icon-button.tsx";
@@ -53,7 +54,12 @@ function Part({ part: { kind, name, text } }: { part: MessagePart }) {
         {kind} {name && <span className="font-mono text-ink">{name}</span>}
       </p>
       <pre
-        className={`mt-0.5 max-h-80 overflow-auto wrap-anywhere whitespace-pre-wrap ${kind === "reasoning" ? "text-muted italic" : "rounded-md bg-hover px-2 py-1.5 font-mono text-small"}`}
+        className={cn(
+          "mt-0.5 max-h-80 overflow-auto wrap-anywhere whitespace-pre-wrap",
+          kind === "reasoning"
+            ? "text-muted italic"
+            : "rounded-md bg-hover px-2 py-1.5 font-mono text-small",
+        )}
       >
         {text}
       </pre>

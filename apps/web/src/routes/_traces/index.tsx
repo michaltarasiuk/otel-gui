@@ -11,6 +11,7 @@ import { Message, Page, ReceiverAddress, SetupLink, Unreachable } from "../../co
 import { ServiceName } from "../../components/service-name.tsx";
 import { TimeHistogram } from "../../components/time-histogram.tsx";
 import { TraceListToolbar } from "../../components/trace-list-toolbar.tsx";
+import { cn } from "../../lib/cn.ts";
 import type { DurationSelection } from "../../lib/duration-chart.ts";
 import { OTLP_ADDRESS } from "../../lib/api.ts";
 import { differs, useDraftFilters } from "../../lib/draft-filters.ts";
@@ -118,7 +119,10 @@ function TracesPage() {
         />
       ) : (
         <div
-          className={`shrink-0 border-b border-line ${filters.chart === "duration" ? "h-40" : "h-18"}`}
+          className={cn(
+            "shrink-0 border-b border-line",
+            filters.chart === "duration" ? "h-40" : "h-18",
+          )}
         />
       )}
       {selection && (
@@ -267,7 +271,7 @@ interface TraceRowProps {
 
 function TraceRow({ trace, note, hasJustArrived }: TraceRowProps) {
   return (
-    <tr className={`relative hover:bg-hover ${hasJustArrived ? "just-arrived" : ""}`}>
+    <tr className={cn("relative hover:bg-hover", hasJustArrived && "just-arrived")}>
       <td className="text-muted">{formatRecentTime(trace.startTimeUnixNano)}</td>
       <td>
         <ServiceName service={trace.service} />

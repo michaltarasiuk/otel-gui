@@ -2,6 +2,7 @@ import { Toggle } from "@ui-sdk/react/toggle";
 import { Arc } from "loading-dev";
 import { useRef } from "react";
 import type { ComponentProps, ReactNode } from "react";
+import { cn } from "../lib/cn.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import { Icon } from "./icon.tsx";
 import { SteadyText } from "./steady-text.tsx";
@@ -19,10 +20,13 @@ interface FieldProps {
   children: ReactNode;
 }
 
-export function Field({ className = "", children }: FieldProps) {
+export function Field({ className, children }: FieldProps) {
   return (
     <label
-      className={`flex h-6.5 items-center gap-1.5 rounded-md border border-field px-2 text-muted focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-focus ${className}`}
+      className={cn(
+        "flex h-6.5 items-center gap-1.5 rounded-md border border-field px-2 text-muted focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-focus",
+        className,
+      )}
     >
       {children}
     </label>
@@ -83,7 +87,10 @@ export function ToolbarToggle({ children, isPending = false, ...props }: Toolbar
   return (
     <Toggle
       {...props}
-      className={`h-6.5 cursor-default rounded-md px-2.25 whitespace-nowrap hover:bg-hover data-pressed:bg-selected data-pressed:font-medium ${isPending ? "pending" : ""}`}
+      className={cn(
+        "h-6.5 cursor-default rounded-md px-2.25 whitespace-nowrap hover:bg-hover data-pressed:bg-selected data-pressed:font-medium",
+        isPending && "pending",
+      )}
     >
       <SteadyText>{children}</SteadyText>
     </Toggle>

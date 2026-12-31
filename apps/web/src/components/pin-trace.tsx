@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useState } from "react";
 import { api } from "../lib/api.ts";
+import { cn } from "../lib/cn.ts";
 import { pinsQuery } from "../lib/queries.ts";
 import { Icon } from "./icon.tsx";
 import { Field } from "./toolbar.tsx";
@@ -20,7 +21,10 @@ export function PinTrace({ traceId }: { traceId: string }) {
         disabled={!pins}
         aria-label={isPinned ? "Pinned" : "Pin the trace"}
         title={isPinned ? note || "Pinned" : "Pin the trace"}
-        className={`flex size-6.5 shrink-0 items-center justify-center rounded-md hover:bg-ink/6 hover:text-ink ${isPinned ? "bg-selected text-ink" : "text-muted"}`}
+        className={cn(
+          "flex size-6.5 shrink-0 items-center justify-center rounded-md hover:bg-ink/6 hover:text-ink",
+          isPinned ? "bg-selected text-ink" : "text-muted",
+        )}
       >
         <Icon name="pin" />
       </PopoverTrigger>

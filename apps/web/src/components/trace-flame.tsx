@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { errorLabel } from "../lib/attributes.ts";
+import { cn } from "../lib/cn.ts";
 import { flameBars } from "../lib/flame.ts";
 import type { FlameBar } from "../lib/flame.ts";
 import { formatDuration } from "../lib/format.ts";
@@ -66,7 +67,12 @@ export function TraceFlame(props: TraceFlameProps) {
                 tabIndex={-1}
                 title={`${label}, ${formatDuration(duration)}`}
                 onClick={() => onSelect(value)}
-                className={`absolute h-5 min-w-0.5 cursor-default truncate rounded-xs border border-(--service) bg-(--service-soft) px-1 text-start text-tiny leading-4 hover:brightness-95 ${errorLabel(span) === null ? serviceClass(span.service) : "service-error"} ${value === selected ? "z-10 outline-2 outline-focus" : ""} ${isDimmed ? "opacity-40" : ""}`}
+                className={cn(
+                  "absolute h-5 min-w-0.5 cursor-default truncate rounded-xs border border-(--service) bg-(--service-soft) px-1 text-start text-tiny leading-4 hover:brightness-95",
+                  errorLabel(span) === null ? serviceClass(span.service) : "service-error",
+                  value === selected && "z-10 outline-2 outline-focus",
+                  isDimmed && "opacity-40",
+                )}
                 style={{
                   top: row * ROW_HEIGHT,
                   left: percent(left),

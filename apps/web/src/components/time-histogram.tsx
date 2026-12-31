@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { cn } from "../lib/cn.ts";
 import type { TimeRange } from "../lib/range.ts";
 import { clockTicks, formatClock } from "../lib/time-axis.ts";
 import { sum } from "../lib/timeline.ts";
@@ -111,7 +112,11 @@ export function TimeHistogram(props: TimeHistogramProps) {
                   return (
                     <div
                       key={name}
-                      className={`absolute inset-y-0 inset-e-px inset-s-0 transition-transform duration-200 ease-out motion-reduce:transition-none ${sum(stacked) === sum(counts) ? "rounded-t-xs" : ""} ${className}`}
+                      className={cn(
+                        "absolute inset-y-0 inset-e-px inset-s-0 transition-transform duration-200 ease-out motion-reduce:transition-none",
+                        sum(stacked) === sum(counts) && "rounded-t-xs",
+                        className,
+                      )}
                       style={{
                         zIndex: -index,
                         transform: `translateY(calc(${(1 - share) * 100}% - ${raised}px))`,
@@ -137,7 +142,7 @@ export function TimeHistogram(props: TimeHistogramProps) {
             </span>
             {series.map(({ name, className }, index) => (
               <span key={name} className="flex items-center gap-1.5">
-                <span className={`size-2 rounded-xs ${className}`} />
+                <span className={cn("size-2 rounded-xs", className)} />
                 {markedCounts[index]} {name}
               </span>
             ))}

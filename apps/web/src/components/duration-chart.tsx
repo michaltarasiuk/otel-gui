@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { cn } from "../lib/cn.ts";
 import { durationScale, placePoints, selectionOf } from "../lib/duration-chart.ts";
 import type { Box, DurationPoint, DurationSelection } from "../lib/duration-chart.ts";
 import { formatDuration, formatRecentTime } from "../lib/format.ts";
@@ -92,7 +93,10 @@ export function DurationChart(props: DurationChartProps) {
     <div
       role="img"
       aria-label="How long each trace took, over time"
-      className={`relative h-40 shrink-0 touch-none border-b border-line px-3.5 select-none ${hovered ? "cursor-pointer" : "cursor-crosshair"}`}
+      className={cn(
+        "relative h-40 shrink-0 touch-none border-b border-line px-3.5 select-none",
+        hovered ? "cursor-pointer" : "cursor-crosshair",
+      )}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);

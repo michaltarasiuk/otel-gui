@@ -1,15 +1,19 @@
 import type { ReactNode } from "react";
 import { SkeletonBox } from "skullet/react";
+import { cn } from "../lib/cn.ts";
 
 interface DataTableProps {
   className?: string;
   children: ReactNode;
 }
 
-export function DataTable({ className = "", children }: DataTableProps) {
+export function DataTable({ className, children }: DataTableProps) {
   return (
     <table
-      className={`w-full table-fixed [&_tr>:first-child]:ps-3.5 border-separate border-spacing-0 tabular-nums [&_td]:h-7.75 [&_td]:border-b [&_td]:border-grid [&_td]:px-3 [&_thead]:text-small [&_thead]:text-muted [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:h-7.25 [&_th]:border-b [&_th]:border-line [&_th]:bg-paper [&_th]:px-3 [&_th]:font-normal ${className}`}
+      className={cn(
+        "w-full table-fixed [&_tr>:first-child]:ps-3.5 border-separate border-spacing-0 tabular-nums [&_td]:h-7.75 [&_td]:border-b [&_td]:border-grid [&_td]:px-3 [&_thead]:text-small [&_thead]:text-muted [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:h-7.25 [&_th]:border-b [&_th]:border-line [&_th]:bg-paper [&_th]:px-3 [&_th]:font-normal",
+        className,
+      )}
     >
       {children}
     </table>
@@ -29,13 +33,16 @@ export function SortableHeader(props: SortableHeaderProps) {
   const { className, isNumeric = false, isSorted, isPending = false, onSort, children } = props;
   return (
     <th
-      className={`${className} ${isNumeric ? "text-end" : ""}`}
+      className={cn(className, isNumeric && "text-end")}
       aria-sort={isSorted ? "descending" : undefined}
     >
       <button
         type="button"
         onClick={onSort}
-        className={`group inline-flex cursor-default gap-1 hover:text-ink ${isNumeric ? "flex-row-reverse" : ""}`}
+        className={cn(
+          "group inline-flex cursor-default gap-1 hover:text-ink",
+          isNumeric && "flex-row-reverse",
+        )}
       >
         {children}
         <span

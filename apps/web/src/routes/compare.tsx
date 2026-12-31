@@ -5,6 +5,7 @@ import { Message, Page, ReceiverAddress, Unreachable } from "../components/page.
 import { ServiceName } from "../components/service-name.tsx";
 import { TracePicker } from "../components/trace-picker.tsx";
 import { errorLabel } from "../lib/attributes.ts";
+import { cn } from "../lib/cn.ts";
 import { compareOperations } from "../lib/compare.ts";
 import type { OperationChange } from "../lib/compare.ts";
 import { formatDateTime, formatDuration } from "../lib/format.ts";
@@ -149,7 +150,7 @@ function TraceBar({ label, tree, longest }: TraceBarProps) {
         {spans.length} {spans.length === 1 ? "span" : "spans"}
       </span>
       <span
-        className={`w-16 shrink-0 text-end ${errorCount > 0 ? "text-error-ink" : "text-muted"}`}
+        className={cn("w-16 shrink-0 text-end", errorCount > 0 ? "text-error-ink" : "text-muted")}
       >
         {errorCount} {errorCount === 1 ? "error" : "errors"}
       </span>
@@ -164,7 +165,7 @@ function Verdict({ change, total }: { change: number; total: number }) {
   return (
     <>
       The second took{" "}
-      <span className={`font-medium ${change > 0 ? "text-error-ink" : "text-green"}`}>
+      <span className={cn("font-medium", change > 0 ? "text-error-ink" : "text-green")}>
         {formatDuration(Math.abs(change))} {change > 0 ? "longer" : "less"}
       </span>
       {percent !== null && ` (${percent}%)`}.
@@ -200,11 +201,18 @@ function ChangeRow({ operation, largest }: { operation: OperationChange; largest
         <span className="relative block h-5">
           <span className="absolute inset-y-0 inset-s-1/2 border-s border-line" />
           <span
-            className={`absolute inset-y-1.5 rounded-xs ${change > 0 ? "inset-s-1/2 bg-error" : "inset-e-1/2 bg-green"}`}
+            className={cn(
+              "absolute inset-y-1.5 rounded-xs",
+              change > 0 ? "inset-s-1/2 bg-error" : "inset-e-1/2 bg-green",
+            )}
             style={{ width }}
           />
           <span
-            className={`absolute leading-5 ${change > 0 ? "inset-e-1/2 pe-2" : "inset-s-1/2 ps-2"} ${change === 0 ? "text-muted" : ""}`}
+            className={cn(
+              "absolute leading-5",
+              change > 0 ? "inset-e-1/2 pe-2" : "inset-s-1/2 ps-2",
+              change === 0 && "text-muted",
+            )}
           >
             {change === 0 ? "same" : `${change > 0 ? "+" : "−"}${formatDuration(Math.abs(change))}`}
           </span>

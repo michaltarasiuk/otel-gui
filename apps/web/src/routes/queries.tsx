@@ -11,6 +11,7 @@ import { SidePanel } from "../components/side-panel.tsx";
 import { SparkBars } from "../components/spark.tsx";
 import { TimeRangeToggle } from "../components/time-range-toggle.tsx";
 import { SearchField, Separator, Toolbar } from "../components/toolbar.tsx";
+import { cn } from "../lib/cn.ts";
 import { formatCount, formatDuration } from "../lib/format.ts";
 import { parseQueryFilters } from "../lib/overview-filters.ts";
 import type { QueryFilters, QuerySort } from "../lib/overview-filters.ts";
@@ -177,7 +178,7 @@ function QueryTable({ queries, selectedId, sort, onSelect, onSortChange }: Query
           {queries.map((query) => (
             <tr
               key={query.id}
-              className={`relative hover:bg-hover ${query.id === selectedId ? "bg-selected" : ""}`}
+              className={cn("relative hover:bg-hover", query.id === selectedId && "bg-selected")}
             >
               <td className="truncate font-mono text-small">
                 <button
