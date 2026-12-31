@@ -17,13 +17,14 @@ import {
 } from "@opentelemetry/sdk-trace";
 import { LOOPBACK_HOST } from "./constants.ts";
 import { env } from "./env.ts";
+import { ASSISTANT } from "./seed-assistant.ts";
 import { createSeedMetrics } from "./seed-metrics.ts";
 
 const { CLIENT, SERVER, PRODUCER, CONSUMER } = SpanKind;
 const URL = `http://${LOOPBACK_HOST}:${env.PORT}/v1`;
 const SLOW_QUERY_MS = 40;
 
-interface SeedSpan {
+export interface SeedSpan {
   name: string;
   service: string;
   start: number;
@@ -372,6 +373,7 @@ const EMAIL: Call[] = [
 const TRACES: [secondsAgo: number, trace: SeedSpan][] = [
   [1, CHECKOUT],
   [4.391, simpleTrace("GET /cart", "web", 186, CART)],
+  [6.2, ASSISTANT],
   [
     11.763,
     simpleTrace("POST /login", "web", 241, [

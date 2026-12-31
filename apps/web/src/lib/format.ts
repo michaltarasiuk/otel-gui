@@ -12,6 +12,13 @@ const TIME: Intl.DateTimeFormatOptions = {
   hourCycle: "h23",
 };
 const TIME_FORMAT = new Intl.DateTimeFormat("en", TIME);
+const COUNT_FORMAT = new Intl.NumberFormat("en");
+const COST_FORMAT = new Intl.NumberFormat("en", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 4,
+  maximumFractionDigits: 4,
+});
 const DATE_TIME_FORMAT = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", ...TIME });
 
 export function nanosToMillis(nanos: string | bigint) {
@@ -41,6 +48,14 @@ export function formatRecentTime(unixNano: string, now = new Date()) {
   const date = new Date(nanosToMillis(unixNano));
   const isToday = date.toDateString() === now.toDateString();
   return (isToday ? TIME_FORMAT : DATE_TIME_FORMAT).format(date);
+}
+
+export function formatCount(count: number) {
+  return COUNT_FORMAT.format(count);
+}
+
+export function formatCost(dollars: number) {
+  return dollars > 0 && dollars < 0.0001 ? "< $0.0001" : COST_FORMAT.format(dollars);
 }
 
 export function formatShare(share: number) {

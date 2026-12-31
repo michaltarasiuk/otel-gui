@@ -1,5 +1,6 @@
 import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
 import { useDeferredValue, useMemo, useState } from "react";
+import { aiCallsOf } from "../lib/ai-calls.ts";
 import { findHints } from "../lib/hints.ts";
 import { MIN_RANGE_MS, rangeAround, zoomRange } from "../lib/range.ts";
 import type { TimeRange } from "../lib/range.ts";
@@ -16,6 +17,7 @@ import type { QuickFilter } from "../lib/search.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import type { SpanTree } from "../lib/span-tree.ts";
 import { GroupDetails, SpanDetails } from "./span-details.tsx";
+import { TraceAiCalls } from "./trace-ai-calls.tsx";
 import { TraceOverview } from "./trace-overview.tsx";
 import { TraceFlame } from "./trace-flame.tsx";
 import { TraceOperations } from "./trace-operations.tsx";
@@ -53,6 +55,7 @@ export function TraceView(props: TraceViewProps) {
   const full: TimeRange = [0, tree.duration || MIN_RANGE_MS];
   const searched = useDeferredValue(query.trim());
   const hints = useMemo(() => findHints(tree), [tree]);
+  const aiCalls = useMemo(() => aiCallsOf(tree.nodes.values()), [tree]);
   const filterMatches = useMemo(() => quickFilters(tree), [tree]);
   const isSearching = searched !== "";
   const texts = useMemo(() => (isSearching ? searchTexts(tree) : null), [tree, isSearching]);
@@ -104,6 +107,7 @@ export function TraceView(props: TraceViewProps) {
         hints={hints}
         onSelect={onSelect}
         view={view}
+        hasAiCalls={aiCalls.length > 0 || view === "ai"}
         onViewChange={onViewChange}
         query={query}
         onQueryChange={setQuery}
@@ -139,6 +143,12 @@ export function TraceView(props: TraceViewProps) {
             <TraceOperations
               nodes={matches ? matchList : [...tree.nodes.values()]}
               selected={selectedRow}
+              onSelect={onSelect}
+            />
+          ) : view === "ai" ? (
+            <TraceAiCalls
+              calls={matches ? aiCalls.filter(({ node }) => matches.has(node)) : aiCalls}
+              selected={selected}
               onSelect={onSelect}
             />
           ) : (

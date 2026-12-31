@@ -7,7 +7,7 @@ import { IconButton } from "./icon-button.tsx";
 import { TraceHints } from "./trace-hints.tsx";
 import { SearchField, Separator, Toolbar, ToolbarToggle } from "./toolbar.tsx";
 
-export const TRACE_VIEWS = ["waterfall", "flame", "operations"] as const;
+export const TRACE_VIEWS = ["waterfall", "flame", "operations", "ai"] as const;
 
 export type TraceViewName = (typeof TRACE_VIEWS)[number];
 
@@ -15,6 +15,7 @@ interface TraceToolbarProps {
   hints: Hint[];
   onSelect: (spanId: string) => void;
   view: TraceViewName;
+  hasAiCalls: boolean;
   onViewChange: (view: TraceViewName) => void;
   query: string;
   onQueryChange: (query: string) => void;
@@ -121,6 +122,7 @@ export function TraceToolbar(props: TraceToolbarProps) {
           <ToolbarToggle value="waterfall">Waterfall</ToolbarToggle>
           <ToolbarToggle value="flame">Flame graph</ToolbarToggle>
           <ToolbarToggle value="operations">Operations</ToolbarToggle>
+          {props.hasAiCalls && <ToolbarToggle value="ai">AI calls</ToolbarToggle>}
         </ToggleGroup>
       </span>
     </Toolbar>

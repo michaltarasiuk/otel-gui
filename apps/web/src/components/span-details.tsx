@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Tabs, TabsList, TabsPanel } from "@ui-sdk/react/tabs";
 import { Link } from "@tanstack/react-router";
+import { readAiCall } from "../lib/ai-calls.ts";
 import { errorLabel, findAttribute, isException } from "../lib/attributes.ts";
 import type { SpanEvent } from "../lib/attributes.ts";
 import { curlCommand } from "../lib/curl.ts";
@@ -8,6 +9,7 @@ import { formatDuration, nanosToMillis } from "../lib/format.ts";
 import { traceLogsQuery, usualDurationQuery } from "../lib/queries.ts";
 import type { Span } from "../lib/queries.ts";
 import type { SpanNode } from "../lib/span-tree.ts";
+import { AiMessages } from "./ai-messages.tsx";
 import { AttributeList, DetailsHeader, Empty, Facts, Row, Tab } from "./details.tsx";
 import { ErrorBox } from "./error-box.tsx";
 import { CopyButton } from "./icon-button.tsx";
@@ -25,6 +27,7 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
   const { span, start, duration, selfTime } = node;
   const { attributes, events, links, resourceAttributes } = span;
   const json = JSON.stringify(span, null, 2);
+  const aiCall = readAiCall(span);
   const curl = curlCommand(span);
   const { data: usual = null } = useQuery(usualDurationQuery(span));
   const { data: traceLogs = [] } = useQuery(traceLogsQuery(span.traceId));
@@ -60,11 +63,16 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
         )}
       </Facts>
       <Failure span={span} />
-      <Tabs defaultValue="attributes">
+      <Tabs defaultValue={aiCall ? "messages" : "attributes"}>
         <TabsList
           aria-label="Span data"
           className="sticky top-0 z-10 mb-1.5 flex gap-3.5 overflow-x-auto border-b border-line bg-paper px-3.5"
         >
+          {aiCall && (
+            <Tab value="messages" count={aiCall.messages.length + aiCall.answer.length}>
+              Messages
+            </Tab>
+          )}
           <Tab value="attributes" count={attributes.length}>
             Attributes
           </Tab>
@@ -82,6 +90,11 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
           </Tab>
           <Tab value="json">JSON</Tab>
         </TabsList>
+        {aiCall && (
+          <TabsPanel value="messages">
+            <AiMessages call={aiCall} />
+          </TabsPanel>
+        )}
         <TabsPanel value="attributes">
           <AttributeList attributes={attributes} searchIn="traces" />
           <dl className={`py-1.5 ${attributes.length > 0 ? "mt-2 border-t border-line" : ""}`}>
