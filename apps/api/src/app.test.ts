@@ -37,6 +37,12 @@ async function listNames(query: TracesQuery) {
   return traces.map(({ name }) => name);
 }
 
+async function getHistogram(query: TracesQuery = {}) {
+  const res = await api.traces.histogram.$get({ query });
+  if (!res.ok) throw new Error(`API responded with ${res.status}`);
+  return (await res.json()).histogram;
+}
+
 it("reports health", async () => {
   const res = await api.health.$get();
   expect(res.status).toBe(200);
@@ -142,6 +148,16 @@ describe("filters", () => {
     expect(await listNames({ sort: "errors" })).toEqual(["largest", "newest", "longest"]);
   });
 
+  it("keeps only traces started in a time range", async () => {
+    const { tracer, finishedSpans } = createSdk();
+    for (const second of [1, 2, 3]) {
+      tracer.startSpan(`${second}`, { startTime: [second, 0] }).end([second, 1]);
+    }
+    await exportSpans("protobuf", url, await finishedSpans());
+
+    expect(await listNames({ from: "2000", to: "3000" })).toEqual(["2"]);
+  });
+
   it("searches past the newest 100 traces", async () => {
     const { tracer, finishedSpans } = createSdk();
     tracer.startSpan("oldest", { startTime: [1, 0] }).end([1, 1]);
@@ -228,6 +244,42 @@ it("hides spans that another project sent for the same trace", async () => {
 
   expect(await listTraces()).toMatchObject([{ name: "parent", spanCount: 1 }]);
   expect(await detail.json()).toMatchObject({ spans: [{ name: "parent" }] });
+});
+
+describe("histogram", () => {
+  beforeEach(async () => {
+    const { tracer, finishedSpans } = createSdk();
+    tracer.startSpan("first", { startTime: [100, 0] }).end([101, 0]);
+    tracer.startSpan("second", { startTime: [100, 900_000_000] }).end([101, 0]);
+    const failed = tracer.startSpan("failed", { startTime: [170, 0] });
+    failed.setStatus({ code: SpanStatusCode.ERROR }).end([171, 0]);
+    await exportSpans("protobuf", url, await finishedSpans());
+  });
+
+  it("counts traces and failures over time", async () => {
+    expect(await getHistogram()).toEqual({
+      from: 100_000,
+      to: 171_000,
+      step: 1000,
+      buckets: [
+        { start: 100_000, traces: 2, failed: 0 },
+        { start: 170_000, traces: 1, failed: 1 },
+      ],
+    });
+  });
+
+  it("covers the whole requested range", async () => {
+    expect(await getHistogram({ from: "0", to: "3600000", errors: "true" })).toEqual({
+      from: 0,
+      to: 3_600_000,
+      step: 60_000,
+      buckets: [{ start: 120_000, traces: 1, failed: 1 }],
+    });
+  });
+
+  it("is empty when nothing matches", async () => {
+    expect(await getHistogram({ query: "missing" })).toBeNull();
+  });
 });
 
 it("lists services in the order they arrived", async () => {

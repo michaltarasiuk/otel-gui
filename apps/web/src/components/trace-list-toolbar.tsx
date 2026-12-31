@@ -1,6 +1,7 @@
 import { useShortcuts } from "../lib/shortcuts.ts";
 import type { TraceFilters } from "../lib/trace-filters.ts";
 import { ClearTraces } from "./clear-traces.tsx";
+import { TimeRangeToggle } from "./time-range-toggle.tsx";
 import { Field, SearchField, Separator, Toolbar, ToolbarToggle } from "./toolbar.tsx";
 
 interface TraceListToolbarProps {
@@ -48,6 +49,12 @@ export function TraceListToolbar({ filters, onFiltersChange }: TraceListToolbarP
         />
         ms
       </Field>
+      <span className="ml-auto" />
+      <TimeRangeToggle
+        value={filters}
+        onChange={(window) => onFiltersChange({ ...filters, ...window })}
+      />
+      <Separator />
       <ClearTraces />
     </Toolbar>
   );

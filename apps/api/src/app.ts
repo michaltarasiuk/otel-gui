@@ -2,16 +2,30 @@ import { zValidator } from "@hono/zod-validator";
 import type { Database } from "better-sqlite3";
 import { Hono } from "hono";
 import * as z from "zod";
-import { DEFAULT_PROJECT_ID, deleteTraces, getSpans, listServices, listTraces } from "./db.ts";
+import {
+  DEFAULT_PROJECT_ID,
+  deleteTraces,
+  getSpans,
+  listServices,
+  listTraces,
+  traceHistogram,
+} from "./db.ts";
 import { requireLocalHost } from "./middleware.ts";
 
 export type AppType = ReturnType<typeof createApp>;
 
+const TimeLimit = z.coerce.number().int().nonnegative().optional();
+
 const TraceFiltersQuery = z.object({
   query: z.string().default(""),
   errors: z.stringbool().default(false),
-  sort: z.enum(["start", "duration", "spans", "errors"]).default("start"),
   longerThan: z.coerce.number().int().nonnegative().optional(),
+  from: TimeLimit,
+  to: TimeLimit,
+});
+
+const ListedTracesQuery = TraceFiltersQuery.extend({
+  sort: z.enum(["start", "duration", "spans", "errors"]).default("start"),
 });
 
 export function createApp(db: Database) {
@@ -21,7 +35,10 @@ export function createApp(db: Database) {
     .use(requireLocalHost)
     .get("/health", (c) => c.json({ status: "ok" }, 200))
     .get("/services", (c) => c.json({ services: listServices(db, DEFAULT_PROJECT_ID) }, 200))
-    .get("/traces", zValidator("query", TraceFiltersQuery), (c) =>
+    .get("/traces/histogram", zValidator("query", TraceFiltersQuery), (c) =>
+      c.json({ histogram: traceHistogram(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+    )
+    .get("/traces", zValidator("query", ListedTracesQuery), (c) =>
       c.json({ traces: listTraces(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
     )
     .delete("/traces", (c) => {

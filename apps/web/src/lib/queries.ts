@@ -2,6 +2,7 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { api } from "./api.ts";
 import { rememberServices } from "./services.ts";
+import { timeLimits } from "./time-window.ts";
 import type { TraceFilters } from "./trace-filters.ts";
 
 export type TraceSummary = InferResponseType<typeof api.traces.$get, 200>["traces"][number];
@@ -14,9 +15,8 @@ export function tracesQuery(filters: TraceFilters) {
   return queryOptions({
     queryKey: ["traces", filters],
     queryFn: async () => {
-      const { query, errors, longerThan, sort } = filters;
       const res = await api.traces.$get({
-        query: { query, errors: errors?.toString(), longerThan: longerThan?.toString(), sort },
+        query: { ...filterParameters(filters), sort: filters.sort },
       });
       if (!res.ok) throw new Error(`API responded with ${res.status}`);
       const { traces } = await res.json();
@@ -26,6 +26,29 @@ export function tracesQuery(filters: TraceFilters) {
     placeholderData: keepPreviousData,
     refetchInterval: REFRESH_MS,
   });
+}
+
+export function traceHistogramQuery(filters: TraceFilters) {
+  return queryOptions({
+    queryKey: ["traces", "histogram", { ...filters, sort: undefined }],
+    queryFn: async () => {
+      const res = await api.traces.histogram.$get({ query: filterParameters(filters) });
+      if (!res.ok) throw new Error(`API responded with ${res.status}`);
+      const { histogram } = await res.json();
+      return histogram;
+    },
+    placeholderData: keepPreviousData,
+    refetchInterval: REFRESH_MS,
+  });
+}
+
+function filterParameters({ query, errors, longerThan, ...window }: TraceFilters) {
+  return {
+    query,
+    errors: errors?.toString(),
+    longerThan: longerThan?.toString(),
+    ...timeLimits(window),
+  };
 }
 
 export function traceQuery(traceId: string) {

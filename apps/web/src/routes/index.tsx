@@ -7,9 +7,10 @@ import { SkeletonBox } from "skullet/react";
 import { Icon } from "../components/icon.tsx";
 import { Message, Page } from "../components/page.tsx";
 import { ServiceName } from "../components/service-name.tsx";
+import { TimeHistogram } from "../components/time-histogram.tsx";
 import { TraceListToolbar } from "../components/trace-list-toolbar.tsx";
 import { formatDuration, formatRecentTime, nanosToMillis } from "../lib/format.ts";
-import { tracesQuery } from "../lib/queries.ts";
+import { traceHistogramQuery, tracesQuery } from "../lib/queries.ts";
 import type { TraceSummary } from "../lib/queries.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import { isFiltering } from "../lib/trace-filters.ts";
@@ -21,11 +22,25 @@ const OTLP_ADDRESS = `${LOOPBACK_HOST}:${OTLP_HTTP_DEFAULT_PORT}`;
 const EXAMPLE_COMMAND = `telemetrygen traces --otlp-http --otlp-insecure --otlp-endpoint ${OTLP_ADDRESS} --traces 3 --child-spans 4`;
 const SKELETON_NAME_WIDTHS = [90, 60, 75, 105, 85, 115, 95, 80, 110, 70, 88, 64, 100, 78];
 
+const NO_FILTERS: TraceFilters = {
+  query: undefined,
+  errors: undefined,
+  longerThan: undefined,
+  last: undefined,
+  from: undefined,
+  to: undefined,
+};
+const HISTOGRAM_SERIES = [
+  { name: "with errors", className: "bg-error" },
+  { name: "without", className: "bg-field" },
+];
+
 function TracesPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const [filters, setFilters] = useState(search);
   const { data: list, isError } = useQuery(tracesQuery(filters));
+  const { data: histogram } = useQuery(traceHistogramQuery(filters));
   const traces = list?.traces;
 
   function changeFilters(changed: TraceFilters) {
@@ -44,6 +59,23 @@ function TracesPage() {
       status={<Status traces={traces} isFiltered={isFiltering(filters)} isError={isError} />}
     >
       <TraceListToolbar filters={filters} onFiltersChange={changeFilters} />
+      {histogram ? (
+        <TimeHistogram
+          label="Traces over time"
+          range={[histogram.from, histogram.to]}
+          step={histogram.step}
+          series={HISTOGRAM_SERIES}
+          buckets={histogram.buckets.map(({ start, traces: count, failed }) => ({
+            start,
+            counts: [failed, count - failed],
+          }))}
+          onSelect={([from, to]) => changeFilters({ ...filters, last: undefined, from, to })}
+        />
+      ) : (
+        (histogram === undefined || isFiltering(filters)) && (
+          <div className="h-18 shrink-0 border-b border-line" />
+        )
+      )}
       <main className="min-h-0 flex-1 scroll-pt-7.25 overflow-auto">
         {isError && !traces ? (
           <Message title="Can't reach the API">
@@ -54,14 +86,7 @@ function TracesPage() {
             New ones appear here as they arrive.
             <button
               type="button"
-              onClick={() =>
-                changeFilters({
-                  ...filters,
-                  query: undefined,
-                  errors: undefined,
-                  longerThan: undefined,
-                })
-              }
+              onClick={() => changeFilters({ ...NO_FILTERS, sort: filters.sort })}
               className="mt-3 block h-6.5 cursor-default rounded-md border border-field px-2.25 text-ink hover:bg-hover"
             >
               Clear filters

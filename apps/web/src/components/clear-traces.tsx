@@ -27,7 +27,7 @@ export function ClearTraces() {
       <button
         type="button"
         onClick={() => changeOpen(true)}
-        className="ml-auto h-6.5 cursor-default rounded-md px-2.25 hover:bg-hover"
+        className="h-6.5 cursor-default rounded-md px-2.25 hover:bg-hover"
       >
         Clear
       </button>

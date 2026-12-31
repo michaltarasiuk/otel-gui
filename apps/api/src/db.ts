@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import type { KeyValueJson } from "./gen/opentelemetry/proto/common/v1/common_pb.js";
 import type { Span_EventJson, Span_LinkJson } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
+import { histogramRange, NANOS_PER_MILLI } from "./histogram.ts";
 import type { SpanRow } from "./otlp.ts";
 
 export const DEFAULT_PROJECT_ID = "local";
@@ -16,6 +17,11 @@ export interface TraceFilters {
   query: string;
   errors: boolean;
   longerThan?: number;
+  from?: number;
+  to?: number;
+}
+
+interface ListedTraces extends TraceFilters {
   sort: keyof typeof TRACE_ORDER;
 }
 
@@ -98,32 +104,13 @@ export function upsertSpans(db: Database.Database, projectId: string, spans: Spa
   })();
 }
 
-export function listTraces(
-  db: Database.Database,
-  projectId: string,
-  { query, errors, longerThan, sort }: TraceFilters,
-) {
-  const words = query.split(/\s+/).filter((word) => word !== "");
-  const conditions = words.map(
-    (_, i) =>
-      `max(instr(lower(name || char(10) || service || char(10) || trace_id), lower(@word${i}))) > 0`,
-  );
-  if (errors) conditions.push("error_count > 0");
-  if (longerThan !== undefined) conditions.push("end_time - start_time > @longerThan * 1000000");
-
+export function listTraces(db: Database.Database, projectId: string, filters: ListedTraces) {
+  const { sql, parameters } = matchingTraces(projectId, filters);
+  const order = TRACE_ORDER[filters.sort];
   const traces = db.prepare<Record<string, unknown>, TraceSummary>(`
     WITH recent AS (
-      SELECT
-        trace_id,
-        min(start_time_unix_nano) AS start_time,
-        max(end_time_unix_nano) AS end_time,
-        count(*) AS span_count,
-        sum(status_code = 2) AS error_count
-      FROM spans
-      WHERE project_id = @projectId
-      GROUP BY trace_id
-      ${conditions.length > 0 ? `HAVING ${conditions.join(" AND ")}` : ""}
-      ORDER BY ${TRACE_ORDER[sort]}
+      ${sql}
+      ORDER BY ${order}
       LIMIT @limit
     )
     SELECT
@@ -144,16 +131,10 @@ export function listTraces(
         ORDER BY parent_span_id IS NOT NULL, start_time_unix_nano
         LIMIT 1
       )
-    ORDER BY ${TRACE_ORDER[sort]}
+    ORDER BY ${order}
   `);
 
-  const parameters = {
-    projectId,
-    limit: MAX_LISTED_TRACES,
-    longerThan,
-    ...Object.fromEntries(words.map((word, i) => [`word${i}`, word])),
-  };
-  return traces.all(parameters).map((trace) => ({
+  return traces.all({ ...parameters, limit: MAX_LISTED_TRACES }).map((trace) => ({
     traceId: trace.traceId,
     service: trace.service,
     name: trace.name,
@@ -162,6 +143,75 @@ export function listTraces(
     spanCount: Number(trace.spanCount),
     errorCount: Number(trace.errorCount),
   }));
+}
+
+export function traceHistogram(db: Database.Database, projectId: string, filters: TraceFilters) {
+  const { sql, parameters } = matchingTraces(projectId, filters);
+  const { first, last } = db
+    .prepare<Record<string, unknown>, { first: bigint | null; last: bigint | null }>(
+      `SELECT min(start_time) AS first, max(start_time) AS last FROM (${sql})`,
+    )
+    .get(parameters)!;
+  if (first === null || last === null) return null;
+
+  const { from, to, step } = histogramRange(first, last, filters);
+  const buckets = db
+    .prepare<Record<string, unknown>, { bucket: bigint; traces: bigint; failed: bigint }>(
+      `SELECT
+        start_time / @stepNanos AS bucket,
+        count(*) AS traces,
+        sum(error_count > 0) AS failed
+      FROM (${sql})
+      GROUP BY bucket
+      ORDER BY bucket`,
+    )
+    .all({ ...parameters, stepNanos: BigInt(step) * NANOS_PER_MILLI });
+
+  return {
+    from,
+    to,
+    step,
+    buckets: buckets.map(({ bucket, traces, failed }) => ({
+      start: Number(bucket) * step,
+      traces: Number(traces),
+      failed: Number(failed),
+    })),
+  };
+}
+
+function matchingTraces(projectId: string, filters: TraceFilters) {
+  const { query, errors, longerThan, from, to } = filters;
+  const words = query.split(/\s+/).filter((word) => word !== "");
+  const conditions = words.map(
+    (_, i) =>
+      `max(instr(lower(name || char(10) || service || char(10) || trace_id), lower(@word${i}))) > 0`,
+  );
+  if (errors) conditions.push("error_count > 0");
+  if (longerThan !== undefined) conditions.push("end_time - start_time > @longerThan * 1000000");
+  if (from !== undefined) conditions.push("start_time >= @from * 1000000");
+  if (to !== undefined) conditions.push("start_time < @to * 1000000");
+
+  return {
+    sql: `
+      SELECT
+        trace_id,
+        min(start_time_unix_nano) AS start_time,
+        max(end_time_unix_nano) AS end_time,
+        count(*) AS span_count,
+        sum(status_code = 2) AS error_count
+      FROM spans
+      WHERE project_id = @projectId
+      GROUP BY trace_id
+      ${conditions.length > 0 ? `HAVING ${conditions.join(" AND ")}` : ""}
+    `,
+    parameters: {
+      projectId,
+      longerThan,
+      from,
+      to,
+      ...Object.fromEntries(words.map((word, i) => [`word${i}`, word])),
+    },
+  };
 }
 
 export function deleteTraces(db: Database.Database, projectId: string) {

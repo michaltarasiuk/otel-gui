@@ -19,7 +19,7 @@
 - [x] Search by name, service or trace ID
 - [x] Filters: with errors, longer than a given time
 - [x] Filters stay in the address and when moving between traces
-- [ ] Live histogram: traces over time with errors in red, drag to pick a time range
+- [x] Live histogram: traces over time with errors in red, drag to pick a time range
 - [ ] Scatter plot of durations, click a dot to open its trace
 - [ ] What slow traces have in common
 - [x] Sort by start, duration, spans or errors
