@@ -1,6 +1,23 @@
+import type { Database } from "better-sqlite3";
 import { Hono } from "hono";
+import { DEFAULT_PROJECT_ID, getSpans, listTraces } from "./db.ts";
+import { requireLocalHost } from "./middleware.ts";
 
-// Keep routes chained: the web app's typed client is inferred from this expression.
-export const app = new Hono().basePath("/api").get("/health", (c) => c.json({ status: "ok" }, 200));
+export type AppType = ReturnType<typeof createApp>;
 
-export type AppType = typeof app;
+export function createApp(db: Database) {
+  // Keep routes chained: the web app's typed client is inferred from this expression.
+  return new Hono()
+    .basePath("/api")
+    .use(requireLocalHost)
+    .get("/health", (c) => c.json({ status: "ok" }, 200))
+    .get("/traces", (c) => c.json({ traces: listTraces(db, DEFAULT_PROJECT_ID) }, 200))
+    .get("/traces/:traceId", (c) => {
+      const spans = getSpans(db, DEFAULT_PROJECT_ID, c.req.param("traceId"));
+      if (spans.length > 0) {
+        return c.json({ spans }, 200);
+      } else {
+        return c.json({ message: "Trace not found" }, 404);
+      }
+    });
+}

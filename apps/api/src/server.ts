@@ -1,9 +1,14 @@
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { serve } from "@hono/node-server";
-import { app } from "./app.ts";
+import { LOOPBACK_HOST } from "./constants.ts";
+import { openDatabase } from "./db.ts";
+import { env } from "./env.ts";
+import { createRoot } from "./root.ts";
 
-// 4318 is the OTLP/HTTP default. Loopback only: there is no auth.
-const port = Number(process.env.PORT ?? 4318);
+mkdirSync(dirname(env.DATABASE_PATH), { recursive: true });
+const root = createRoot(openDatabase(env.DATABASE_PATH));
 
-serve({ fetch: app.fetch, hostname: "127.0.0.1", port }, (info) => {
-  console.log(`api listening on http://127.0.0.1:${info.port}`);
+serve({ fetch: root.fetch, hostname: LOOPBACK_HOST, port: env.PORT }, (info) => {
+  console.log(`api listening on http://${LOOPBACK_HOST}:${info.port}`);
 });

@@ -19,3 +19,21 @@ Requires Node 26 and pnpm.
 - `pnpm build`: builds the web app
 
 Git hooks (Lefthook) are installed by `pnpm install`. Committing lints and formats staged files; pushing runs the typecheck and tests.
+
+## Sending traces
+
+The API accepts OTLP/HTTP traces at `POST http://127.0.0.1:4318/v1/traces`, as protobuf or JSON, optionally gzipped. gRPC is not supported, so set `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` if your SDK uses it by default.
+
+Spans are stored in SQLite at `apps/api/data/otel-gui.db`. Set `DATABASE_PATH` to use another file.
+
+To send example traces, install [telemetrygen](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/cmd/telemetrygen) and run it while `pnpm dev` is running:
+
+```sh
+telemetrygen traces --otlp-http --otlp-insecure --otlp-endpoint 127.0.0.1:4318 --traces 3 --child-spans 4
+```
+
+Add `--status-code Error` to send failed spans.
+
+## OTLP schema
+
+`apps/api/src/gen` is generated from the official OpenTelemetry `.proto` files. To update it, change the version in `apps/api/buf.gen.yaml` and run `pnpm --filter @otel-gui/api generate`.

@@ -1,0 +1,13 @@
+import { fileURLToPath } from "node:url";
+import * as z from "zod";
+import { OTLP_HTTP_DEFAULT_PORT } from "./constants.ts";
+
+const Env = z.object({
+  PORT: z.coerce.number().int().min(1).max(65535).default(OTLP_HTTP_DEFAULT_PORT),
+  DATABASE_PATH: z
+    .string()
+    .min(1)
+    .default(fileURLToPath(new URL("../data/otel-gui.db", import.meta.url))),
+});
+
+export const env = Env.parse(process.env);

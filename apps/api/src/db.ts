@@ -1,0 +1,167 @@
+import Database from "better-sqlite3";
+import type { KeyValueJson } from "./gen/opentelemetry/proto/common/v1/common_pb.js";
+import type { Span_EventJson, Span_LinkJson } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
+import type { SpanRow } from "./otlp.ts";
+
+export const DEFAULT_PROJECT_ID = "local";
+const MAX_LISTED_TRACES = 100;
+
+interface TraceSummary {
+  traceId: string;
+  service: string;
+  name: string;
+  startTimeUnixNano: bigint;
+  endTimeUnixNano: bigint;
+  spanCount: bigint;
+  errorCount: bigint;
+}
+
+interface StoredSpan extends Omit<SpanRow, "kind" | "statusCode"> {
+  kind: bigint;
+  statusCode: bigint;
+}
+
+export function openDatabase(path: string) {
+  const db = new Database(path);
+  db.pragma("journal_mode = WAL");
+  db.defaultSafeIntegers();
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS spans (
+      project_id TEXT NOT NULL,
+      trace_id TEXT NOT NULL,
+      span_id TEXT NOT NULL,
+      parent_span_id TEXT,
+      service TEXT NOT NULL,
+      name TEXT NOT NULL,
+      kind INTEGER NOT NULL,
+      start_time_unix_nano INTEGER NOT NULL,
+      end_time_unix_nano INTEGER NOT NULL,
+      status_code INTEGER NOT NULL,
+      status_message TEXT NOT NULL,
+      scope_name TEXT NOT NULL,
+      scope_version TEXT NOT NULL,
+      attributes TEXT NOT NULL,
+      events TEXT NOT NULL,
+      links TEXT NOT NULL,
+      resource_attributes TEXT NOT NULL,
+      PRIMARY KEY (project_id, trace_id, span_id)
+    ) STRICT
+  `);
+  return db;
+}
+
+export function upsertSpans(db: Database.Database, projectId: string, spans: SpanRow[]) {
+  const upsert = db.prepare<SpanRow & { projectId: string }>(`
+    INSERT INTO spans (
+      project_id, trace_id, span_id, parent_span_id, service, name, kind,
+      start_time_unix_nano, end_time_unix_nano, status_code, status_message,
+      scope_name, scope_version, attributes, events, links, resource_attributes
+    ) VALUES (
+      @projectId, @traceId, @spanId, @parentSpanId, @service, @name, @kind,
+      @startTimeUnixNano, @endTimeUnixNano, @statusCode, @statusMessage,
+      @scopeName, @scopeVersion, @attributes, @events, @links, @resourceAttributes
+    )
+    ON CONFLICT (project_id, trace_id, span_id) DO UPDATE SET
+      parent_span_id = excluded.parent_span_id,
+      service = excluded.service,
+      name = excluded.name,
+      kind = excluded.kind,
+      start_time_unix_nano = excluded.start_time_unix_nano,
+      end_time_unix_nano = excluded.end_time_unix_nano,
+      status_code = excluded.status_code,
+      status_message = excluded.status_message,
+      scope_name = excluded.scope_name,
+      scope_version = excluded.scope_version,
+      attributes = excluded.attributes,
+      events = excluded.events,
+      links = excluded.links,
+      resource_attributes = excluded.resource_attributes
+  `);
+  db.transaction(() => {
+    for (const span of spans) upsert.run({ ...span, projectId });
+  })();
+}
+
+export function listTraces(db: Database.Database, projectId: string) {
+  const traces = db.prepare<{ projectId: string; limit: number }, TraceSummary>(`
+    WITH recent AS (
+      SELECT
+        trace_id,
+        min(start_time_unix_nano) AS start_time,
+        max(end_time_unix_nano) AS end_time,
+        count(*) AS span_count,
+        sum(status_code = 2) AS error_count
+      FROM spans
+      WHERE project_id = @projectId
+      GROUP BY trace_id
+      ORDER BY start_time DESC
+      LIMIT @limit
+    )
+    SELECT
+      recent.trace_id AS traceId,
+      root.service,
+      root.name,
+      start_time AS startTimeUnixNano,
+      end_time AS endTimeUnixNano,
+      span_count AS spanCount,
+      error_count AS errorCount
+    FROM recent
+    JOIN spans AS root ON root.project_id = @projectId
+      AND root.trace_id = recent.trace_id
+      AND root.span_id = (
+        SELECT span_id
+        FROM spans
+        WHERE project_id = @projectId AND trace_id = recent.trace_id
+        ORDER BY parent_span_id IS NOT NULL, start_time_unix_nano
+        LIMIT 1
+      )
+    ORDER BY start_time DESC
+  `);
+
+  return traces.all({ projectId, limit: MAX_LISTED_TRACES }).map((trace) => ({
+    traceId: trace.traceId,
+    service: trace.service,
+    name: trace.name,
+    startTimeUnixNano: String(trace.startTimeUnixNano),
+    durationNano: String(trace.endTimeUnixNano - trace.startTimeUnixNano),
+    spanCount: Number(trace.spanCount),
+    errorCount: Number(trace.errorCount),
+  }));
+}
+
+export function getSpans(db: Database.Database, projectId: string, traceId: string) {
+  const spans = db.prepare<{ projectId: string; traceId: string }, StoredSpan>(`
+    SELECT
+      trace_id AS traceId,
+      span_id AS spanId,
+      parent_span_id AS parentSpanId,
+      service,
+      name,
+      kind,
+      start_time_unix_nano AS startTimeUnixNano,
+      end_time_unix_nano AS endTimeUnixNano,
+      status_code AS statusCode,
+      status_message AS statusMessage,
+      scope_name AS scopeName,
+      scope_version AS scopeVersion,
+      attributes,
+      events,
+      links,
+      resource_attributes AS resourceAttributes
+    FROM spans
+    WHERE project_id = @projectId AND trace_id = @traceId
+    ORDER BY start_time_unix_nano
+  `);
+
+  return spans.all({ projectId, traceId }).map((span) => ({
+    ...span,
+    kind: Number(span.kind),
+    startTimeUnixNano: String(span.startTimeUnixNano),
+    endTimeUnixNano: String(span.endTimeUnixNano),
+    statusCode: Number(span.statusCode),
+    attributes: JSON.parse(span.attributes) as KeyValueJson[],
+    events: JSON.parse(span.events) as Span_EventJson[],
+    links: JSON.parse(span.links) as Span_LinkJson[],
+    resourceAttributes: JSON.parse(span.resourceAttributes) as KeyValueJson[],
+  }));
+}
