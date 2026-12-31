@@ -138,7 +138,7 @@ export function LineChart(props: LineChartProps) {
         setHoveredExemplar(null);
       }}
     >
-      <div className="absolute inset-y-0 right-3.5 left-20">
+      <div className="absolute inset-y-0 right-3.5 left-28">
         {clockTicks(range, MAX_TICKS).map(({ time, label: tick }) => (
           <div
             key={time}
@@ -149,14 +149,14 @@ export function LineChart(props: LineChartProps) {
           </div>
         ))}
       </div>
-      <div ref={chart} className="absolute top-7 right-3.5 bottom-4 left-20">
+      <div ref={chart} className="absolute top-7 right-3.5 bottom-4 left-28">
         {timesIn([bottom, top], valueStep).map((value) => (
           <div
             key={value}
             className="absolute inset-x-0 border-t border-grid"
             style={{ top: `${yOf(value) * 100}%` }}
           >
-            <span className="absolute -top-2 right-full me-2 text-tiny leading-4 whitespace-nowrap text-muted tabular-nums">
+            <span className="absolute -top-2 right-full me-2 max-w-24 truncate text-tiny leading-4 whitespace-nowrap text-muted tabular-nums">
               {format(value)}
             </span>
           </div>

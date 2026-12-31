@@ -61,6 +61,7 @@ function LogsPage() {
 
   function changeFilters(changed: LogFilters) {
     setPaused(null);
+    setSelected(null);
     setDraft(changed);
     void navigate({ search: changed, replace: true });
   }

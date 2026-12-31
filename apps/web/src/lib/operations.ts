@@ -21,7 +21,7 @@ export function summarizeOperations(nodes: SpanNode[]) {
     const total = spans.reduce((sum, { duration }) => sum + duration, 0);
     return {
       id,
-      name: slowest.span.name,
+      name: slowest.label,
       service: slowest.span.service,
       calls: spans.length,
       total,

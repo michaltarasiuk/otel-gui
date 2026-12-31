@@ -2,7 +2,7 @@ import { isException } from "./attributes.ts";
 import { criticalPath, selfTime } from "./critical-path.ts";
 import type { TimeSection } from "./critical-path.ts";
 import { groupRepeats } from "./repeats.ts";
-import { nanosToMillis } from "./format.ts";
+import { formatName, nanosToMillis } from "./format.ts";
 import type { Span } from "./queries.ts";
 
 export interface SpanNode {
@@ -110,7 +110,7 @@ function toNode(span: Span, traceStart: bigint): SpanNode {
   const end = reportedEnd > start ? reportedEnd : start;
   return {
     value: span.spanId,
-    label: span.name,
+    label: formatName(span.name),
     start: nanosToMillis(start - traceStart),
     end: nanosToMillis(end - traceStart),
     duration: nanosToMillis(end - start),

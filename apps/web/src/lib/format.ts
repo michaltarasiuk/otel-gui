@@ -40,6 +40,10 @@ export function formatDuration(milliseconds: number) {
   }
 }
 
+export function formatName(name: string) {
+  return name || "(no name)";
+}
+
 export function formatDateTime(unixNano: string) {
   return DATE_TIME_FORMAT.format(nanosToMillis(unixNano));
 }

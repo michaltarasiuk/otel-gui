@@ -13,13 +13,15 @@ import type { TraceViewName } from "../../../components/trace-toolbar.tsx";
 import { WaterfallSkeleton } from "../../../components/trace-waterfall.tsx";
 import { errorLabel } from "../../../lib/attributes.ts";
 import { criticalShares } from "../../../lib/critical-path.ts";
-import { formatDateTime, formatDuration, nanosToMillis } from "../../../lib/format.ts";
+import { formatDateTime, formatDuration, formatName, nanosToMillis } from "../../../lib/format.ts";
 import { spanCountQuery, traceLogsQuery, traceQuery, tracesQuery } from "../../../lib/queries.ts";
 import type { TraceSummary } from "../../../lib/queries.ts";
 import { queryClient } from "../../../lib/query-client.ts";
 import { useShortcuts } from "../../../lib/shortcuts.ts";
 import { buildSpanTree } from "../../../lib/span-tree.ts";
 import type { SpanTree } from "../../../lib/span-tree.ts";
+
+const MAX_SHARES = 5;
 
 interface TraceSearch {
   span?: string;
@@ -55,7 +57,7 @@ function TracePage({ traceId }: { traceId: string }) {
   const summary = traces?.[position];
   const previous = traces?.[position - 1];
   const next = position === -1 ? undefined : traces?.[position + 1];
-  const name = summary?.name ?? tree?.roots[0]?.label ?? "Trace";
+  const name = (summary && formatName(summary.name)) ?? tree?.roots[0]?.label ?? "Trace";
   const startTime = tree?.roots[0]?.span.startTimeUnixNano ?? summary?.startTimeUnixNano;
 
   const { data: logs = [] } = useQuery(traceLogsQuery(traceId));
@@ -193,15 +195,27 @@ function Status({ tree, summary, isError }: StatusProps) {
 }
 
 function CriticalShares({ tree }: { tree: SpanTree }) {
+  const shares = criticalShares(tree).map(({ service, share }) => ({
+    service,
+    percent: Math.round(share * 100),
+  }));
+  const shown = shares.slice(0, shares.length > MAX_SHARES ? MAX_SHARES - 1 : MAX_SHARES);
+  const others = 100 - shown.reduce((sum, { percent }) => sum + percent, 0);
   return (
     <span className="ml-auto flex flex-wrap items-center gap-x-4">
       <span title="Share of the time that decided how long the trace took">Critical path</span>
-      {criticalShares(tree).map(({ service, share }) => (
+      {shown.map(({ service, percent }) => (
         <span key={service} className="flex items-center gap-1.5">
           <ServiceName service={service} />
-          <span className="text-ink tabular-nums">{Math.round(share * 100)}%</span>
+          <span className="text-ink tabular-nums">{percent}%</span>
         </span>
       ))}
+      {shares.length > shown.length && (
+        <span>
+          {shares.length - shown.length} others{" "}
+          <span className="text-ink tabular-nums">{Math.max(others, 0)}%</span>
+        </span>
+      )}
     </span>
   );
 }

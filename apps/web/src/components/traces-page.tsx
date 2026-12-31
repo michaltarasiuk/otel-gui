@@ -13,7 +13,7 @@ import { TimeHistogram } from "./time-histogram.tsx";
 import { TraceListToolbar } from "./trace-list-toolbar.tsx";
 import type { DurationSelection } from "../lib/duration-chart.ts";
 import { OTLP_ADDRESS } from "../lib/api.ts";
-import { formatDuration, formatRecentTime, nanosToMillis } from "../lib/format.ts";
+import { formatDuration, formatName, formatRecentTime, nanosToMillis } from "../lib/format.ts";
 import { countNew } from "../lib/timeline.ts";
 import type { Timeline } from "../lib/timeline.ts";
 import { traceHistogramQuery, tracesQuery } from "../lib/queries.ts";
@@ -258,7 +258,7 @@ function TraceRow({ trace, hasJustArrived }: { trace: TraceSummary; hasJustArriv
           params={{ traceId: trace.traceId }}
           className="outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
         >
-          {trace.name}
+          {formatName(trace.name)}
         </Link>
       </td>
       <td className="text-right">{formatDuration(nanosToMillis(trace.durationNano))}</td>

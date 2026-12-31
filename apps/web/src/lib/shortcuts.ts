@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent } from "react";
 
 type Shortcuts = Partial<Record<string, () => void>>;
 
-const TYPING = "input, textarea, [role=dialog]";
+const TYPING = "input, textarea, select, [role=dialog]";
 
 export function useShortcuts(shortcuts: Shortcuts, ignoredIn = TYPING) {
   const handleKey = useEffectEvent((event: KeyboardEvent) => {

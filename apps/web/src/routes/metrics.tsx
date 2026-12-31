@@ -37,8 +37,8 @@ function MetricsPage() {
   );
   const selected =
     filters.name === undefined
-      ? metrics?.[0]
-      : metrics?.find(({ name, kind }) => name === filters.name && kind === (filters.kind ?? kind));
+      ? found?.[0]
+      : found?.find(({ name, kind }) => name === filters.name && kind === (filters.kind ?? kind));
 
   function changeFilters(changed: MetricFilters) {
     void navigate({ search: changed, replace: true });
@@ -103,10 +103,19 @@ function MetricsPage() {
                     })
                   }
                 />
+              ) : found?.length === 0 ? (
+                <Message title="No matching metrics">
+                  <button type="button" onClick={() => setQuery("")} className="underline">
+                    Clear the search
+                  </button>
+                </Message>
               ) : (
                 metrics && (
                   <Message title="Metric not found">
-                    Nothing has sent {filters.name}. Choose another one from the list.
+                    {query === ""
+                      ? `Nothing has sent ${filters.name}.`
+                      : `${filters.name} doesn't match the search.`}{" "}
+                    Choose another one from the list.
                   </Message>
                 )
               )}
