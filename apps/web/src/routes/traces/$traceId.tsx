@@ -43,8 +43,8 @@ function TracePage({ traceId }: { traceId: string }) {
   const traces = list?.traces;
   const position = traces?.findIndex((trace) => trace.traceId === traceId) ?? -1;
   const summary = traces?.[position];
-  const newer = traces?.[position - 1];
-  const older = position === -1 ? undefined : traces?.[position + 1];
+  const previous = traces?.[position - 1];
+  const next = position === -1 ? undefined : traces?.[position + 1];
   const name = summary?.name ?? tree?.roots[0]?.label ?? "Trace";
   const startTime = tree?.roots[0]?.span.startTimeUnixNano ?? summary?.startTimeUnixNano;
 
@@ -61,7 +61,7 @@ function TracePage({ traceId }: { traceId: string }) {
     if (trace) void navigate({ to: "/traces/$traceId", params: { traceId: trace.traceId } });
   }
 
-  useShortcuts({ "[": () => open(newer), "]": () => open(older) });
+  useShortcuts({ "[": () => open(previous), "]": () => open(next) });
 
   return (
     <Page
@@ -82,8 +82,8 @@ function TracePage({ traceId }: { traceId: string }) {
         <>
           {startTime && <span className="tabular-nums">{formatDateTime(startTime)}</span>}
           <nav aria-label="Other traces" className="flex">
-            <TraceLink label="Newer trace" icon="chevronUp" trace={newer} />
-            <TraceLink label="Older trace" icon="chevronDown" trace={older} />
+            <TraceLink label="Previous trace in the list" icon="chevronUp" trace={previous} />
+            <TraceLink label="Next trace in the list" icon="chevronDown" trace={next} />
           </nav>
         </>
       }

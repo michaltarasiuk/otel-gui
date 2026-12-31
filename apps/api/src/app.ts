@@ -10,6 +10,7 @@ export type AppType = ReturnType<typeof createApp>;
 const TraceFiltersQuery = z.object({
   query: z.string().default(""),
   errors: z.stringbool().default(false),
+  sort: z.enum(["start", "duration", "spans", "errors"]).default("start"),
   longerThan: z.coerce.number().int().nonnegative().optional(),
 });
 

@@ -30,7 +30,7 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       [["+", "-"], "Zoom in or out"],
       [["f"], "Zoom to the selected span"],
       [["0"], "Reset zoom"],
-      [["[", "]"], "Newer or older trace"],
+      [["[", "]"], "Previous or next trace in the list"],
       [["Esc"], "Close the details, then reset zoom"],
     ],
   },

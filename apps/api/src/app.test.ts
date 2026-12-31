@@ -123,6 +123,25 @@ describe("filters", () => {
     expect(await listNames({ longerThan: "500" })).toEqual(["longer"]);
   });
 
+  it("sorts by duration, spans or errors", async () => {
+    const { tracer, finishedSpans } = createSdk();
+    tracer.startSpan("newest", { startTime: [9, 0] }).end([9, 1]);
+    tracer.startSpan("longest", { startTime: [2, 0] }).end([8, 0]);
+    const largest = tracer.startSpan("largest", { startTime: [1, 0] });
+    const context = trace.setSpan(ROOT_CONTEXT, largest);
+    tracer
+      .startSpan("child", { startTime: [1, 0] }, context)
+      .setStatus({ code: SpanStatusCode.ERROR })
+      .end([1, 1]);
+    largest.end([1, 2]);
+    await exportSpans("protobuf", url, await finishedSpans());
+
+    expect(await listNames({})).toEqual(["newest", "longest", "largest"]);
+    expect(await listNames({ sort: "duration" })).toEqual(["longest", "largest", "newest"]);
+    expect(await listNames({ sort: "spans" })).toEqual(["largest", "newest", "longest"]);
+    expect(await listNames({ sort: "errors" })).toEqual(["largest", "newest", "longest"]);
+  });
+
   it("searches past the newest 100 traces", async () => {
     const { tracer, finishedSpans } = createSdk();
     tracer.startSpan("oldest", { startTime: [1, 0] }).end([1, 1]);

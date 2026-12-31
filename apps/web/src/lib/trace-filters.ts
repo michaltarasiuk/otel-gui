@@ -1,7 +1,12 @@
+const SORTS = ["start", "duration", "spans", "errors"] as const;
+
+export type TraceSort = (typeof SORTS)[number];
+
 export interface TraceFilters {
   query?: string;
   errors?: boolean;
   longerThan?: number;
+  sort?: TraceSort;
 }
 
 export function parseTraceFilters(search: Record<string, unknown>) {
@@ -12,9 +17,11 @@ export function parseTraceFilters(search: Record<string, unknown>) {
   if (Number.isSafeInteger(longerThan) && Number(longerThan) >= 0) {
     filters.longerThan = Number(longerThan);
   }
+  const sort = SORTS.find((name) => name === search.sort);
+  if (sort) filters.sort = sort;
   return filters;
 }
 
 export function isFiltering(filters: TraceFilters) {
-  return Object.values(filters).some((value) => value !== undefined);
+  return Object.entries(filters).some(([name, value]) => name !== "sort" && value !== undefined);
 }

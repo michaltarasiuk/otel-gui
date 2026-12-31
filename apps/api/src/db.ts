@@ -5,11 +5,18 @@ import type { SpanRow } from "./otlp.ts";
 
 export const DEFAULT_PROJECT_ID = "local";
 const MAX_LISTED_TRACES = 100;
+const TRACE_ORDER = {
+  start: "start_time DESC",
+  duration: "end_time - start_time DESC, start_time DESC",
+  spans: "span_count DESC, start_time DESC",
+  errors: "error_count DESC, start_time DESC",
+};
 
 export interface TraceFilters {
   query: string;
   errors: boolean;
   longerThan?: number;
+  sort: keyof typeof TRACE_ORDER;
 }
 
 interface TraceSummary {
@@ -94,7 +101,7 @@ export function upsertSpans(db: Database.Database, projectId: string, spans: Spa
 export function listTraces(
   db: Database.Database,
   projectId: string,
-  { query, errors, longerThan }: TraceFilters,
+  { query, errors, longerThan, sort }: TraceFilters,
 ) {
   const words = query.split(/\s+/).filter((word) => word !== "");
   const conditions = words.map(
@@ -116,7 +123,7 @@ export function listTraces(
       WHERE project_id = @projectId
       GROUP BY trace_id
       ${conditions.length > 0 ? `HAVING ${conditions.join(" AND ")}` : ""}
-      ORDER BY start_time DESC
+      ORDER BY ${TRACE_ORDER[sort]}
       LIMIT @limit
     )
     SELECT
@@ -137,7 +144,7 @@ export function listTraces(
         ORDER BY parent_span_id IS NOT NULL, start_time_unix_nano
         LIMIT 1
       )
-    ORDER BY start_time DESC
+    ORDER BY ${TRACE_ORDER[sort]}
   `);
 
   const parameters = {

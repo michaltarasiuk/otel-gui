@@ -5,7 +5,7 @@ import { parseTraceFilters } from "../lib/trace-filters.ts";
 
 export const Route = createRootRoute({
   validateSearch: parseTraceFilters,
-  search: { middlewares: [retainSearchParams(["query", "errors", "longerThan"])] },
+  search: { middlewares: [retainSearchParams(["query", "errors", "longerThan", "sort"])] },
   loader: () => loadServices().catch(noop),
   staleTime: Infinity,
   component: Outlet,

@@ -22,7 +22,7 @@
 - [ ] Live histogram: traces over time with errors in red, drag to pick a time range
 - [ ] Scatter plot of durations, click a dot to open its trace
 - [ ] What slow traces have in common
-- [ ] Sort by start, duration, spans or errors
+- [x] Sort by start, duration, spans or errors
 - [ ] Search by attribute, such as `http.response.status_code=500`
 - [ ] Click an attribute value to filter by it
 - [ ] Pause live updates, with a count of new traces

@@ -2,6 +2,7 @@ import { LOOPBACK_HOST, OTLP_HTTP_DEFAULT_PORT } from "@otel-gui/api/constants";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { SkeletonBox } from "skullet/react";
 import { Icon } from "../components/icon.tsx";
 import { Message, Page } from "../components/page.tsx";
@@ -12,7 +13,7 @@ import { tracesQuery } from "../lib/queries.ts";
 import type { TraceSummary } from "../lib/queries.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import { isFiltering } from "../lib/trace-filters.ts";
-import type { TraceFilters } from "../lib/trace-filters.ts";
+import type { TraceFilters, TraceSort } from "../lib/trace-filters.ts";
 
 export const Route = createFileRoute("/")({ component: TracesPage });
 
@@ -54,7 +55,12 @@ function TracesPage() {
             <button
               type="button"
               onClick={() =>
-                changeFilters({ query: undefined, errors: undefined, longerThan: undefined })
+                changeFilters({
+                  ...filters,
+                  query: undefined,
+                  errors: undefined,
+                  longerThan: undefined,
+                })
               }
               className="mt-3 block h-6.5 cursor-default rounded-md border border-field px-2.25 text-ink hover:bg-hover"
             >
@@ -70,7 +76,12 @@ function TracesPage() {
             </code>
           </Message>
         ) : (
-          <TraceTable key={JSON.stringify(list?.filters)} traces={traces} />
+          <TraceTable
+            key={JSON.stringify(list?.filters)}
+            traces={traces}
+            sort={filters.sort}
+            onSortChange={(sort) => changeFilters({ ...filters, sort })}
+          />
         )}
       </main>
     </Page>
@@ -97,26 +108,40 @@ function Status({ traces, isFiltered, isError }: StatusProps) {
       )}
       {failed > 0 && <span className="text-error-ink">{failed} with errors</span>}
       {isError && <span className="text-error-ink">Can't reach the API, retrying</span>}
-      <span className="ml-auto">Shows the newest 100 {isFiltered ? "matches" : "traces"}</span>
+      <span className="ml-auto">Shows the first 100 {isFiltered ? "matches" : "traces"}</span>
     </>
   );
 }
 
-function TraceTable({ traces }: { traces?: TraceSummary[] }) {
+interface TraceTableProps {
+  traces?: TraceSummary[];
+  sort?: TraceSort;
+  onSortChange: (sort: TraceSort) => void;
+}
+
+function TraceTable({ traces, sort = "start", onSortChange }: TraceTableProps) {
+  function sortable(column: TraceSort) {
+    return { isSorted: column === sort, onSort: () => onSortChange(column) };
+  }
+
   return (
     <table className="w-full min-w-190 table-fixed [&_tr>:first-child]:ps-3.5 border-separate border-spacing-0 text-left tabular-nums [&_td]:h-7.75 [&_td]:border-b [&_td]:border-grid [&_td]:px-3">
       <thead className="text-small text-muted [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:h-7.25 [&_th]:border-b [&_th]:border-line [&_th]:bg-paper [&_th]:px-3 [&_th]:font-normal">
         <tr>
-          <th className="w-39.5" aria-sort="descending">
-            Started ↓
-          </th>
+          <SortableHeader className="w-39.5" {...sortable("start")}>
+            Started
+          </SortableHeader>
           <th className="w-36">Service</th>
           <th>Trace</th>
-          <th className="w-43 text-right">Duration</th>
-          <th className="w-36 text-right">Spans</th>
-          <th className="w-43">
+          <SortableHeader className="w-43" isNumeric {...sortable("duration")}>
+            Duration
+          </SortableHeader>
+          <SortableHeader className="w-36" isNumeric {...sortable("spans")}>
+            Spans
+          </SortableHeader>
+          <SortableHeader className="w-43" {...sortable("errors")}>
             <span className="ps-5">Errors</span>
-          </th>
+          </SortableHeader>
         </tr>
       </thead>
       {traces ? (
@@ -129,6 +154,35 @@ function TraceTable({ traces }: { traces?: TraceSummary[] }) {
         </tbody>
       )}
     </table>
+  );
+}
+
+interface SortableHeaderProps {
+  className: string;
+  isNumeric?: boolean;
+  isSorted: boolean;
+  onSort: () => void;
+  children: ReactNode;
+}
+
+function SortableHeader(props: SortableHeaderProps) {
+  const { className, isNumeric = false, isSorted, onSort, children } = props;
+  return (
+    <th
+      className={`${className} ${isNumeric ? "text-right" : ""}`}
+      aria-sort={isSorted ? "descending" : undefined}
+    >
+      <button
+        type="button"
+        onClick={onSort}
+        className={`group inline-flex cursor-default gap-1 hover:text-ink ${isNumeric ? "flex-row-reverse" : ""}`}
+      >
+        {children}
+        <span aria-hidden="true" className={isSorted ? "" : "opacity-0 group-hover:opacity-40"}>
+          ↓
+        </span>
+      </button>
+    </th>
   );
 }
 

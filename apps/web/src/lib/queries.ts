@@ -14,9 +14,9 @@ export function tracesQuery(filters: TraceFilters) {
   return queryOptions({
     queryKey: ["traces", filters],
     queryFn: async () => {
-      const { query, errors, longerThan } = filters;
+      const { query, errors, longerThan, sort } = filters;
       const res = await api.traces.$get({
-        query: { query, errors: errors?.toString(), longerThan: longerThan?.toString() },
+        query: { query, errors: errors?.toString(), longerThan: longerThan?.toString(), sort },
       });
       if (!res.ok) throw new Error(`API responded with ${res.status}`);
       const { traces } = await res.json();
