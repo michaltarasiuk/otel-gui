@@ -14,6 +14,7 @@ import {
   usualDuration,
 } from "./db.ts";
 import { listLogs, logHistogram } from "./log-store.ts";
+import { listMetrics, readMetric } from "./metric-store.ts";
 import { requireLocalHost } from "./middleware.ts";
 
 export type AppType = ReturnType<typeof createApp>;
@@ -59,6 +60,13 @@ const ListedLogsQuery = LogFiltersQuery.extend({
   limit: z.coerce.number().int().min(1).max(MAX_LISTED_LOGS).default(500),
 });
 
+const MetricQuery = z.object({
+  name: z.string(),
+  groupBy: z.string().optional(),
+  from: TimeLimit,
+  to: TimeLimit,
+});
+
 export function createApp(db: Database) {
   // Keep routes chained: the web app's typed client is inferred from this expression.
   return new Hono()
@@ -71,6 +79,10 @@ export function createApp(db: Database) {
     )
     .get("/logs/histogram", zValidator("query", LogFiltersQuery), (c) =>
       c.json({ histogram: logHistogram(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+    )
+    .get("/metrics", (c) => c.json({ metrics: listMetrics(db, DEFAULT_PROJECT_ID) }, 200))
+    .get("/metrics/data", zValidator("query", MetricQuery), (c) =>
+      c.json({ metric: readMetric(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
     )
     .get("/usual-duration", zValidator("query", OperationQuery), (c) =>
       c.json(usualDuration(db, DEFAULT_PROJECT_ID, c.req.valid("query")), 200),

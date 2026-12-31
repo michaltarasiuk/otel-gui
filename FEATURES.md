@@ -11,7 +11,7 @@
 - [x] Clear all data, and delete the oldest automatically above a limit
 - [x] `pnpm seed` for realistic example traces
 - [x] OTLP logs
-- [ ] OTLP metrics
+- [x] OTLP metrics
 
 ## Trace list
 
@@ -73,4 +73,9 @@
 - [ ] Command palette on Ctrl or ⌘ and K
 - [ ] Stay fast with a trace of 10,000 spans and a full database
 - [ ] Run everything with one command on one port
+- [ ] OTLP over gRPC on port 4317
+- [ ] MCP server, so a coding agent can read traces, logs and metrics
+- [ ] Setup guide with code to copy for Node, Python, Go and Java
+- [ ] Compare an operation before and after a change, by service version
+- [ ] Notification about an error that never happened before
 - [ ] README and screenshots for everything above

@@ -5,6 +5,7 @@ import { LOOPBACK_HOST } from "./constants.ts";
 import { DEFAULT_PROJECT_ID, deleteOldTraces, openDatabase } from "./db.ts";
 import { env } from "./env.ts";
 import { deleteOldLogs } from "./log-store.ts";
+import { deleteOldPoints } from "./metric-store.ts";
 import { createRoot } from "./root.ts";
 
 const CLEANUP_MS = 60_000;
@@ -17,6 +18,7 @@ function cleanUp() {
   try {
     deleteOldTraces(db, DEFAULT_PROJECT_ID, env.MAX_SPANS);
     deleteOldLogs(db, DEFAULT_PROJECT_ID, env.MAX_LOGS);
+    deleteOldPoints(db, DEFAULT_PROJECT_ID, env.MAX_METRIC_POINTS);
   } catch (error) {
     console.error("Couldn't delete old data, trying again in a minute.", error);
   }

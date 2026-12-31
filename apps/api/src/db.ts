@@ -122,6 +122,34 @@ export function openDatabase(path: string) {
     ) STRICT;
     CREATE INDEX IF NOT EXISTS logs_time ON logs (project_id, time_unix_nano);
     CREATE INDEX IF NOT EXISTS logs_trace ON logs (project_id, trace_id, time_unix_nano);
+    CREATE TABLE IF NOT EXISTS metric_series (
+      id INTEGER PRIMARY KEY,
+      project_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      unit TEXT NOT NULL,
+      description TEXT NOT NULL,
+      is_monotonic INTEGER NOT NULL,
+      is_delta INTEGER NOT NULL,
+      service TEXT NOT NULL,
+      attributes TEXT NOT NULL,
+      resource_attributes TEXT NOT NULL,
+      UNIQUE (project_id, name, kind, service, attributes, resource_attributes)
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS metric_points (
+      series_id INTEGER NOT NULL REFERENCES metric_series (id) ON DELETE CASCADE,
+      time_unix_nano INTEGER NOT NULL,
+      start_time_unix_nano INTEGER NOT NULL,
+      value REAL,
+      count INTEGER,
+      min REAL,
+      max REAL,
+      bounds TEXT NOT NULL,
+      buckets TEXT NOT NULL,
+      exemplars TEXT NOT NULL,
+      PRIMARY KEY (series_id, time_unix_nano)
+    ) STRICT, WITHOUT ROWID;
+    CREATE INDEX IF NOT EXISTS metric_points_time ON metric_points (time_unix_nano);
     INSERT OR IGNORE INTO services (project_id, service)
     SELECT project_id, service FROM spans GROUP BY project_id, service ORDER BY min(rowid)
   `);
@@ -382,6 +410,7 @@ export function deleteAll(db: Database.Database, projectId: string) {
   db.transaction(() => {
     db.prepare("DELETE FROM spans WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM logs WHERE project_id = ?").run(projectId);
+    db.prepare("DELETE FROM metric_series WHERE project_id = ?").run(projectId);
     db.prepare("DELETE FROM services WHERE project_id = ?").run(projectId);
   })();
   db.exec("VACUUM");

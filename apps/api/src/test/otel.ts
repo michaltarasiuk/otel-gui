@@ -1,5 +1,7 @@
 import { OTLPLogExporter as JsonLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { OTLPLogExporter as ProtobufLogExporter } from "@opentelemetry/exporter-logs-otlp-proto";
+import { OTLPMetricExporter as JsonMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
+import { OTLPMetricExporter as ProtobufMetricExporter } from "@opentelemetry/exporter-metrics-otlp-proto";
 import { OTLPTraceExporter as JsonExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { OTLPTraceExporter as ProtobufExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { resourceFromAttributes } from "@opentelemetry/resources";
@@ -9,6 +11,7 @@ import {
   SimpleLogRecordProcessor,
 } from "@opentelemetry/sdk-logs";
 import type { ReadableLogRecord } from "@opentelemetry/sdk-logs";
+import { MeterProvider, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
@@ -17,6 +20,7 @@ import {
 import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 
 export const EXPORTERS = { json: JsonExporter, protobuf: ProtobufExporter };
+export const METRIC_EXPORTERS = { json: JsonMetricExporter, protobuf: ProtobufMetricExporter };
 export const LOG_EXPORTERS = { json: JsonLogExporter, protobuf: ProtobufLogExporter };
 
 export function createSdk(service = "my-service") {
@@ -49,6 +53,16 @@ export function createLogSdk(service = "my-service") {
       return [...exporter.getFinishedLogRecords()];
     },
   };
+}
+
+export function createMetricSdk(format: keyof typeof METRIC_EXPORTERS, url: string) {
+  const provider = new MeterProvider({
+    resource: resourceFromAttributes({ "service.name": "my-service" }),
+    readers: [
+      new PeriodicExportingMetricReader({ exporter: new METRIC_EXPORTERS[format]({ url }) }),
+    ],
+  });
+  return { meter: provider.getMeter("test"), send: () => provider.shutdown() };
 }
 
 export function exportLogs(

@@ -8,6 +8,7 @@ const INT64_KEYS = new Set([
   "timeUnixNano",
   "observedTimeUnixNano",
   "intValue",
+  "asInt",
 ]);
 const ID_KEYS = new Set(["traceId", "spanId", "parentSpanId"]);
 const REGISTRY = createRegistry(BadRequestSchema);
