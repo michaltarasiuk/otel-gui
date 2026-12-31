@@ -56,8 +56,8 @@
 
 ## Metrics
 
-- [ ] Metrics page: charts, time range, p50, p95 and p99
-- [ ] Open the trace behind a point on a chart
+- [x] Metrics page: charts, time range, p50, p95 and p99
+- [x] Open the trace behind a point on a chart
 
 ## Overview
 
@@ -78,4 +78,24 @@
 - [ ] Setup guide with code to copy for Node, Python, Go and Java
 - [ ] Compare an operation before and after a change, by service version
 - [ ] Notification about an error that never happened before
+- [ ] Data straight from the browser (CORS)
+- [ ] Separate projects, so apps don't mix
+- [ ] A trace as one HTML file that opens anywhere
+- [ ] Limits for tests: how many queries and how much time an operation may take
+- [ ] Database queries of all traces: slowest, most frequent, repeated
+- [ ] Pin a trace with a note, so cleaning up keeps it
+- [ ] Hint about broken traces, when a service doesn't pass the context on
+- [ ] Similar logs in one row
+- [ ] Search traces and logs at once from the command menu
+- [ ] Hide passwords, tokens and emails in everything that leaves the app
 - [ ] README and screenshots for everything above
+
+## Maybe later
+
+- Install with one command (`npx` or Docker)
+- Send a request again and compare both traces
+- Link from a trace to the line of code on GitHub
+- Own dashboard with pinned charts
+- Cost of AI calls over time
+- Import from Jaeger and Zipkin
+- Search with a plain sentence

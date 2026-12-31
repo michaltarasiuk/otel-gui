@@ -17,6 +17,7 @@ import {
 } from "@opentelemetry/sdk-trace";
 import { LOOPBACK_HOST } from "./constants.ts";
 import { env } from "./env.ts";
+import { createSeedMetrics } from "./seed-metrics.ts";
 
 const { CLIENT, SERVER, PRODUCER, CONSUMER } = SpanKind;
 const URL = `http://${LOOPBACK_HOST}:${env.PORT}/v1`;
@@ -493,6 +494,12 @@ await new Promise<void>((resolve, reject) => {
     error ? reject(error) : resolve(),
   );
 });
+const response = await fetch(`${URL}/metrics`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(createSeedMetrics(now, spans)),
+});
+if (!response.ok) throw new Error(`API responded with ${response.status}`);
 console.log(
-  `Sent ${TRACES.length} traces, ${spans.length} spans and ${logs.length} logs to ${URL}`,
+  `Sent ${TRACES.length} traces, ${spans.length} spans, ${logs.length} logs and half an hour of metrics to ${URL}`,
 );

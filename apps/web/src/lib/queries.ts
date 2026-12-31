@@ -6,6 +6,7 @@ import { nanosToMillis } from "./format.ts";
 import type { DurationSelection } from "./duration-chart.ts";
 import { minSeverity } from "./log-filters.ts";
 import type { LogFilters } from "./log-filters.ts";
+import type { MetricFilters } from "./metric-filters.ts";
 import { loadServices, rememberServices } from "./services.ts";
 import type { Timeline } from "./timeline.ts";
 import { timeLimits } from "./time-window.ts";
@@ -13,6 +14,8 @@ import type { TraceFilters } from "./trace-filters.ts";
 
 export type TraceSummary = InferResponseType<typeof api.traces.$get, 200>["traces"][number];
 export type Log = InferResponseType<typeof api.logs.$get, 200>["logs"][number];
+export type Metric = NonNullable<InferResponseType<typeof api.metrics.data.$get, 200>["metric"]>;
+export type MetricSummary = InferResponseType<typeof api.metrics.$get, 200>["metrics"][number];
 export type CommonAttribute = InferResponseType<
   typeof api.traces.common.$get,
   200
@@ -72,6 +75,24 @@ export function logHistogramQuery(filters: LogFilters) {
     if (!res.ok) throw new Error(`API responded with ${res.status}`);
     const { histogram } = await res.json();
     return toTimeline(histogram, ({ errors, warnings, others }) => [errors, warnings, others]);
+  });
+}
+
+export function metricsQuery() {
+  return liveQuery(["metrics"], async () => {
+    const res = await api.metrics.$get();
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    return (await res.json()).metrics;
+  });
+}
+
+export function metricQuery(name: string, { groupBy, last, from, to }: MetricFilters) {
+  return liveQuery(["metrics", name, { groupBy, last, from, to }], async () => {
+    const res = await api.metrics.data.$get({
+      query: { name, groupBy, ...timeLimits({ last, from, to }) },
+    });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    return (await res.json()).metric;
   });
 }
 

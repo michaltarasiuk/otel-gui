@@ -7,6 +7,7 @@ import { SteadyText } from "./steady-text.tsx";
 const SECTIONS = [
   { name: "traces", label: "Traces", to: "/" },
   { name: "logs", label: "Logs", to: "/logs" },
+  { name: "metrics", label: "Metrics", to: "/metrics" },
 ] as const;
 
 type Section = (typeof SECTIONS)[number]["name"];

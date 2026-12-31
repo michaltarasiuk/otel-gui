@@ -1,0 +1,123 @@
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import type { MetricFilters } from "../lib/metric-filters.ts";
+import { formatMetric } from "../lib/metric-format.ts";
+import { linesOf } from "../lib/metric-lines.ts";
+import type { Line } from "../lib/metric-lines.ts";
+import { metricQuery } from "../lib/queries.ts";
+import type { MetricSummary } from "../lib/queries.ts";
+import type { TimeRange } from "../lib/range.ts";
+import { DataTable } from "./data-table.tsx";
+import { LineChart } from "./line-chart.tsx";
+import { MetricControls } from "./metric-controls.tsx";
+import { Message } from "./page.tsx";
+
+interface MetricDetailsProps {
+  summary: MetricSummary;
+  filters: MetricFilters;
+  onFiltersChange: (filters: MetricFilters) => void;
+  onOpenTrace: (traceId: string, spanId: string) => void;
+}
+
+export function MetricDetails(props: MetricDetailsProps) {
+  const { summary, filters, onFiltersChange, onOpenTrace } = props;
+  const { name, unit, kind, description } = summary;
+  const { groupBy, stat = "percentiles" } = filters;
+  const { data: metric } = useQuery(metricQuery(name, filters));
+  const lines = metric ? linesOf(metric, stat, groupBy) : [];
+  const isRate = metric?.isRate || (kind === "histogram" && stat === "rate");
+  const showsDurations = kind === "histogram" && stat !== "rate";
+  const unitShown = kind === "histogram" && stat === "rate" ? "" : unit;
+
+  function format(value: number) {
+    return formatMetric(value, unitShown, isRate);
+  }
+
+  return (
+    <section aria-label={name} className="h-full overflow-auto">
+      <div className="flex min-h-18 flex-wrap items-start gap-x-4 gap-y-2 px-3.5 py-2.5">
+        <div className="min-w-0">
+          <h2 className="font-mono text-sm font-semibold wrap-anywhere">{name}</h2>
+          <p className="text-muted">{description || "No description"}</p>
+        </div>
+        <MetricControls
+          kind={kind}
+          keys={metric?.keys ?? []}
+          filters={filters}
+          onFiltersChange={onFiltersChange}
+        />
+      </div>
+      {metric && lines.some(({ points }) => points.length > 0) ? (
+        <>
+          <LineChart
+            label={`${name} over time`}
+            range={[metric.from, metric.to]}
+            step={metric.step}
+            lines={lines}
+            exemplars={showsDurations ? metric.exemplars : []}
+            format={format}
+            onSelect={([from, to]: TimeRange) =>
+              onFiltersChange({ ...filters, last: undefined, from, to })
+            }
+            onOpen={({ traceId, spanId }) => onOpenTrace(traceId, spanId)}
+          />
+          <LineTable lines={lines} format={format} />
+          <p className="flex gap-4 px-3.5 py-2.5 text-muted">
+            <Link
+              to="/"
+              search={{ from: metric.from, to: metric.to }}
+              className="text-ink underline"
+            >
+              Traces from this time
+            </Link>
+            {metric.groupCount > metric.groups.length && (
+              <span>
+                Shows the {metric.groups.length} largest of {metric.groupCount} groups
+              </span>
+            )}
+          </p>
+        </>
+      ) : (
+        metric !== undefined && (
+          <Message title="No measurements in this time">Choose a longer time range.</Message>
+        )
+      )}
+    </section>
+  );
+}
+
+function LineTable({ lines, format }: { lines: Line[]; format: (value: number) => string }) {
+  return (
+    <DataTable className="min-w-120 border-t border-line">
+      <thead>
+        <tr>
+          <th>Line</th>
+          <th className="w-32 text-right">Last</th>
+          <th className="w-32 text-right">Average</th>
+          <th className="w-32 text-right">Highest</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lines.map(({ name, className, points }) => {
+          const values = points.map(({ value }) => value);
+          const total = values.reduce((sum, value) => sum + value, 0);
+          return (
+            <tr key={name}>
+              <td>
+                <span className={`flex items-center gap-1.5 ${className}`}>
+                  <span className="size-2 shrink-0 rounded-xs bg-(--service)" />
+                  <span className="truncate">{name}</span>
+                </span>
+              </td>
+              {[values.at(-1), total / values.length, Math.max(...values)].map((value, index) => (
+                <td key={index} className="text-right">
+                  {value === undefined || !Number.isFinite(value) ? "–" : format(value)}
+                </td>
+              ))}
+            </tr>
+          );
+        })}
+      </tbody>
+    </DataTable>
+  );
+}

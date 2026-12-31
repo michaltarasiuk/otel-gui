@@ -7,7 +7,7 @@ export function useRowKeys(body: RefObject<HTMLElement | null>) {
     const current = rows.findIndex((row) => row === document.activeElement);
     const next = rows[Math.min(Math.max(current + step, 0), rows.length - 1)];
     next?.focus({ preventScroll: true });
-    next?.closest("tr")?.scrollIntoView({ block: "nearest" });
+    (next?.closest("tr") ?? next)?.scrollIntoView({ block: "nearest" });
   }
 
   useShortcuts({

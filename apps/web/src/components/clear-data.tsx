@@ -36,8 +36,8 @@ export function ClearData({ onCleared }: { onCleared: () => void }) {
       </button>
       <Modal title="Delete all data?" open={open} onOpenChange={changeOpen}>
         <p className="mt-1 text-muted">
-          This deletes every stored trace and log, including those your filters hide. You can't undo
-          it.
+          This deletes every stored trace, log and metric, including those your filters hide. You
+          can't undo it.
         </p>
         <div className="mt-4 flex items-center gap-1.5">
           {clear.isError && (
