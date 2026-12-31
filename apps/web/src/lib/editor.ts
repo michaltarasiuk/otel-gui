@@ -1,0 +1,65 @@
+export interface CodeLocation {
+  path: string;
+  line: string;
+  column: string;
+}
+
+export interface EditorSettings {
+  editor: EditorName;
+  folder: string;
+}
+
+const STORAGE_KEY = "otel-gui.editor";
+const PYTHON_FRAME = /File "(?<path>[^"]+)", line (?<line>\d+)/;
+const FRAME =
+  /(?<path>(?:[A-Za-z]:[\\/]|\/|\.{1,2}\/|[\w@.-]+\/)[^\s():]*\.\w+):(?<line>\d+)(?::(?<column>\d+))?/;
+const WEB_ADDRESS = /https?:\/\//;
+const ABSOLUTE = /^(?:\/|[A-Za-z]:)/;
+
+export const EDITORS = {
+  vscode: { label: "VS Code", scheme: "vscode" },
+  cursor: { label: "Cursor", scheme: "cursor" },
+  zed: { label: "Zed", scheme: "zed" },
+  idea: { label: "JetBrains", scheme: "idea" },
+};
+
+export type EditorName = keyof typeof EDITORS;
+
+export function findLocation(frame: string): CodeLocation | null {
+  if (WEB_ADDRESS.test(frame)) return null;
+  const {
+    path,
+    line,
+    column = "1",
+  } = (PYTHON_FRAME.exec(frame) ?? FRAME.exec(frame.replace("file://", "")))?.groups ?? {};
+  return path && line ? { path, line, column } : null;
+}
+
+export function editorUrl({ path, line, column }: CodeLocation, settings: EditorSettings) {
+  const { editor, folder } = settings;
+  const isAbsolute = ABSOLUTE.test(path);
+  if (!isAbsolute && folder === "") return null;
+
+  const full = (isAbsolute ? path : `${folder.replace(/[\\/]+$/, "")}/${path}`)
+    .replaceAll("\\", "/")
+    .replace(/^(?!\/)/, "/");
+  return editor === "idea"
+    ? `idea://open?file=${encodeURIComponent(full)}&line=${line}&column=${column}`
+    : `${EDITORS[editor].scheme}://file${encodeURI(full)}:${line}:${column}`;
+}
+
+export function readEditorSettings(): EditorSettings {
+  try {
+    const { editor, folder } = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
+    return {
+      editor: Object.hasOwn(EDITORS, editor) ? editor : "vscode",
+      folder: typeof folder === "string" ? folder : "",
+    };
+  } catch {
+    return { editor: "vscode", folder: "" };
+  }
+}
+
+export function writeEditorSettings(settings: EditorSettings) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+}

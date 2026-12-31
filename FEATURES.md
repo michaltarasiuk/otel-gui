@@ -46,7 +46,7 @@
 - [x] Compare two traces
 - [x] Export a trace to a file and import it back
 - [x] Copy an HTTP span as cURL
-- [ ] Open a stack trace line in the editor
+- [x] Open a stack trace line in the editor
 - [ ] AI calls: prompt, response, tokens and cost
 
 ## Logs
