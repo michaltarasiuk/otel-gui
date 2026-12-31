@@ -146,10 +146,11 @@ export function TraceWaterfall({
   const gridTimes = timesIn(range, step / 2);
   const lastLabelAt = range[0] + (range[1] - range[0]) * MAX_LABEL_SHARE;
   const hoveredParents = ancestorsOf(findRow(tree, hovered));
-  // The focused row stays rendered when scrolled away, or the keyboard would lose its place.
-  const renderedRows = rows.filter(
-    ({ item, index }) => (index >= firstRow && index < lastRow) || item.value === focused,
-  );
+  const renderedRows = rows.filter(({ item, index }) => {
+    const isInView = index >= firstRow && index < lastRow;
+    const holdsKeyboardFocus = item.value === focused;
+    return isInView || holdsKeyboardFocus;
+  });
 
   return (
     <div
