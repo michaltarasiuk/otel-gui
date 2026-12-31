@@ -1,22 +1,27 @@
 import { useShortcuts } from "../lib/shortcuts.ts";
 import type { TraceFilters } from "../lib/trace-filters.ts";
 import { ClearTraces } from "./clear-traces.tsx";
+import { SavedViews } from "./saved-views.tsx";
 import { TimeRangeToggle } from "./time-range-toggle.tsx";
 import { Field, SearchField, Separator, Toolbar, ToolbarToggle } from "./toolbar.tsx";
 
 interface TraceListToolbarProps {
   filters: TraceFilters;
   onFiltersChange: (filters: TraceFilters) => void;
+  isPaused: boolean;
+  newCount: number;
+  onPausedChange: (isPaused: boolean) => void;
 }
 
-export function TraceListToolbar({ filters, onFiltersChange }: TraceListToolbarProps) {
+export function TraceListToolbar(props: TraceListToolbarProps) {
+  const { filters, onFiltersChange, isPaused, newCount, onPausedChange } = props;
   const { query = "", errors = false, longerThan } = filters;
 
   function setErrors(pressed: boolean) {
     onFiltersChange({ ...filters, errors: pressed || undefined });
   }
 
-  useShortcuts({ e: () => setErrors(!errors) });
+  useShortcuts({ e: () => setErrors(!errors), p: () => onPausedChange(!isPaused) });
 
   return (
     <Toolbar>
@@ -49,12 +54,23 @@ export function TraceListToolbar({ filters, onFiltersChange }: TraceListToolbarP
         />
         ms
       </Field>
-      <span className="ml-auto" />
+      <span role="status" className="ml-auto text-muted tabular-nums">
+        {isPaused && `${newCount} new`}
+      </span>
+      <ToolbarToggle
+        pressed={isPaused}
+        onPressedChange={onPausedChange}
+        title="Stop the list from changing (p)"
+      >
+        Pause
+      </ToolbarToggle>
+      <Separator />
       <TimeRangeToggle
         value={filters}
         onChange={(window) => onFiltersChange({ ...filters, ...window })}
       />
       <Separator />
+      <SavedViews filters={filters} onFiltersChange={onFiltersChange} />
       <ClearTraces />
     </Toolbar>
   );

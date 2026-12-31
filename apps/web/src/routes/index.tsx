@@ -11,7 +11,7 @@ import { TimeHistogram } from "../components/time-histogram.tsx";
 import { TraceListToolbar } from "../components/trace-list-toolbar.tsx";
 import { formatDuration, formatRecentTime, nanosToMillis } from "../lib/format.ts";
 import { traceHistogramQuery, tracesQuery } from "../lib/queries.ts";
-import type { TraceSummary } from "../lib/queries.ts";
+import type { TraceHistogram, TraceList, TraceSummary } from "../lib/queries.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import { isFiltering, NO_FILTERS } from "../lib/trace-filters.ts";
 import type { TraceFilters, TraceSort } from "../lib/trace-filters.ts";
@@ -27,15 +27,25 @@ const HISTOGRAM_SERIES = [
   { name: "without", className: "bg-field" },
 ];
 
+interface PausedPage {
+  list?: TraceList;
+  histogram?: TraceHistogram | null;
+}
+
 function TracesPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const [filters, setFilters] = useState(search);
-  const { data: list, isError } = useQuery(tracesQuery(filters));
-  const { data: histogram } = useQuery(traceHistogramQuery(filters));
+  const { data: liveList, isError } = useQuery(tracesQuery(filters));
+  const { data: liveHistogram } = useQuery(traceHistogramQuery(filters));
+  const [paused, setPaused] = useState<PausedPage | null>(null);
+  const { list, histogram } = paused ?? { list: liveList, histogram: liveHistogram };
   const traces = list?.traces;
+  const seen = new Set(traces?.map(({ traceId }) => traceId));
+  const newCount = liveList?.traces.filter(({ traceId }) => !seen.has(traceId)).length ?? 0;
 
   function changeFilters(changed: TraceFilters) {
+    setPaused(null);
     setFilters(changed);
     void navigate({ search: changed, replace: true });
   }
@@ -50,7 +60,15 @@ function TracesPage() {
       }
       status={<Status traces={traces} isFiltered={isFiltering(filters)} isError={isError} />}
     >
-      <TraceListToolbar filters={filters} onFiltersChange={changeFilters} />
+      <TraceListToolbar
+        filters={filters}
+        onFiltersChange={changeFilters}
+        isPaused={paused !== null}
+        newCount={newCount}
+        onPausedChange={(isPaused) =>
+          setPaused(isPaused ? { list: liveList, histogram: liveHistogram } : null)
+        }
+      />
       {histogram ? (
         <TimeHistogram
           label="Traces over time"

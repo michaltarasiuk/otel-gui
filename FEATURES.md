@@ -25,8 +25,8 @@
 - [x] Sort by start, duration, spans or errors
 - [x] Search by attribute, such as `http.response.status_code=500`
 - [x] Click an attribute value to filter by it
-- [ ] Pause live updates, with a count of new traces
-- [ ] Saved views
+- [x] Pause live updates, with a count of new traces
+- [x] Saved views
 
 ## Trace details
 

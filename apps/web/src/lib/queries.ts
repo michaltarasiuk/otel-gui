@@ -7,7 +7,13 @@ import { timeLimits } from "./time-window.ts";
 import type { TraceFilters } from "./trace-filters.ts";
 
 export type TraceSummary = InferResponseType<typeof api.traces.$get, 200>["traces"][number];
+export type TraceHistogram = InferResponseType<typeof api.traces.histogram.$get, 200>["histogram"];
 export type Span = InferResponseType<(typeof api.traces)[":traceId"]["$get"], 200>["spans"][number];
+
+export interface TraceList {
+  filters: TraceFilters;
+  traces: TraceSummary[];
+}
 
 const REFRESH_MS = 1000;
 const WAIT_FACTOR = 10;
