@@ -28,7 +28,7 @@ export function DetailsHeader({ title, service, kind, actions, onClose }: Header
           {kind && `, ${kind}`}
         </span>
       </div>
-      <div className="ml-auto flex">
+      <div className="ms-auto flex">
         {actions}
         <IconButton icon="close" label="Close details" onClick={onClose} />
       </div>
@@ -112,7 +112,7 @@ export function Row({ label, value, query, searchIn = "traces" }: RowProps) {
       <dd className="min-w-0 flex-1 font-mono text-small leading-4.75 wrap-anywhere whitespace-pre-wrap">
         {value}
       </dd>
-      <span className="absolute top-0 right-1 flex bg-hover opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+      <span className="absolute top-0 inset-e-1 flex bg-hover opacity-0 group-hover:opacity-100 focus-within:opacity-100">
         {query && (
           <Link
             to={searchIn === "logs" ? "/logs" : "/"}

@@ -39,10 +39,10 @@ export function VersionComparison({ versions, before, after, onChange }: Version
         <thead>
           <tr>
             <th>Operation</th>
-            <th className="w-24 text-right">Calls</th>
-            <th className="w-24 text-right">Failed</th>
-            <th className="w-32 text-right">Median</th>
-            <th className="w-32 text-right">p95</th>
+            <th className="w-24 text-end">Calls</th>
+            <th className="w-24 text-end">Failed</th>
+            <th className="w-32 text-end">Median</th>
+            <th className="w-32 text-end">p95</th>
           </tr>
         </thead>
         <tbody>
@@ -108,10 +108,10 @@ function OperationRow({ name, first, second }: OperationRowProps) {
       <td className="truncate font-medium" title={name}>
         {name}
       </td>
-      <td className="text-right">
+      <td className="text-end">
         <span className="text-muted">{first?.calls ?? 0} →</span> {second?.calls ?? 0}
       </td>
-      <td className="text-right">
+      <td className="text-end">
         {firstShare !== undefined && secondShare !== undefined && firstShare !== secondShare && (
           <span className="text-muted">{formatShare(firstShare)} → </span>
         )}
@@ -121,10 +121,10 @@ function OperationRow({ name, first, second }: OperationRowProps) {
           </span>
         )}
       </td>
-      <td className="text-right">
+      <td className="text-end">
         <Change before={first?.median} after={second?.median} />
       </td>
-      <td className="text-right">
+      <td className="text-end">
         <Change before={first?.p95} after={second?.p95} />
       </td>
     </tr>

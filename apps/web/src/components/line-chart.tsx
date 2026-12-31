@@ -138,25 +138,25 @@ export function LineChart(props: LineChartProps) {
         setHoveredExemplar(null);
       }}
     >
-      <div className="absolute inset-y-0 right-3.5 left-28">
+      <div className="absolute inset-y-0 inset-e-3.5 inset-s-28">
         {clockTicks(range, MAX_TICKS).map(({ time, label: tick }) => (
           <div
             key={time}
-            className="absolute inset-y-0 border-l border-grid ps-1 text-tiny leading-4.5 whitespace-nowrap text-muted tabular-nums"
+            className="absolute inset-y-0 border-s border-grid ps-1 text-tiny leading-4.5 whitespace-nowrap text-muted tabular-nums"
             style={{ left: `${xOf(time) * 100}%` }}
           >
             {xOf(time) < MAX_LABEL_SHARE && tick}
           </div>
         ))}
       </div>
-      <div ref={chart} className="absolute top-7 right-3.5 bottom-4 left-28">
+      <div ref={chart} className="absolute top-7 inset-e-3.5 bottom-4 inset-s-28">
         {timesIn([bottom, top], valueStep).map((value) => (
           <div
             key={value}
             className="absolute inset-x-0 border-t border-grid"
             style={{ top: `${yOf(value) * 100}%` }}
           >
-            <span className="absolute -top-2 right-full me-2 max-w-24 truncate text-tiny leading-4 whitespace-nowrap text-muted tabular-nums">
+            <span className="absolute -top-2 inset-e-full me-2 max-w-24 truncate text-tiny leading-4 whitespace-nowrap text-muted tabular-nums">
               {format(value)}
             </span>
           </div>
@@ -169,7 +169,7 @@ export function LineChart(props: LineChartProps) {
         )}
         {hoveredTime !== null && !marked && (
           <div
-            className="absolute inset-y-0 border-l border-muted"
+            className="absolute inset-y-0 border-s border-muted"
             style={{ left: `${Math.max(xOf(hoveredTime), 0) * 100}%` }}
           />
         )}
@@ -221,7 +221,7 @@ export function LineChart(props: LineChartProps) {
                     <div key={name} className={`flex items-center gap-1.5 ${className}`}>
                       <span className="size-2 rounded-xs bg-(--service)" />
                       <span className="max-w-60 truncate">{name}</span>
-                      <span className="ml-auto ps-3 font-medium">
+                      <span className="ms-auto ps-3 font-medium">
                         {point ? format(point.value) : "–"}
                       </span>
                     </div>

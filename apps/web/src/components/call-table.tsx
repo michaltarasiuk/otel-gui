@@ -61,7 +61,7 @@ export function CallTable(props: CallTableProps) {
               className={`relative hover:bg-hover ${row.name === selected ? "bg-selected" : ""}`}
             >
               <td>{renderName(row)}</td>
-              <td className="text-right font-medium">{row.calls}</td>
+              <td className="text-end font-medium">{row.calls}</td>
               <td>
                 <SparkBars
                   label="Calls over time"
@@ -69,11 +69,11 @@ export function CallTable(props: CallTableProps) {
                   failedCounts={row.failedCounts}
                 />
               </td>
-              <td className={`text-right ${row.failed > 0 ? "text-error-ink" : "text-muted"}`}>
+              <td className={`text-end ${row.failed > 0 ? "text-error-ink" : "text-muted"}`}>
                 {formatShare(row.failed / row.calls)}
               </td>
-              <td className="text-right">{formatDuration(row.median)}</td>
-              <td className="text-right">{formatDuration(row.p95)}</td>
+              <td className="text-end">{formatDuration(row.median)}</td>
+              <td className="text-end">{formatDuration(row.p95)}</td>
               <td className="hidden @3xl:table-cell">
                 <SparkLine
                   label="95th percentile over time"

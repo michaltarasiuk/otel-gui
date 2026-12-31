@@ -184,7 +184,7 @@ function Status({ traces, isFiltered, isError }: StatusProps) {
       )}
       {failed > 0 && <span className="text-error-ink">{failed} with errors</span>}
       {isError && <span className="text-error-ink">Can't reach the API, retrying</span>}
-      <span className="ml-auto">Shows the first 100 {isFiltered ? "matches" : "traces"}</span>
+      <span className="ms-auto">Shows the first 100 {isFiltered ? "matches" : "traces"}</span>
     </>
   );
 }
@@ -287,8 +287,8 @@ function TraceRow({ trace, note, hasJustArrived }: TraceRowProps) {
         </Link>
         {note && <span className="ms-2.5 font-normal text-muted">{note}</span>}
       </td>
-      <td className="text-right">{formatDuration(nanosToMillis(trace.durationNano))}</td>
-      <td className="text-right">{trace.spanCount}</td>
+      <td className="text-end">{formatDuration(nanosToMillis(trace.durationNano))}</td>
+      <td className="text-end">{trace.spanCount}</td>
       <td>
         {trace.errorCount > 0 && (
           <span className="flex items-center gap-1 ps-5 text-error-ink">
@@ -314,10 +314,10 @@ function SkeletonRow({ nameWidth }: { nameWidth: number }) {
         <SkeletonBox width={nameWidth} height={9} />
       </td>
       <td>
-        <SkeletonBox width={42} height={9} className="ml-auto" />
+        <SkeletonBox width={42} height={9} className="ms-auto" />
       </td>
       <td>
-        <SkeletonBox width={14} height={9} className="ml-auto" />
+        <SkeletonBox width={14} height={9} className="ms-auto" />
       </td>
       <td />
     </tr>

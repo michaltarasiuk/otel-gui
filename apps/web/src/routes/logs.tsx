@@ -223,7 +223,7 @@ function LogRows({ logs, selectedId, onSelect }: LogRowsProps) {
               type="button"
               data-row
               onClick={() => onSelect(log)}
-              className="block w-full cursor-default truncate text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+              className="block w-full cursor-default truncate text-start outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
             >
               {log.body || log.eventName}
             </button>
@@ -255,7 +255,7 @@ function Status({ count, isFiltered, isError, isGrouped, isCut }: StatusProps) {
         </span>
       )}
       {isError && <span className="text-error-ink">Can't reach the API, retrying</span>}
-      <span className="ml-auto">
+      <span className="ms-auto">
         {!isGrouped && `Shows the newest ${MAX_LISTED} ${isFiltered ? "matches" : "logs"}`}
         {isCut && "Counts the newest 5000 logs only"}
       </span>

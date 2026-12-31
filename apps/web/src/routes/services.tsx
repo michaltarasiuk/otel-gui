@@ -62,7 +62,7 @@ function ServicesPage() {
             Map
           </ToolbarToggle>
         </ToggleGroup>
-        <span className="ml-auto" />
+        <span className="ms-auto" />
         <TimeRangeToggle
           value={filters}
           onChange={(window) => changeFilters({ ...filters, ...window })}

@@ -47,7 +47,7 @@ export function Page({ section, path, aside, status, children }: PageProps) {
           ))}
         </nav>
         {path}
-        <div className="ml-auto flex items-center gap-3 text-muted">
+        <div className="ms-auto flex items-center gap-3 text-muted">
           {aside}
           <CommandMenu />
           <ShortcutsHelp />

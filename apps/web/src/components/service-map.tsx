@@ -76,7 +76,7 @@ export function ServiceMap({ map, selected, onSelect }: ServiceMapProps) {
               <button
                 type="button"
                 onClick={() => onSelect(node.id)}
-                className={`flex size-full cursor-default flex-col justify-center rounded-md border px-3 text-left hover:bg-hover ${node.id === selected ? "border-focus bg-selected" : "border-field bg-paper"}`}
+                className={`flex size-full cursor-default flex-col justify-center rounded-md border px-3 text-start hover:bg-hover ${node.id === selected ? "border-focus bg-selected" : "border-field bg-paper"}`}
               >
                 <span className="flex max-w-full font-medium">
                   <ServiceName service={node.name} />

@@ -92,9 +92,9 @@ function LineTable({ lines, format }: { lines: Line[]; format: (value: number) =
       <thead>
         <tr>
           <th>Line</th>
-          <th className="w-32 text-right">Last</th>
-          <th className="w-32 text-right">Average</th>
-          <th className="w-32 text-right">Highest</th>
+          <th className="w-32 text-end">Last</th>
+          <th className="w-32 text-end">Average</th>
+          <th className="w-32 text-end">Highest</th>
         </tr>
       </thead>
       <tbody>
@@ -110,7 +110,7 @@ function LineTable({ lines, format }: { lines: Line[]; format: (value: number) =
                 </span>
               </td>
               {[values.at(-1), total / values.length, Math.max(...values)].map((value, index) => (
-                <td key={index} className="text-right">
+                <td key={index} className="text-end">
                   {value === undefined || !Number.isFinite(value) ? "–" : format(value)}
                 </td>
               ))}

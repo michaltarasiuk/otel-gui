@@ -46,7 +46,7 @@ export function TraceFlame(props: TraceFlameProps) {
         {timeTicks(range, roundStep(range, MAX_LABEL_STEPS)).map(({ time, label }) => (
           <div
             key={time}
-            className="absolute inset-y-0 border-l border-grid"
+            className="absolute inset-y-0 border-s border-grid"
             style={{ left: percent(time) }}
           >
             <span className="sticky top-0 ps-1.25 text-small leading-6.5 whitespace-nowrap text-muted tabular-nums">
@@ -66,7 +66,7 @@ export function TraceFlame(props: TraceFlameProps) {
                 tabIndex={-1}
                 title={`${label}, ${formatDuration(duration)}`}
                 onClick={() => onSelect(value)}
-                className={`absolute h-5 min-w-0.5 cursor-default truncate rounded-xs border border-(--service) bg-(--service-soft) px-1 text-left text-tiny leading-4 hover:brightness-95 ${errorLabel(span) === null ? serviceClass(span.service) : "service-error"} ${value === selected ? "z-10 outline-2 outline-focus" : ""} ${isDimmed ? "opacity-40" : ""}`}
+                className={`absolute h-5 min-w-0.5 cursor-default truncate rounded-xs border border-(--service) bg-(--service-soft) px-1 text-start text-tiny leading-4 hover:brightness-95 ${errorLabel(span) === null ? serviceClass(span.service) : "service-error"} ${value === selected ? "z-10 outline-2 outline-focus" : ""} ${isDimmed ? "opacity-40" : ""}`}
                 style={{
                   top: row * ROW_HEIGHT,
                   left: percent(left),

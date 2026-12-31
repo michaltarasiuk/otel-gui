@@ -79,7 +79,7 @@ function SpanEntry({ node, total }: { node: SpanNode; total: number }) {
         <span className="flex w-28 shrink-0">
           <ServiceName service={span.service} />
         </span>
-        <span className="w-18 shrink-0 text-right tabular-nums">{formatDuration(duration)}</span>
+        <span className="w-18 shrink-0 text-end tabular-nums">{formatDuration(duration)}</span>
         <span className="relative h-3.5 min-w-20 flex-1">
           <span
             className={`absolute inset-y-0 min-w-0.5 rounded-sm border border-(--service) bg-(--service-soft) ${error === null ? serviceClass(span.service) : "service-error"}`}
@@ -142,7 +142,7 @@ function LogEntry({ log, startedAt }: { log: Log; startedAt: bigint }) {
   const time = nanosToMillis(BigInt(timeUnixNano) - startedAt);
   return (
     <div className="flex items-baseline gap-3 border-b border-grid px-3.5 py-1.5">
-      <span className="w-18 shrink-0 text-right text-muted tabular-nums">
+      <span className="w-18 shrink-0 text-end text-muted tabular-nums">
         {time < 0 ? "−" : ""}
         {formatDuration(Math.abs(time))}
       </span>

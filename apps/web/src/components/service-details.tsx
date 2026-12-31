@@ -49,7 +49,7 @@ export function ServiceDetails(props: ServiceDetailsProps) {
                 after: isComparing ? undefined : newest?.version,
               })
             }
-            className="ml-auto underline"
+            className="ms-auto underline"
           >
             {isComparing ? "Show all operations" : "Compare versions"}
           </button>

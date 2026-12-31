@@ -61,7 +61,7 @@ export function NewErrors() {
       side="bottom"
       align="end"
       expanded
-      className="fixed right-3 bottom-9.5 z-40 w-96 max-w-full"
+      className="fixed inset-e-3 bottom-9.5 z-40 w-96 max-w-full"
     >
       {() => (
         <Toast className="toast flex items-start not-first:mt-2 gap-2 smooth-corners rounded-2xl border border-error-line bg-paper p-3 text-ui text-ink shadow-lg">

@@ -83,7 +83,7 @@ export function LogToolbar(props: LogToolbarProps) {
       >
         Group similar
       </ToolbarToggle>
-      <span role="status" className="ml-auto min-w-14 text-right text-muted tabular-nums">
+      <span role="status" className="ms-auto min-w-14 text-end text-muted tabular-nums">
         {isPaused && `${newCount} new`}
       </span>
       <ToolbarToggle

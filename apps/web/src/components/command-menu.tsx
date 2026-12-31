@@ -130,7 +130,7 @@ function Menu({ onClose }: { onClose: () => void }) {
             >
               <ServiceName service={service} />
               {errorCount > 0 && <span className="text-error-ink">failed</span>}
-              <span className="ml-auto">{formatDuration(nanosToMillis(durationNano))}</span>
+              <span className="ms-auto">{formatDuration(nanosToMillis(durationNano))}</span>
               <span>{formatRecentTime(startTimeUnixNano)}</span>
             </Item>
           ))}
@@ -162,7 +162,7 @@ function Menu({ onClose }: { onClose: () => void }) {
                 )
               }
             >
-              <span className="ml-auto">
+              <span className="ms-auto">
                 <LogLevel severity={severity} />
               </span>
               <span>{formatRecentTime(timeUnixNano)}</span>
@@ -184,7 +184,7 @@ function Menu({ onClose }: { onClose: () => void }) {
               label={name}
               onSelect={() => run(() => navigate({ to: "/metrics", search: { name, kind } }))}
             >
-              <span className="ml-auto">{kind}</span>
+              <span className="ms-auto">{kind}</span>
             </Item>
           ))}
         </Group>

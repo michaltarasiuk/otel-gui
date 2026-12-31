@@ -68,7 +68,7 @@ export function ErrorBox({ title, message, stack }: ErrorBoxProps) {
           </div>
         </div>
       )}
-      <span className="absolute top-1 right-2 bg-error-soft opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+      <span className="absolute top-1 inset-e-2 bg-error-soft opacity-0 group-hover:opacity-100 focus-within:opacity-100">
         <CopyButton
           text={hideSecrets(stack || [title, message].filter(Boolean).join(": "))}
           label="Copy error, without secrets"
@@ -104,7 +104,7 @@ function Frame({ text, settings, onFolderNeeded }: FrameProps) {
           type="button"
           title={`Open in ${label}`}
           onClick={onFolderNeeded}
-          className="cursor-pointer text-left hover:text-ink hover:underline"
+          className="cursor-pointer text-start hover:text-ink hover:underline"
         >
           {place}
         </button>

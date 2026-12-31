@@ -83,7 +83,7 @@ export function TraceOverview({ tree, full, range, onRangeChange }: TraceOvervie
         {ticks.map(({ time, label }) => (
           <div
             key={time}
-            className="absolute inset-y-0 border-l border-grid ps-1 text-tiny leading-4.5 whitespace-nowrap text-muted tabular-nums"
+            className="absolute inset-y-0 border-s border-grid ps-1 text-tiny leading-4.5 whitespace-nowrap text-muted tabular-nums"
             style={{ left: `${shareOf(time) * 100}%` }}
           >
             {shareOf(time) < MAX_LABEL_SHARE && label}
@@ -109,11 +109,11 @@ export function TraceOverview({ tree, full, range, onRangeChange }: TraceOvervie
         {!isWhole && (
           <>
             <div
-              className="absolute inset-y-0 left-0 border-r border-focus bg-chrome/75"
+              className="absolute inset-y-0 inset-s-0 border-e border-focus bg-chrome/75"
               style={{ width: `${shareOf(start) * 100}%` }}
             />
             <div
-              className="absolute inset-y-0 right-0 border-l border-focus bg-chrome/75"
+              className="absolute inset-y-0 inset-e-0 border-s border-focus bg-chrome/75"
               style={{ width: `${(1 - shareOf(end)) * 100}%` }}
             />
           </>

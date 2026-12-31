@@ -12,7 +12,7 @@ export function SpanLogs({ logs, span }: { logs: Log[]; span: Span }) {
         <div key={log.id} className="border-b border-grid px-3.5 py-1.5">
           <div className="flex items-center gap-3 text-muted">
             <LogLevel severity={log.severity} />
-            <span className="ml-auto tabular-nums" title="After the start of the span">
+            <span className="ms-auto tabular-nums" title="After the start of the span">
               +
               {formatDuration(
                 nanosToMillis(BigInt(log.timeUnixNano) - BigInt(span.startTimeUnixNano)),

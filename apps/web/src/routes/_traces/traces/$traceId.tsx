@@ -213,7 +213,7 @@ function CriticalShares({ tree }: { tree: SpanTree }) {
   const shown = shares.slice(0, shares.length > MAX_SHARES ? MAX_SHARES - 1 : MAX_SHARES);
   const others = 100 - shown.reduce((sum, { percent }) => sum + percent, 0);
   return (
-    <span className="ml-auto flex flex-wrap items-center gap-x-4">
+    <span className="ms-auto flex flex-wrap items-center gap-x-4">
       <span title="Share of the time that decided how long the trace took">Critical path</span>
       {shown.map(({ service, percent }) => (
         <span key={service} className="flex items-center gap-1.5">

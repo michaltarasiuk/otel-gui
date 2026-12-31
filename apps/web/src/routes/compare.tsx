@@ -98,9 +98,9 @@ function Comparison({ first, second }: { first: SpanTree; second: SpanTree }) {
           <tr>
             <th>Operation</th>
             <th className="w-32">Service</th>
-            <th className="w-28 text-right">Calls</th>
-            <th className="w-28 text-right">Self, first</th>
-            <th className="w-28 text-right">Self, second</th>
+            <th className="w-28 text-end">Calls</th>
+            <th className="w-28 text-end">Self, first</th>
+            <th className="w-28 text-end">Self, second</th>
             <th className="w-72 text-center">Difference</th>
           </tr>
         </thead>
@@ -144,12 +144,12 @@ function TraceBar({ label, tree, longest }: TraceBarProps) {
           style={{ width: `${longest === 0 ? 0 : (tree.duration / longest) * 100}%` }}
         />
       </span>
-      <span className="w-20 shrink-0 text-right font-medium">{formatDuration(tree.duration)}</span>
-      <span className="w-20 shrink-0 text-right text-muted">
+      <span className="w-20 shrink-0 text-end font-medium">{formatDuration(tree.duration)}</span>
+      <span className="w-20 shrink-0 text-end text-muted">
         {spans.length} {spans.length === 1 ? "span" : "spans"}
       </span>
       <span
-        className={`w-16 shrink-0 text-right ${errorCount > 0 ? "text-error-ink" : "text-muted"}`}
+        className={`w-16 shrink-0 text-end ${errorCount > 0 ? "text-error-ink" : "text-muted"}`}
       >
         {errorCount} {errorCount === 1 ? "error" : "errors"}
       </span>
@@ -183,28 +183,28 @@ function ChangeRow({ operation, largest }: { operation: OperationChange; largest
       <td>
         <ServiceName service={service} />
       </td>
-      <td className="text-right">
+      <td className="text-end">
         {(first?.calls ?? 0) === (second?.calls ?? 0) ? (
           <span className="text-muted">{first?.calls}</span>
         ) : (
           `${first?.calls ?? 0} → ${second?.calls ?? 0}`
         )}
       </td>
-      <td className="text-right">
+      <td className="text-end">
         <SelfTime operation={first} />
       </td>
-      <td className="text-right">
+      <td className="text-end">
         <SelfTime operation={second} />
       </td>
       <td>
         <span className="relative block h-5">
-          <span className="absolute inset-y-0 left-1/2 border-l border-line" />
+          <span className="absolute inset-y-0 inset-s-1/2 border-s border-line" />
           <span
-            className={`absolute inset-y-1.5 rounded-xs ${change > 0 ? "left-1/2 bg-error" : "right-1/2 bg-green"}`}
+            className={`absolute inset-y-1.5 rounded-xs ${change > 0 ? "inset-s-1/2 bg-error" : "inset-e-1/2 bg-green"}`}
             style={{ width }}
           />
           <span
-            className={`absolute leading-5 ${change > 0 ? "right-1/2 pe-2" : "left-1/2 ps-2"} ${change === 0 ? "text-muted" : ""}`}
+            className={`absolute leading-5 ${change > 0 ? "inset-e-1/2 pe-2" : "inset-s-1/2 ps-2"} ${change === 0 ? "text-muted" : ""}`}
           >
             {change === 0 ? "same" : `${change > 0 ? "+" : "−"}${formatDuration(Math.abs(change))}`}
           </span>

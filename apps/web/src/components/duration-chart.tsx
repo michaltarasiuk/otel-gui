@@ -110,9 +110,9 @@ export function DurationChart(props: DurationChartProps) {
       {clockTicks(range, MAX_TICKS).map(({ time, label }) => {
         const share = (time - from) / (to - from);
         return (
-          <div key={time} className="pointer-events-none absolute inset-y-0 right-20 left-3.5">
+          <div key={time} className="pointer-events-none absolute inset-y-0 inset-e-20 inset-s-3.5">
             <div
-              className="absolute inset-y-0 border-l border-grid ps-1 text-tiny leading-4.5 whitespace-nowrap text-muted tabular-nums"
+              className="absolute inset-y-0 border-s border-grid ps-1 text-tiny leading-4.5 whitespace-nowrap text-muted tabular-nums"
               style={{ left: `${share * 100}%` }}
             >
               {share < MAX_LABEL_SHARE && label}
@@ -120,11 +120,11 @@ export function DurationChart(props: DurationChartProps) {
           </div>
         );
       })}
-      <div ref={chart} className="absolute top-6 right-20 bottom-2 left-3.5">
+      <div ref={chart} className="absolute top-6 inset-e-20 bottom-2 inset-s-3.5">
         {powers.map((power) => (
           <div
             key={power}
-            className="absolute -right-16.5 left-0 border-b border-grid text-right text-tiny text-muted"
+            className="absolute -inset-e-16.5 inset-s-0 border-b border-grid text-end text-tiny text-muted"
             style={{ bottom: `${((power - lowest) / (highest - lowest)) * 100}%` }}
           >
             {formatDuration(10 ** power)}

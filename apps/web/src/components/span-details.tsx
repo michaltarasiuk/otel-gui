@@ -199,7 +199,7 @@ function Event({ event, span }: { event: SpanEvent; span: Span }) {
       <h3 className="flex gap-3 px-3.5 py-1 font-medium">
         {event.name}
         <span
-          className="ml-auto font-normal text-muted tabular-nums"
+          className="ms-auto font-normal text-muted tabular-nums"
           title="After the start of the span"
         >
           +{formatDuration(nanosToMillis(offset))}

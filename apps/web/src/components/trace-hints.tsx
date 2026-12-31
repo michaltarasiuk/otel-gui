@@ -40,7 +40,7 @@ export function TraceHints({ hints, onSelect }: TraceHintsProps) {
               <button
                 type="button"
                 onClick={() => show(hint)}
-                className="w-full cursor-default rounded-lg px-2 py-1.5 text-left hover:bg-hover"
+                className="w-full cursor-default rounded-lg px-2 py-1.5 text-start hover:bg-hover"
               >
                 <span className="block font-medium wrap-anywhere">{hint.title}</span>
                 <span className="block text-muted">

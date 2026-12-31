@@ -185,13 +185,13 @@ export function TraceWaterfall({
         <WaterfallHeaderRow className="sticky top-0 z-10 flex h-7 min-w-195 items-center border-b border-line bg-paper text-small text-muted">
           <WaterfallColumnHeader className="w-75 shrink-0 ps-7.75">Span</WaterfallColumnHeader>
           <WaterfallColumnHeader className="w-24 shrink-0">Service</WaterfallColumnHeader>
-          <WaterfallColumnHeader className="w-19 shrink-0 pe-3.5 text-right">
+          <WaterfallColumnHeader className="w-19 shrink-0 pe-3.5 text-end">
             Duration
           </WaterfallColumnHeader>
           <WaterfallColumnHeader
             ref={timeline}
             aria-label="Timeline"
-            className="relative mr-3.5 h-full min-w-0 flex-1 border-l border-line"
+            className="relative me-3.5 h-full min-w-0 flex-1 border-s border-line"
           >
             <WaterfallAxis className="relative h-full overflow-hidden tabular-nums">
               {ticks.map(({ time, label }) => (
@@ -206,7 +206,7 @@ export function TraceWaterfall({
             </WaterfallAxis>
           </WaterfallColumnHeader>
         </WaterfallHeaderRow>
-        <WaterfallAxis className="pointer-events-none absolute top-7 right-3.5 bottom-0 left-118.25">
+        <WaterfallAxis className="pointer-events-none absolute top-7 inset-e-3.5 bottom-0 inset-s-118.25">
           {gridTimes.map((time) => (
             <WaterfallTick
               key={time}
@@ -304,11 +304,11 @@ function SpanRow({
       <WaterfallCell className="w-24 shrink-0 pe-2 text-muted">
         <ServiceName service={span.service} />
       </WaterfallCell>
-      <WaterfallCell className="w-19 shrink-0 pe-3.5 text-right tabular-nums">
+      <WaterfallCell className="w-19 shrink-0 pe-3.5 text-end tabular-nums">
         {formatDuration(duration)}
       </WaterfallCell>
       <WaterfallBar
-        className={`relative mr-3.5 h-full min-w-0 flex-1 border-l border-line overflow-hidden ${error ? "service-error" : serviceClass(span.service)}`}
+        className={`relative me-3.5 h-full min-w-0 flex-1 border-s border-line overflow-hidden ${error ? "service-error" : serviceClass(span.service)}`}
       >
         {end >= range[0] && start <= range[1] && (
           <div
@@ -346,22 +346,22 @@ export function WaterfallSkeleton() {
       <div className="sticky top-0 z-10 flex h-7 min-w-195 items-center border-b border-line bg-paper text-small text-muted">
         <div className="w-75 shrink-0 ps-7.75">Span</div>
         <div className="w-24 shrink-0">Service</div>
-        <div className="w-19 shrink-0 pe-3.5 text-right">Duration</div>
-        <div className="relative mr-3.5 h-full min-w-0 flex-1 border-l border-line" />
+        <div className="w-19 shrink-0 pe-3.5 text-end">Duration</div>
+        <div className="relative me-3.5 h-full min-w-0 flex-1 border-s border-line" />
       </div>
       {SKELETON_ROWS.map(({ level, name, start, size }) => (
         <div key={name} className="flex h-6.75 min-w-195 items-center">
-          <div className="w-75 shrink-0" style={{ paddingLeft: 31 + level * 14 }}>
+          <div className="w-75 shrink-0" style={{ paddingInlineStart: 31 + level * 14 }}>
             <SkeletonBox width={name} height={9} />
           </div>
           <div className="w-24 shrink-0">
             <SkeletonBox width={54} height={9} />
           </div>
           <div className="w-19 shrink-0 pe-3.5">
-            <SkeletonBox width={42} height={9} className="ml-auto" />
+            <SkeletonBox width={42} height={9} className="ms-auto" />
           </div>
-          <div className="relative mr-3.5 h-full min-w-0 flex-1 border-l border-line flex items-center">
-            <div style={{ marginLeft: `${start}%`, width: `${size}%` }}>
+          <div className="relative me-3.5 h-full min-w-0 flex-1 border-s border-line flex items-center">
+            <div style={{ marginInlineStart: `${start}%`, width: `${size}%` }}>
               <SkeletonBox width="100%" height={13} />
             </div>
           </div>
@@ -372,7 +372,7 @@ export function WaterfallSkeleton() {
 }
 
 function TreeGuides() {
-  return <span className="tree-guides absolute inset-y-0 left-4.75" />;
+  return <span className="tree-guides absolute inset-y-0 inset-s-4.75" />;
 }
 
 function useVisibleRows(rowCount: number) {

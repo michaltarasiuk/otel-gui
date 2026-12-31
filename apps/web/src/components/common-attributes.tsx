@@ -33,7 +33,7 @@ export function CommonAttributes(props: CommonAttributesProps) {
         <button
           type="button"
           onClick={onZoom}
-          className="ml-auto h-6.5 cursor-default rounded-md px-2.25 hover:bg-ink/6"
+          className="ms-auto h-6.5 cursor-default rounded-md px-2.25 hover:bg-ink/6"
         >
           Zoom to this time
         </button>
@@ -46,7 +46,7 @@ export function CommonAttributes(props: CommonAttributesProps) {
       )}
       {data && data.attributes.length > 0 && (
         <table className="mt-1 w-full table-fixed tabular-nums">
-          <thead className="text-left text-small text-muted">
+          <thead className="text-small text-muted">
             <tr>
               <th className="font-normal">Attribute</th>
               <th className="w-1/4 font-normal">Selected</th>
@@ -84,7 +84,7 @@ function AttributeRow({ attribute, onFilter }: AttributeRowProps) {
           title={term === null ? "Too long to search for" : "Add to the search"}
           disabled={term === null}
           onClick={() => term !== null && onFilter(term)}
-          className="flex h-6 w-full min-w-0 cursor-default items-center gap-2 text-left"
+          className="flex h-6 w-full min-w-0 cursor-default items-center gap-2 text-start"
         >
           <span className="shrink-0 text-muted">{key}</span>
           <span className="truncate font-mono text-small">{value}</span>
@@ -100,7 +100,7 @@ function Share({ value, className }: { value: number; className: string }) {
   return (
     <td>
       <span className="flex items-center gap-2">
-        <span className="w-9 text-right">{Math.round(value * 100)}%</span>
+        <span className="w-9 text-end">{Math.round(value * 100)}%</span>
         <span className="me-4 h-2 flex-1">
           <span
             className={`block h-full rounded-xs ${className}`}

@@ -88,7 +88,7 @@ export function TimeHistogram(props: TimeHistogramProps) {
         {clockTicks(range, MAX_TICKS).map(({ time, label: tick }) => (
           <div
             key={time}
-            className="absolute inset-y-0 border-l border-grid ps-1 text-tiny leading-4.5 whitespace-nowrap text-muted tabular-nums"
+            className="absolute inset-y-0 border-s border-grid ps-1 text-tiny leading-4.5 whitespace-nowrap text-muted tabular-nums"
             style={{ left: percent(time) }}
           >
             {(time - start) / (end - start) < MAX_LABEL_SHARE && tick}
@@ -111,7 +111,7 @@ export function TimeHistogram(props: TimeHistogramProps) {
                   return (
                     <div
                       key={name}
-                      className={`absolute inset-y-0 right-px left-0 transition-transform duration-200 ease-out motion-reduce:transition-none ${sum(stacked) === sum(counts) ? "rounded-t-xs" : ""} ${className}`}
+                      className={`absolute inset-y-0 inset-e-px inset-s-0 transition-transform duration-200 ease-out motion-reduce:transition-none ${sum(stacked) === sum(counts) ? "rounded-t-xs" : ""} ${className}`}
                       style={{
                         zIndex: -index,
                         transform: `translateY(calc(${(1 - share) * 100}% - ${raised}px))`,

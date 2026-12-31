@@ -95,7 +95,7 @@ export function TraceToolbar(props: TraceToolbarProps) {
           </ToolbarToggle>
         </>
       )}
-      <span className="ml-auto flex items-center gap-0.5">
+      <span className="ms-auto flex items-center gap-0.5">
         {props.isZoomed && (
           <button
             type="button"

@@ -59,7 +59,7 @@ function MetricsPage() {
           onValueChange={setQuery}
           onEnter={(input) => input.blur()}
         />
-        <span className="ml-auto" />
+        <span className="ms-auto" />
         <TimeRangeToggle
           value={filters}
           onChange={(window) => changeFilters({ ...filters, ...window })}

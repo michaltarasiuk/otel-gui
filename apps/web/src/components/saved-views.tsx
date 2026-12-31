@@ -56,7 +56,7 @@ export function SavedViews({ filters, onFiltersChange }: SavedViewsProps) {
                   });
                   setOpen(false);
                 }}
-                className="min-w-0 flex-1 cursor-default truncate px-1 py-1 text-left"
+                className="min-w-0 flex-1 cursor-default truncate px-1 py-1 text-start"
               >
                 {view.name}
               </button>

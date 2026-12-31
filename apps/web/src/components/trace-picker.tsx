@@ -59,7 +59,7 @@ function Candidates({ traceId, name, onChosen }: CandidatesProps) {
           >
             <span className="text-muted">{formatRecentTime(trace.startTimeUnixNano)}</span>
             {trace.errorCount > 0 && <span className="text-error-ink">failed</span>}
-            <span className="ml-auto font-medium">
+            <span className="ms-auto font-medium">
               {formatDuration(nanosToMillis(trace.durationNano))}
             </span>
           </Link>

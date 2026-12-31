@@ -88,19 +88,19 @@ function OperationRow({ operation, highestSelf, isSelected, onSelect }: Operatio
       <td>
         <ServiceName service={service} />
       </td>
-      <td className="text-right">{calls}</td>
-      <td className="text-right">{formatDuration(total)}</td>
-      <td className="text-right">{formatDuration(average)}</td>
-      <td className={`text-right ${errors > 0 ? "text-error-ink" : "text-muted"}`}>{errors}</td>
+      <td className="text-end">{calls}</td>
+      <td className="text-end">{formatDuration(total)}</td>
+      <td className="text-end">{formatDuration(average)}</td>
+      <td className={`text-end ${errors > 0 ? "text-error-ink" : "text-muted"}`}>{errors}</td>
       <td>
         <span className={`flex items-center gap-2 ${serviceClass(service)}`}>
           <span className="h-2 flex-1">
             <span
-              className="ml-auto block h-full rounded-xs bg-(--service)"
+              className="ms-auto block h-full rounded-xs bg-(--service)"
               style={{ width: `${highestSelf === 0 ? 0 : (self / highestSelf) * 100}%` }}
             />
           </span>
-          <span className="w-16 text-right">{formatDuration(self)}</span>
+          <span className="w-16 text-end">{formatDuration(self)}</span>
         </span>
       </td>
     </tr>

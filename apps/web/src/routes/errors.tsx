@@ -61,7 +61,7 @@ function ErrorsPage() {
       aside={<ReceiverAddress />}
       status={
         <ListStatus count={errors?.length} noun="error" isError={isError}>
-          {data?.isCut && <span className="ml-auto">Counts the newest 5000 failures only</span>}
+          {data?.isCut && <span className="ms-auto">Counts the newest 5000 failures only</span>}
         </ListStatus>
       }
     >
@@ -73,7 +73,7 @@ function ErrorsPage() {
           onValueChange={(value) => changeFilters({ ...filters, query: value || undefined })}
           onEnter={(input) => input.blur()}
         />
-        <span className="ml-auto" />
+        <span className="ms-auto" />
         <NotifyToggle />
         <TimeRangeToggle
           value={filters}
@@ -152,7 +152,7 @@ function ErrorTable({ errors, selectedId, sort, onSelect, onSortChange }: ErrorT
           >
             Times
           </SortableHeader>
-          <th className="w-18 text-right">Traces</th>
+          <th className="w-18 text-end">Traces</th>
           <SortableHeader
             className="w-36"
             isSorted={sort === "last"}
@@ -175,7 +175,7 @@ function ErrorTable({ errors, selectedId, sort, onSelect, onSortChange }: ErrorT
                     type="button"
                     data-row
                     onClick={() => onSelect(id)}
-                    className="block w-full cursor-default truncate text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+                    className="block w-full cursor-default truncate text-start outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
                   >
                     <span className="font-medium text-error-ink">{type}</span>{" "}
                     {message || operation}
@@ -187,8 +187,8 @@ function ErrorTable({ errors, selectedId, sort, onSelect, onSortChange }: ErrorT
                 <td>
                   <SparkBars label="Failures over time" counts={counts} failedCounts={counts} />
                 </td>
-                <td className="text-right font-medium">{count}</td>
-                <td className="text-right">{traceCount}</td>
+                <td className="text-end font-medium">{count}</td>
+                <td className="text-end">{traceCount}</td>
                 <td className="text-muted">{formatRecentTime(lastSeen)}</td>
               </tr>
             ),

@@ -66,7 +66,7 @@ function QueriesPage() {
       aside={<ReceiverAddress />}
       status={
         <ListStatus count={queries?.length} noun="query" plural="queries" isError={isError}>
-          {data?.isCut && <span className="ml-auto">Counts the newest 10,000 calls only</span>}
+          {data?.isCut && <span className="ms-auto">Counts the newest 10,000 calls only</span>}
         </ListStatus>
       }
     >
@@ -78,7 +78,7 @@ function QueriesPage() {
           onValueChange={(value) => changeFilters({ ...filters, query: value || undefined })}
           onEnter={(input) => input.blur()}
         />
-        <span className="ml-auto" />
+        <span className="ms-auto" />
         <TimeRangeToggle
           value={filters}
           onChange={(window) => changeFilters({ ...filters, ...window })}
@@ -183,7 +183,7 @@ function QueryTable({ queries, selectedId, sort, onSelect, onSortChange }: Query
                   type="button"
                   data-row
                   onClick={() => onSelect(query.id)}
-                  className="block w-full cursor-default truncate text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+                  className="block w-full cursor-default truncate text-start outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
                 >
                   {query.text}
                 </button>
@@ -198,10 +198,10 @@ function QueryTable({ queries, selectedId, sort, onSelect, onSortChange }: Query
                   failedCounts={query.failedCounts}
                 />
               </td>
-              <td className="text-right">{formatCount(query.count)}</td>
-              <td className="text-right font-medium">{formatDuration(query.total)}</td>
-              <td className="text-right">{formatDuration(query.p95)}</td>
-              <td className="text-right">{query.mostRepeated.count}</td>
+              <td className="text-end">{formatCount(query.count)}</td>
+              <td className="text-end font-medium">{formatDuration(query.total)}</td>
+              <td className="text-end">{formatDuration(query.p95)}</td>
+              <td className="text-end">{query.mostRepeated.count}</td>
             </tr>
           ))}
         </tbody>

@@ -15,7 +15,7 @@ export function MetricControls({ kind, keys, filters, onFiltersChange }: MetricC
   const known = groupBy === undefined || keys.includes(groupBy) ? keys : [groupBy, ...keys];
 
   return (
-    <div className="ml-auto flex flex-wrap items-center gap-1.5">
+    <div className="ms-auto flex flex-wrap items-center gap-1.5">
       {kind === "histogram" && (
         <ToggleGroup<MetricStat>
           aria-label="Shown value"

@@ -32,7 +32,7 @@ export function LogPatternTable({ patterns, selectedId, onSelect }: LogPatternTa
           <th className="w-32">Service</th>
           <th>Message</th>
           <th className="hidden w-40 @5xl:table-cell">Over time</th>
-          <th className="w-20 text-right" aria-sort="descending">
+          <th className="w-20 text-end" aria-sort="descending">
             Times
           </th>
         </tr>
@@ -58,7 +58,7 @@ export function LogPatternTable({ patterns, selectedId, onSelect }: LogPatternTa
                     type="button"
                     data-row
                     onClick={() => onSelect(id)}
-                    className="block w-full cursor-default truncate text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+                    className="block w-full cursor-default truncate text-start outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
                   >
                     {pattern}
                   </button>
@@ -70,7 +70,7 @@ export function LogPatternTable({ patterns, selectedId, onSelect }: LogPatternTa
                     failedCounts={severity >= ERROR ? counts : undefined}
                   />
                 </td>
-                <td className="text-right font-medium">{formatCount(count)}</td>
+                <td className="text-end font-medium">{formatCount(count)}</td>
               </tr>
             ))}
         </tbody>

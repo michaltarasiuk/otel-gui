@@ -37,7 +37,7 @@ function Message({ message: { role, parts } }: { message: AiMessage }) {
       {parts.map((part, index) => (
         <Part key={index} part={part} />
       ))}
-      <span className="absolute top-1 right-2 bg-paper opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+      <span className="absolute top-1 inset-e-2 bg-paper opacity-0 group-hover:opacity-100 focus-within:opacity-100">
         <CopyButton text={text} label={`Copy the ${role} message`} />
       </span>
     </section>

@@ -6,7 +6,7 @@ export function CodeBlock({ code, label }: { code: string; label: string }) {
       <pre className="overflow-x-auto py-2 ps-3 pe-10 font-mono text-small leading-5 text-ink">
         {code}
       </pre>
-      <span className="absolute top-1 right-1 rounded-md bg-chrome">
+      <span className="absolute top-1 inset-e-1 rounded-md bg-chrome">
         <CopyButton text={code} label={label} />
       </span>
     </div>

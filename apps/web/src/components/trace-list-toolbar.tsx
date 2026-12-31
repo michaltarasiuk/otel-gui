@@ -60,7 +60,7 @@ export function TraceListToolbar(props: TraceListToolbarProps) {
               longerThan: digits === "" ? undefined : Number(digits),
             });
           }}
-          className="w-14 bg-transparent text-right text-ink tabular-nums outline-none"
+          className="w-14 bg-transparent text-end text-ink tabular-nums outline-none"
         />
         ms
       </Field>
@@ -81,7 +81,7 @@ export function TraceListToolbar(props: TraceListToolbarProps) {
           Duration
         </ToolbarToggle>
       </ToggleGroup>
-      <span role="status" className="ml-auto min-w-14 text-right text-muted tabular-nums">
+      <span role="status" className="ms-auto min-w-14 text-end text-muted tabular-nums">
         {isPaused && `${newCount} new`}
       </span>
       <ToolbarToggle

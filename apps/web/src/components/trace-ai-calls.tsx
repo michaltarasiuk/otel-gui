@@ -46,10 +46,10 @@ export function TraceAiCalls({ calls, selected, onSelect }: TraceAiCallsProps) {
           <tr>
             <th>Call</th>
             <th className="w-48">Model or tool</th>
-            <th className="w-24 text-right">Input</th>
-            <th className="w-24 text-right">Output</th>
-            <th className="w-28 text-right">Cost</th>
-            <th className="w-24 text-right">Duration</th>
+            <th className="w-24 text-end">Input</th>
+            <th className="w-24 text-end">Output</th>
+            <th className="w-28 text-end">Cost</th>
+            <th className="w-24 text-end">Duration</th>
           </tr>
         </thead>
         <tbody>
@@ -72,10 +72,10 @@ export function TraceAiCalls({ calls, selected, onSelect }: TraceAiCallsProps) {
               </td>
               <Tokens count={call.inputTokens} />
               <Tokens count={call.outputTokens} />
-              <td className="text-right">
+              <td className="text-end">
                 {counted.includes(call) && <Cost call={call} prices={prices} />}
               </td>
-              <td className="text-right">{formatDuration(node.duration)}</td>
+              <td className="text-end">{formatDuration(node.duration)}</td>
             </tr>
           ))}
         </tbody>
@@ -84,7 +84,7 @@ export function TraceAiCalls({ calls, selected, onSelect }: TraceAiCallsProps) {
             <td colSpan={2}>Total</td>
             <Tokens count={sum(counted, "inputTokens")} />
             <Tokens count={sum(counted, "outputTokens")} />
-            <td className="text-right">
+            <td className="text-end">
               {costs.length > 0 && formatCost(costs.reduce((total, cost) => total + cost, 0))}
             </td>
             <td />
@@ -101,7 +101,7 @@ export function TraceAiCalls({ calls, selected, onSelect }: TraceAiCallsProps) {
 }
 
 function Tokens({ count }: { count: number }) {
-  return <td className="text-right">{count > 0 && formatCount(count)}</td>;
+  return <td className="text-end">{count > 0 && formatCount(count)}</td>;
 }
 
 function Cost({ call, prices }: { call: AiCall; prices: PriceList }) {
@@ -128,7 +128,7 @@ function Prices({ models, prices, onPricesChange }: PricesProps) {
         <p className="mt-0.5 text-muted">
           Copy them from your provider. They stay in this browser.
         </p>
-        <table className="mt-2 w-full text-left">
+        <table className="mt-2 w-full">
           <thead className="text-small text-muted">
             <tr>
               <th className="font-normal">Model</th>
@@ -164,7 +164,7 @@ function Prices({ models, prices, onPricesChange }: PricesProps) {
                           },
                         })
                       }
-                      className="h-6.5 w-full rounded-md border border-field bg-transparent px-1.5 text-right tabular-nums outline-none focus:border-focus"
+                      className="h-6.5 w-full rounded-md border border-field bg-transparent px-1.5 text-end tabular-nums outline-none focus:border-focus"
                     />
                   </td>
                 ))}

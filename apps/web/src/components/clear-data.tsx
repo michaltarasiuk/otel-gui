@@ -46,7 +46,7 @@ export function ClearData({ onCleared }: { onCleared: () => void }) {
           <button
             type="button"
             onClick={() => changeOpen(false)}
-            className="ml-auto h-6.5 cursor-default rounded-md border border-field px-2.25 hover:bg-hover"
+            className="ms-auto h-6.5 cursor-default rounded-md border border-field px-2.25 hover:bg-hover"
           >
             Cancel
           </button>
