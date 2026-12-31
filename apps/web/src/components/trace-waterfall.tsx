@@ -372,8 +372,10 @@ function SpanRow({
         {criticalSections
           .filter(
             (section) =>
-              section.end - section.start >= rangeSize * MIN_CRITICAL_SHARE ||
-              (section.start <= start && section.end >= end),
+              section.end >= range[0] &&
+              section.start <= range[1] &&
+              (section.end - section.start >= rangeSize * MIN_CRITICAL_SHARE ||
+                (section.start <= start && section.end >= end)),
           )
           .map((section) => (
             <div
