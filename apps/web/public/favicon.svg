@@ -1,5 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect x="2" y="4" width="28" height="7" rx="2" fill="#7c6fd6" />
-  <rect x="7" y="13" width="15" height="7" rx="2" fill="#2f9e7d" />
-  <rect x="17" y="22" width="13" height="7" rx="2" fill="#d9763d" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <style>
+    path {
+      fill: #26242e;
+    }
+    @media (prefers-color-scheme: dark) {
+      path {
+        fill: #faf9f7;
+      }
+    }
+  </style>
+  <path d="M1 2h9v3H1zM4 6.5h8v3H4zM10 11h5v3h-5z" />
 </svg>
