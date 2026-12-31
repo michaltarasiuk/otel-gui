@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { importTraces } from "../lib/trace-export.ts";
 import { IconButton } from "./icon-button.tsx";
 import { Modal } from "./modal.tsx";
@@ -9,6 +9,7 @@ export function ImportTraces() {
   const input = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [hasFailed, setHasFailed] = useState(false);
   const load = useMutation({
     mutationFn: async (file: File) => importTraces(await file.text()),
     onSuccess: async ([traceId, ...others]) => {
@@ -17,6 +18,7 @@ export function ImportTraces() {
         await navigate({ to: "/traces/$traceId", params: { traceId } });
       }
     },
+    onError: () => setHasFailed(true),
   });
 
   const handleDrop = useEffectEvent((event: DragEvent) => {
@@ -56,7 +58,7 @@ export function ImportTraces() {
           if (file) load.mutate(file);
         }}
       />
-      <Modal title="Couldn't import the file" open={load.isError} onOpenChange={() => load.reset()}>
+      <Modal title="Couldn't import the file" open={hasFailed} onOpenChange={setHasFailed}>
         <p className="mt-1 wrap-anywhere text-muted">{load.error?.message}</p>
       </Modal>
     </>

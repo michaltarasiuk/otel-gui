@@ -29,7 +29,7 @@ export function TraceHints({ hints, onSelect }: TraceHintsProps) {
       <PopoverContent
         align="start"
         sideOffset={4}
-        className="z-30 w-96 smooth-corners rounded-2xl border border-line bg-paper p-1.5 text-ui text-ink shadow-lg"
+        className="popup z-30 w-96 smooth-corners rounded-2xl border border-line bg-paper p-1.5 text-ui text-ink shadow-lg"
       >
         <PopoverTitle className="px-2 pt-1 pb-0.5 font-semibold">
           What to look at first

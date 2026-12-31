@@ -18,8 +18,8 @@ interface ModalProps {
 export function Modal({ title, open, onOpenChange, children }: ModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogBackdrop className="fixed inset-0 bg-black/30" />
-      <DialogContent className="fixed inset-0 m-auto h-fit max-h-dvh w-96 max-w-full overflow-auto smooth-corners rounded-3xl border border-line bg-paper p-5 text-ui text-ink shadow-lg">
+      <DialogBackdrop className="fixed inset-0 bg-black/30 transition-opacity duration-200 ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
+      <DialogContent className="popup fixed inset-0 m-auto h-fit max-h-dvh w-96 max-w-full overflow-auto smooth-corners rounded-3xl border border-line bg-paper p-5 text-ui text-ink shadow-lg duration-200">
         <div className="flex items-center justify-between">
           <DialogTitle className="text-sm font-semibold">{title}</DialogTitle>
           <DialogClose

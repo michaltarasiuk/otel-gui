@@ -24,7 +24,7 @@ export function TracePicker({ label, traceId, name }: TracePickerProps) {
       <PopoverContent
         align="end"
         sideOffset={4}
-        className="z-30 w-80 smooth-corners rounded-2xl border border-line bg-paper p-1.5 text-ui text-ink shadow-lg"
+        className="popup z-30 w-80 smooth-corners rounded-2xl border border-line bg-paper p-1.5 text-ui text-ink shadow-lg"
       >
         <PopoverTitle className="px-2 pt-1 pb-0.5 font-semibold">Compare with</PopoverTitle>
         <Candidates traceId={traceId} name={formatName(name)} onChosen={() => setOpen(false)} />

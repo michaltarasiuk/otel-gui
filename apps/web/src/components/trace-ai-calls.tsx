@@ -122,7 +122,7 @@ function Prices({ models, prices, onPricesChange }: PricesProps) {
       <PopoverContent
         align="start"
         sideOffset={6}
-        className="z-30 w-96 smooth-corners rounded-2xl border border-line bg-paper p-4 text-ui text-ink shadow-lg"
+        className="popup z-30 w-96 smooth-corners rounded-2xl border border-line bg-paper p-4 text-ui text-ink shadow-lg"
       >
         <PopoverTitle className="font-semibold">Prices of a million tokens in dollars</PopoverTitle>
         <p className="mt-0.5 text-muted">

@@ -21,7 +21,7 @@ export function ClearData({ onCleared }: { onCleared: () => void }) {
   });
 
   function changeOpen(isOpen: boolean) {
-    clear.reset();
+    if (isOpen) clear.reset();
     setOpen(isOpen);
   }
 

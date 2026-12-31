@@ -36,7 +36,7 @@ export function SavedViews({ filters, onFiltersChange }: SavedViewsProps) {
       <PopoverContent
         align="end"
         sideOffset={4}
-        className="z-30 w-72 smooth-corners rounded-2xl border border-line bg-paper p-3 text-ui text-ink shadow-lg"
+        className="popup z-30 w-72 smooth-corners rounded-2xl border border-line bg-paper p-3 text-ui text-ink shadow-lg"
       >
         <PopoverTitle className="px-1 font-semibold">Saved views</PopoverTitle>
         {views.length === 0 && (

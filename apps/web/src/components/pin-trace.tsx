@@ -27,7 +27,7 @@ export function PinTrace({ traceId }: { traceId: string }) {
       <PopoverContent
         align="end"
         sideOffset={4}
-        className="z-30 w-80 smooth-corners rounded-2xl border border-line bg-paper p-4 text-ui text-ink shadow-lg"
+        className="popup z-30 w-80 smooth-corners rounded-2xl border border-line bg-paper p-4 text-ui text-ink shadow-lg"
       >
         <PinForm traceId={traceId} savedNote={note} onSaved={() => setOpen(false)} />
       </PopoverContent>

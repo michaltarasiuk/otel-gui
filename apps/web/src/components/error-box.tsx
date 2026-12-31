@@ -130,7 +130,7 @@ function EditorChoice({ settings, onSettingsChange, open, onOpenChange }: Editor
       <PopoverContent
         align="start"
         sideOffset={4}
-        className="z-30 w-80 smooth-corners rounded-2xl border border-line bg-paper p-4 text-ui text-ink shadow-lg"
+        className="popup z-30 w-80 smooth-corners rounded-2xl border border-line bg-paper p-4 text-ui text-ink shadow-lg"
       >
         <PopoverTitle className="font-semibold">Open files from errors</PopoverTitle>
         <Field className="mt-2">
