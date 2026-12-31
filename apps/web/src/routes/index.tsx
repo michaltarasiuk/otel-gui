@@ -1,6 +1,7 @@
 import { LOOPBACK_HOST, OTLP_HTTP_DEFAULT_PORT } from "@otel-gui/api/constants";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { SkeletonBox } from "skullet/react";
 import { Icon } from "../components/icon.tsx";
 import { Message, Page } from "../components/page.tsx";
@@ -85,11 +86,7 @@ function TraceTable({ traces }: { traces?: TraceSummary[] }) {
         </tr>
       </thead>
       {traces ? (
-        <tbody>
-          {traces.map((trace) => (
-            <TraceRow key={trace.traceId} trace={trace} />
-          ))}
-        </tbody>
+        <TraceRows traces={traces} />
       ) : (
         <tbody aria-hidden="true" className="appear-late">
           {SKELETON_NAME_WIDTHS.map((width) => (
@@ -101,9 +98,24 @@ function TraceTable({ traces }: { traces?: TraceSummary[] }) {
   );
 }
 
-function TraceRow({ trace }: { trace: TraceSummary }) {
+function TraceRows({ traces }: { traces: TraceSummary[] }) {
+  const [listedAtFirst] = useState(() => new Set(traces.map(({ traceId }) => traceId)));
   return (
-    <tr className="relative hover:bg-hover">
+    <tbody>
+      {traces.map((trace) => (
+        <TraceRow
+          key={trace.traceId}
+          trace={trace}
+          hasJustArrived={!listedAtFirst.has(trace.traceId)}
+        />
+      ))}
+    </tbody>
+  );
+}
+
+function TraceRow({ trace, hasJustArrived }: { trace: TraceSummary; hasJustArrived: boolean }) {
+  return (
+    <tr className={`relative hover:bg-hover ${hasJustArrived ? "just-arrived" : ""}`}>
       <td className="text-muted">{formatRecentTime(trace.startTimeUnixNano)}</td>
       <td>
         <ServiceName service={trace.service} />

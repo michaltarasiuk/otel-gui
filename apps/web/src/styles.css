@@ -45,19 +45,27 @@
   .tree-indent {
     padding-inline-start: calc(11px + (var(--waterfall-level) - 1) * 14px);
   }
-  /* One faint line for each level above the span. */
   .tree-guides {
     width: calc((var(--waterfall-level) - 1) * 14px);
     background: repeating-linear-gradient(to right, var(--color-line) 0 1px, transparent 1px 14px);
   }
 
-  /* Fast loads never flash a skeleton. */
   .appear-late {
     animation: appear 150ms 150ms both;
   }
   @keyframes appear {
     from {
       opacity: 0;
+    }
+  }
+
+  .just-arrived {
+    animation: arrive 2500ms ease-out;
+  }
+  @keyframes arrive {
+    from,
+    20% {
+      background: var(--color-selected);
     }
   }
 

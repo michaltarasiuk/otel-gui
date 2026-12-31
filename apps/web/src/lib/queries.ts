@@ -6,7 +6,7 @@ import { rememberServices } from "./services.ts";
 export type TraceSummary = InferResponseType<typeof api.traces.$get>["traces"][number];
 export type Span = InferResponseType<(typeof api.traces)[":traceId"]["$get"], 200>["spans"][number];
 
-const REFRESH_MS = 3000;
+const REFRESH_MS = 1000;
 const TRACE_STALE_MS = 10_000;
 
 export const tracesQuery = queryOptions({
