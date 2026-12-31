@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 import type { QuickFilter, QuickFilters } from "../lib/search.ts";
 import { IconButton } from "./icon-button.tsx";
 import { Icon } from "./icon.tsx";
+import { SteadyText } from "./steady-text.tsx";
 
 interface TraceToolbarProps {
   query: string;
@@ -12,9 +13,7 @@ interface TraceToolbarProps {
   filters: QuickFilter[];
   onFiltersChange: (filters: QuickFilter[]) => void;
   filterMatches: QuickFilters;
-  /** Null while nothing is searched for or filtered. */
   matchCount: number | null;
-  /** Counted from 1, or 0 when the selected span isn't a match. */
   matchPosition: number;
   onStep: (step: 1 | -1) => void;
   hideOthers: boolean;
@@ -69,7 +68,7 @@ export function TraceToolbar(props: TraceToolbarProps) {
       {matchCount !== null && (
         <>
           <Separator />
-          <span role="status" className="text-muted tabular-nums">
+          <span role="status" className="min-w-18 text-muted tabular-nums">
             {matchLabel(matchCount, matchPosition)}
           </span>
           <span className="flex">
@@ -98,12 +97,18 @@ export function TraceToolbar(props: TraceToolbarProps) {
   );
 }
 
-function ToolbarToggle(props: ComponentProps<typeof Toggle>) {
+interface ToolbarToggleProps extends ComponentProps<typeof Toggle> {
+  children: ReactNode;
+}
+
+function ToolbarToggle({ children, ...props }: ToolbarToggleProps) {
   return (
     <Toggle
       {...props}
       className="h-6.5 cursor-default rounded-md px-2.25 whitespace-nowrap hover:bg-hover data-pressed:bg-selected data-pressed:font-medium"
-    />
+    >
+      <SteadyText>{children}</SteadyText>
+    </Toggle>
   );
 }
 

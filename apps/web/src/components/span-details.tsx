@@ -9,6 +9,7 @@ import type { Span } from "../lib/queries.ts";
 import type { SpanNode } from "../lib/span-tree.ts";
 import { CopyButton, IconButton } from "./icon-button.tsx";
 import { ServiceName } from "./service-name.tsx";
+import { SteadyText } from "./steady-text.tsx";
 
 const SPAN_KINDS = ["", "internal", "server", "client", "producer", "consumer"];
 const FRAMES_SHOWN = 3;
@@ -105,7 +106,6 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
   );
 }
 
-/** Details of a row that stands for repeated calls. */
 export function GroupDetails({ node, onClose }: SpanDetailsProps) {
   const { span, label, start, children = [] } = node;
   const durations = children.map(({ duration }) => duration);
@@ -238,7 +238,9 @@ function Event({ event, span }: { event: SpanEvent; span: Span }) {
 function Tab({ value, count, children }: { value: string; count?: number; children: string }) {
   return (
     <TabsTab value={value} className="tab">
-      {children} {count ? count : null}
+      <SteadyText>
+        {children} {count ? count : null}
+      </SteadyText>
     </TabsTab>
   );
 }
@@ -267,7 +269,6 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** A copy button that shows up when its row is pointed at or focused. */
 function HoverCopy({ text, label, className }: { text: string; label: string; className: string }) {
   return (
     <span

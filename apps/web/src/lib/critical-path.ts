@@ -12,11 +12,6 @@ interface NodeSection extends TimeSection {
 const PRODUCER = 4;
 const CONSUMER = 5;
 
-/**
- * The parts of each span that decided how long the trace took, by span ID.
- *
- * Walks back from the end of the longest root, each time into the last child to finish.
- */
 export function criticalPath(roots: SpanNode[]) {
   const sections = new Map<string, TimeSection[]>();
   if (roots.length === 0) return sections;
@@ -38,23 +33,21 @@ export function criticalPath(roots: SpanNode[]) {
   return sections;
 }
 
-/** The critical sections of a span and everything below it, for a collapsed row. */
-export function subtreeSections(sections: Map<string, TimeSection[]>, root: SpanNode) {
+export function subtreeSections(sections: Map<string, TimeSection[]>, root: SpanNode, maxGap = 0) {
   const all: TimeSection[] = [];
   const pending = [root];
   for (let node = pending.pop(); node; node = pending.pop()) {
     for (const section of sections.get(node.value) ?? []) all.push(section);
     for (const child of node.children ?? []) pending.push(child);
   }
-  return mergeSections(all);
+  return mergeSections(all, maxGap);
 }
 
-/** Each service's share of the critical path, from 0 to 1, largest first. */
-export function criticalShares({ nodes, criticalPath }: SpanTree) {
+export function criticalShares(tree: SpanTree) {
   const times = new Map<string, number>();
   let total = 0;
-  for (const [spanId, sections] of criticalPath) {
-    const service = nodes.get(spanId)?.span.service ?? "";
+  for (const [spanId, sections] of tree.criticalPath) {
+    const service = tree.nodes.get(spanId)?.span.service ?? "";
     for (const { start, end } of sections) {
       times.set(service, (times.get(service) ?? 0) + end - start);
       total += end - start;
@@ -65,13 +58,11 @@ export function criticalShares({ nodes, criticalPath }: SpanTree) {
     .toSorted((a, b) => b.share - a.share);
 }
 
-/** Counts overlapping children once. */
 export function selfTime(node: SpanNode) {
   const waiting = mergeSections(blockingChildren({ node, start: node.start, end: node.end }));
   return waiting.reduce((time, { start, end }) => time - (end - start), node.duration);
 }
 
-/** The children a span waits for, cut to the given part of it. */
 function blockingChildren({ node, start, end }: NodeSection): NodeSection[] {
   return (node.children ?? [])
     .filter((child) => !(node.span.kind === PRODUCER && child.span.kind === CONSUMER))
@@ -83,11 +74,11 @@ function blockingChildren({ node, start, end }: NodeSection): NodeSection[] {
     .filter((child) => child.start < child.end);
 }
 
-function mergeSections(sections: TimeSection[]) {
+function mergeSections(sections: TimeSection[], maxGap = 0) {
   const merged: TimeSection[] = [];
   for (const { start, end } of sections.toSorted((a, b) => a.start - b.start)) {
     const last = merged.at(-1);
-    if (last && start <= last.end) {
+    if (last && start <= last.end + maxGap) {
       last.end = Math.max(last.end, end);
     } else {
       merged.push({ start, end });

@@ -79,6 +79,21 @@ test("joins the sections hidden inside a collapsed span", () => {
   expect(parent && subtreeSections(criticalPath(roots), parent)).toEqual([{ start: 10, end: 90 }]);
 });
 
+test("bridges gaps that are too small to see", () => {
+  const { criticalPath: sections, groups } = buildSpanTree([
+    testSpan("parent", null, 0, 100),
+    testSpan("a", "parent", 0, 30, { name: "query" }),
+    testSpan("b", "parent", 31, 60, { name: "query" }),
+    testSpan("c", "parent", 80, 100, { name: "query" }),
+  ]);
+  const [group] = groups.values();
+
+  expect(group && subtreeSections(sections, group, 2)).toEqual([
+    { start: 0, end: 60 },
+    { start: 80, end: 100 },
+  ]);
+});
+
 test("splits the critical path between services", () => {
   const tree = buildSpanTree([
     testSpan("parent", null, 0, 100, { service: "a" }),

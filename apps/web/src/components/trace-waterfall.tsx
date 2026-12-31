@@ -25,12 +25,11 @@ import type { SpanNode, SpanTree } from "../lib/span-tree.ts";
 import { roundStep, timesIn, timeTicks } from "../lib/ticks.ts";
 import { Icon } from "./icon.tsx";
 import { ServiceName } from "./service-name.tsx";
+import { SteadyText } from "./steady-text.tsx";
 
 interface TraceWaterfallProps {
   tree: SpanTree;
-  /** The rows to show, which can be fewer than the tree has. */
   roots: SpanNode[];
-  /** Other rows are dimmed. Null when nothing is searched for. */
   matches: Set<SpanNode> | null;
   aboveMatches: Set<SpanNode> | null;
   showCritical: boolean;
@@ -46,13 +45,11 @@ interface TraceWaterfallProps {
 const HEADER_HEIGHT = 28;
 const ROW_HEIGHT = 27;
 const OVERSCAN_ROWS = 8;
-// Shorter critical sections would only be specks, unless they fill the whole span.
 const MIN_CRITICAL_SHARE = 0.02;
 const MAX_LABEL_STEPS = 5;
 const MAX_WHEEL_DELTA = 30;
 const WHEEL_DELTA_PER_ZOOM = 100;
-// A label further right than this would be cut off.
-const LAST_LABEL_AT = 0.94;
+const MAX_LABEL_SHARE = 0.94;
 const SKELETON_ROWS = [
   { level: 0, name: 90, start: 0, size: 100 },
   { level: 1, name: 80, start: 1, size: 12 },
@@ -90,11 +87,10 @@ export function TraceWaterfall({
   const rows = useMemo(() => visibleWaterfallRows(roots, expanded), [roots, expanded]);
   const { scroller, firstRow, lastRow, showRow } = useVisibleRows(rows.length);
 
-  // Follows the selection, but not the rows that open and close around it.
-  const shown = useRef<string | null>(null);
+  const lastShown = useRef<string | null>(null);
   useEffect(() => {
-    if (shown.current === selected) return;
-    shown.current = selected;
+    if (lastShown.current === selected) return;
+    lastShown.current = selected;
     const row = rows.findIndex(({ item }) => item.value === selected);
     if (row >= 0) showRow(row);
   }, [rows, selected, showRow]);
@@ -124,7 +120,7 @@ export function TraceWaterfall({
   const step = roundStep(range, MAX_LABEL_STEPS);
   const ticks = timeTicks(range, step);
   const gridTimes = timesIn(range, step / 2);
-  const lastLabelAt = range[0] + (range[1] - range[0]) * LAST_LABEL_AT;
+  const lastLabelAt = range[0] + (range[1] - range[0]) * MAX_LABEL_SHARE;
   const hoveredParents = ancestorsOf(findRow(tree, hovered));
   // The focused row stays rendered when scrolled away, or the keyboard would lose its place.
   const renderedRows = rows.filter(
@@ -205,7 +201,11 @@ export function TraceWaterfall({
                   !showCritical
                     ? []
                     : node.isGroup || !isOpen(node, toggled)
-                      ? subtreeSections(tree.criticalPath, node)
+                      ? subtreeSections(
+                          tree.criticalPath,
+                          node,
+                          (range[1] - range[0]) * MIN_CRITICAL_SHARE,
+                        )
                       : (tree.criticalPath.get(node.value) ?? [])
                 }
                 isHoveredParent={hoveredParents.includes(node)}
@@ -268,7 +268,7 @@ function SpanRow({
         ) : (
           <span className="w-4 shrink-0" />
         )}
-        <span className="truncate">{label}</span>
+        <SteadyText>{label}</SteadyText>
         {isGroup && <span className="shrink-0 font-normal text-muted">×{children?.length}</span>}
         {node.hasMissingParent && (
           <span className="shrink-0 font-normal text-muted">(missing parent)</span>
@@ -289,7 +289,10 @@ function SpanRow({
         className={`relative mr-3.5 h-full min-w-0 flex-1 border-l border-line overflow-hidden ${error ? "service-error" : serviceClass(span.service)}`}
       >
         {end >= range[0] && start <= range[1] && (
-          <div className="absolute top-1 left-(--waterfall-start) flex h-3.75 w-(--waterfall-size) min-w-0.75 overflow-hidden rounded-sm border border-(--service) bg-(--service-soft)">
+          <div
+            className="absolute top-1 flex h-3.75 w-(--waterfall-size) min-w-2 overflow-hidden rounded-sm border border-(--service) bg-(--service-soft)"
+            style={{ left: barLeft("var(--waterfall-start)") }}
+          >
             {error && (
               <span className="ps-1.25 text-tiny leading-3.25 font-medium whitespace-nowrap text-error-ink">
                 {error}
@@ -316,9 +319,9 @@ function SpanRow({
             <div
               key={section.start}
               data-critical=""
-              className="absolute top-5.25 h-0.5 min-w-0.5 bg-(--service)"
+              className="absolute top-5.25 h-0.5 min-w-2 bg-(--service)"
               style={{
-                left: `${((section.start - range[0]) / rangeSize) * 100}%`,
+                left: barLeft(`${((section.start - range[0]) / rangeSize) * 100}%`),
                 width: `${((section.end - section.start) / rangeSize) * 100}%`,
               }}
             />
@@ -326,6 +329,10 @@ function SpanRow({
       </WaterfallBar>
     </WaterfallRow>
   );
+}
+
+function barLeft(start: string) {
+  return `min(${start}, 100% - var(--spacing) * 2)`;
 }
 
 export function WaterfallSkeleton() {
@@ -359,12 +366,10 @@ export function WaterfallSkeleton() {
   );
 }
 
-/** One faint vertical line for each level above the span. */
 function TreeGuides() {
   return <span className="tree-guides absolute inset-y-0 left-4.75" />;
 }
 
-/** Tracks which rows are in view, so a long trace renders only those. */
 function useVisibleRows(rowCount: number) {
   const scroller = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ top: 0, height: 0 });
