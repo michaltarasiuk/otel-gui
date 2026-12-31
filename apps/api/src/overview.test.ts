@@ -164,3 +164,46 @@ it("maps which service calls which, and their databases", async () => {
     databaseCalls: [{ source: "stock", target: "postgresql", calls: 1, failed: 0, p95: 500 }],
   });
 });
+
+it("puts the same database query in one row", async () => {
+  const runQuery = (second: number, text: string, parent: Context) =>
+    sdk.tracer
+      .startSpan(
+        "SELECT users",
+        {
+          kind: SpanKind.CLIENT,
+          startTime: [1000, 0],
+          attributes: { "db.system.name": "postgresql", "db.query.text": text },
+        },
+        parent,
+      )
+      .end([1000 + second, 0]);
+  const root = sdk.tracer.startSpan("GET /", { startTime: [1000, 0] });
+  const inRoot = trace.setSpan(ROOT_CONTEXT, root);
+  runQuery(1, "SELECT * FROM users WHERE id = 1", inRoot);
+  runQuery(3, "SELECT * FROM users WHERE id = 2", inRoot);
+  runQuery(2, "SELECT * FROM users WHERE id = 3", ROOT_CONTEXT);
+  runQuery(4, "SELECT count(*) FROM users", ROOT_CONTEXT);
+  root.end([1010, 0]);
+  await send();
+
+  const res = await api.queries.$get({ query: {} });
+  if (!res.ok) throw new Error(`API responded with ${res.status}`);
+  const { found } = await res.json();
+
+  expect(found?.queries.toSorted((a, b) => b.count - a.count)).toMatchObject([
+    {
+      text: "SELECT * FROM users WHERE id = ?",
+      system: "postgresql",
+      count: 3,
+      failed: 0,
+      traceCount: 2,
+      total: 6000,
+      median: 2000,
+      p95: 3000,
+      mostRepeated: { traceId: root.spanContext().traceId, count: 2 },
+      slowest: [{ duration: 3000 }, { duration: 2000 }, { duration: 1000 }],
+    },
+    { text: "SELECT count(*) FROM users", count: 1 },
+  ]);
+});

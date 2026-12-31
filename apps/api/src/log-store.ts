@@ -127,7 +127,7 @@ export function deleteOldLogs(db: Database, projectId: string, maxLogs: number) 
   `).run({ projectId, maxLogs });
 }
 
-function matchingLogs(projectId: string, filters: LogFilters) {
+export function matchingLogs(projectId: string, filters: LogFilters) {
   const { query, minSeverity, service, traceId, from, to } = filters;
   const search = searchSql(query, ["body", "event_name", "service", "coalesce(trace_id, '')"]);
   const conditions = ["project_id = @projectId", ...search.words, ...search.attributes];

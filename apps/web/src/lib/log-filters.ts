@@ -15,24 +15,27 @@ export interface LogFilters extends TimeWindow {
   query?: string;
   level?: LogLevel;
   service?: string;
+  similar?: boolean;
 }
 
 export const NO_LOG_FILTERS: LogFilters = {
   query: undefined,
   level: undefined,
   service: undefined,
+  similar: undefined,
   last: undefined,
   from: undefined,
   to: undefined,
 };
 
 export function parseLogFilters(search: Record<string, unknown>): LogFilters {
-  const { query, level, service } = search;
+  const { query, level, service, similar } = search;
   return {
     ...parseTimeWindow(search),
     query: query === undefined ? undefined : String(query),
     level: LEVELS.find(({ name }) => name === level)?.name,
     service: service === undefined ? undefined : String(service),
+    similar: similar === true || undefined,
   };
 }
 

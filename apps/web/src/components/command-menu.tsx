@@ -32,6 +32,7 @@ const PAGES = [
   { label: "Logs", to: "/logs" },
   { label: "Metrics", to: "/metrics" },
   { label: "Errors", to: "/errors" },
+  { label: "Queries", to: "/queries" },
   { label: "Services", to: "/services" },
   { label: "Setup", to: "/setup" },
 ] as const;

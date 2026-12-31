@@ -170,3 +170,37 @@ describe("a few logs", () => {
     expect(await (await api.services.$get()).json()).toEqual({ services: [] });
   });
 });
+
+it("puts similar logs in one row", async () => {
+  await sendJson({
+    timeUnixNano: "1000000000",
+    severityNumber: 9,
+    body: { stringValue: "Order 1" },
+  });
+  await sendJson({
+    timeUnixNano: "3000000000",
+    severityNumber: 9,
+    body: { stringValue: "Order 2" },
+  });
+  await sendJson({
+    timeUnixNano: "2000000000",
+    severityNumber: 17,
+    body: { stringValue: "Order 3" },
+  });
+
+  const res = await api.logs.patterns.$get({ query: {} });
+  if (!res.ok) throw new Error(`API responded with ${res.status}`);
+  const { patterns } = await res.json();
+
+  expect(patterns).toMatchObject([
+    {
+      pattern: "Order *",
+      severity: 9,
+      count: 2,
+      firstSeen: "1000000000",
+      lastSeen: "3000000000",
+      newest: [{ message: "Order 2" }, { message: "Order 1" }],
+    },
+    { pattern: "Order *", severity: 17, count: 1 },
+  ]);
+});

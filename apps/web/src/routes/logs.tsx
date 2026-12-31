@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { DataTable, SkeletonRows } from "../components/data-table.tsx";
 import { LogDetails } from "../components/log-details.tsx";
 import { LogLevel } from "../components/log-level.tsx";
+import { LogPatternDetails, LogPatternTable } from "../components/log-patterns.tsx";
 import { LogToolbar } from "../components/log-toolbar.tsx";
 import { Message, Page, ReceiverAddress, SetupLink, Unreachable } from "../components/page.tsx";
 import { ServiceName } from "../components/service-name.tsx";
@@ -14,8 +15,8 @@ import { OTLP_ADDRESS } from "../lib/api.ts";
 import { formatRecentTime } from "../lib/format.ts";
 import { NO_LOG_FILTERS, parseLogFilters } from "../lib/log-filters.ts";
 import type { LogFilters } from "../lib/log-filters.ts";
-import { logHistogramQuery, logsQuery } from "../lib/queries.ts";
-import type { Log } from "../lib/queries.ts";
+import { logHistogramQuery, logPatternsQuery, logsQuery } from "../lib/queries.ts";
+import type { Log, LogPattern } from "../lib/queries.ts";
 import { useRowKeys } from "../lib/row-keys.ts";
 import { useSettled } from "../lib/settled.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
@@ -40,6 +41,7 @@ const HISTOGRAM_SERIES = [
 interface PausedPage {
   list?: { filters: LogFilters; logs: Log[] };
   histogram?: Timeline | null;
+  similar?: { patterns: LogPattern[]; isCut: boolean };
 }
 
 function LogsPage() {
@@ -48,20 +50,37 @@ function LogsPage() {
   const [draft, setDraft] = useState(filters);
   const query = useSettled(draft.query);
   const settledFilters = { ...draft, query };
-  const { data: liveList, isError } = useQuery(logsQuery(settledFilters));
+  const isGrouped = draft.similar ?? false;
+  const listQuery = useQuery({ ...logsQuery(settledFilters), enabled: !isGrouped });
+  const similarQuery = useQuery({ ...logPatternsQuery(settledFilters), enabled: isGrouped });
+  const { isError } = isGrouped ? similarQuery : listQuery;
+  const liveList = listQuery.data;
   const { data: liveHistogram } = useQuery(logHistogramQuery(settledFilters));
   const [paused, setPaused] = useState<PausedPage | null>(null);
   const [selected, setSelected] = useState<Log | null>(null);
-  const livePage = { list: liveList, histogram: liveHistogram };
+  const [selectedPattern, setSelectedPattern] = useState<string>();
+  const livePage = { list: liveList, histogram: liveHistogram, similar: similarQuery.data };
   const list = paused?.list ?? liveList;
   const histogram = paused?.histogram ?? liveHistogram;
-  const isFiltered = Object.values(draft).some((value) => value !== undefined);
+  const similar = paused?.similar ?? similarQuery.data;
+  const pattern = isGrouped
+    ? similar?.patterns.find(({ id }) => id === selectedPattern)
+    : undefined;
+  const count = isGrouped ? similar?.patterns.length : list?.logs.length;
+  const isFiltered = Object.values({ ...draft, similar: undefined }).some(
+    (value) => value !== undefined,
+  );
 
-  useShortcuts(selected ? { Escape: () => setSelected(null) } : {});
+  function closeDetails() {
+    setSelected(null);
+    setSelectedPattern(undefined);
+  }
+
+  useShortcuts(selected || pattern ? { Escape: closeDetails } : {});
 
   function changeFilters(changed: LogFilters) {
     setPaused(null);
-    setSelected(null);
+    closeDetails();
     setDraft(changed);
     void navigate({ search: changed, replace: true });
   }
@@ -71,7 +90,15 @@ function LogsPage() {
       section="logs"
       path={<h1 className="sr-only">Logs</h1>}
       aside={<ReceiverAddress />}
-      status={<Status count={list?.logs.length} isFiltered={isFiltered} isError={isError} />}
+      status={
+        <Status
+          count={count}
+          isFiltered={isFiltered}
+          isError={isError}
+          isGrouped={isGrouped}
+          isCut={similar?.isCut ?? false}
+        />
+      }
     >
       <LogToolbar
         filters={draft}
@@ -94,25 +121,31 @@ function LogsPage() {
       )}
       <Resizable autoSaveId="log-details" className="min-h-0 flex-1">
         <ResizablePanel id="logs" minSize="320px" className="min-w-0">
-          <main className="h-full scroll-pt-7.25 overflow-auto">
-            {isError && !list ? (
+          <main className="@container h-full scroll-pt-7.25 overflow-auto">
+            {isError && count === undefined ? (
               <Unreachable />
-            ) : list?.logs.length === 0 && isFiltered ? (
+            ) : count === 0 && isFiltered ? (
               <Message title="No matching logs">
                 New ones appear here as they arrive.
                 <button
                   type="button"
-                  onClick={() => changeFilters(NO_LOG_FILTERS)}
+                  onClick={() => changeFilters({ ...NO_LOG_FILTERS, similar: draft.similar })}
                   className="mt-3 block h-6.5 cursor-default rounded-md border border-field px-2.25 text-ink hover:bg-hover"
                 >
                   Clear filters
                 </button>
               </Message>
-            ) : list?.logs.length === 0 ? (
+            ) : count === 0 ? (
               <Message title="No logs yet">
                 Send logs to <code className="font-mono">http://{OTLP_ADDRESS}/v1/logs</code>.{" "}
                 <SetupLink />
               </Message>
+            ) : isGrouped ? (
+              <LogPatternTable
+                patterns={similar?.patterns}
+                selectedId={pattern?.id}
+                onSelect={setSelectedPattern}
+              />
             ) : (
               <DataTable className="min-w-150">
                 <thead>
@@ -139,7 +172,12 @@ function LogsPage() {
         </ResizablePanel>
         {selected && (
           <SidePanel size="392px">
-            <LogDetails key={selected.id} log={selected} onClose={() => setSelected(null)} />
+            <LogDetails key={selected.id} log={selected} onClose={closeDetails} />
+          </SidePanel>
+        )}
+        {pattern && (
+          <SidePanel size="440px">
+            <LogPatternDetails key={pattern.id} pattern={pattern} onClose={closeDetails} />
           </SidePanel>
         )}
       </Resizable>
@@ -192,9 +230,12 @@ interface StatusProps {
   count?: number;
   isFiltered: boolean;
   isError: boolean;
+  isGrouped: boolean;
+  isCut: boolean;
 }
 
-function Status({ count, isFiltered, isError }: StatusProps) {
+function Status({ count, isFiltered, isError, isGrouped, isCut }: StatusProps) {
+  const noun = isGrouped ? "message" : "log";
   return (
     <>
       {count === undefined ? (
@@ -202,12 +243,13 @@ function Status({ count, isFiltered, isError }: StatusProps) {
       ) : (
         <span>
           <span className="text-ink">{count}</span> {isFiltered && "matching "}
-          {count === 1 ? "log" : "logs"}
+          {count === 1 ? noun : `${noun}s`}
         </span>
       )}
       {isError && <span className="text-error-ink">Can't reach the API, retrying</span>}
       <span className="ml-auto">
-        Shows the newest {MAX_LISTED} {isFiltered ? "matches" : "logs"}
+        {!isGrouped && `Shows the newest ${MAX_LISTED} ${isFiltered ? "matches" : "logs"}`}
+        {isCut && "Counts the newest 5000 logs only"}
       </span>
     </>
   );

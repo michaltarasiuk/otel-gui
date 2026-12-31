@@ -82,10 +82,10 @@
 - [x] Separate projects, so apps don't mix
 - [ ] A trace as one HTML file that opens anywhere
 - [ ] Limits for tests: how many queries and how much time an operation may take
-- [ ] Database queries of all traces: slowest, most frequent, repeated
+- [x] Database queries of all traces: slowest, most frequent, repeated
 - [ ] Pin a trace with a note, so cleaning up keeps it
 - [ ] Hint about broken traces, when a service doesn't pass the context on
-- [ ] Similar logs in one row
+- [x] Similar logs in one row
 - [x] Search traces and logs at once from the command menu
 - [ ] Hide passwords, tokens and emails in everything that leaves the app
 - [ ] End-to-end tests of the most important flows

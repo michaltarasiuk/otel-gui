@@ -13,9 +13,11 @@ import {
   traceHistogram,
   usualDuration,
 } from "./db.ts";
+import { listQueries } from "./database-queries.ts";
 import { listErrors } from "./errors.ts";
 import { listLogs, logHistogram } from "./log-store.ts";
 import { listMetrics, readMetric } from "./metric-store.ts";
+import { logPatterns } from "./log-patterns.ts";
 import { requireLocalHost } from "./middleware.ts";
 import { PROJECT_HEADER } from "./constants.ts";
 import { listProjects, projectOf } from "./projects.ts";
@@ -94,12 +96,18 @@ export function createApp(db: Database) {
     .get("/logs/histogram", zValidator("query", LogFiltersQuery), (c) =>
       c.json({ histogram: logHistogram(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
+    .get("/logs/patterns", zValidator("query", LogFiltersQuery), (c) =>
+      c.json(logPatterns(db, c.var.projectId, c.req.valid("query")), 200),
+    )
     .get("/metrics", (c) => c.json({ metrics: listMetrics(db, c.var.projectId) }, 200))
     .get("/metrics/data", zValidator("query", MetricQuery), (c) =>
       c.json({ metric: readMetric(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
     .get("/errors", zValidator("query", TimeQuery), (c) =>
       c.json({ found: listErrors(db, c.var.projectId, c.req.valid("query")) }, 200),
+    )
+    .get("/queries", zValidator("query", TimeQuery), (c) =>
+      c.json({ found: listQueries(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
     .get("/calls", zValidator("query", CallsQuery), (c) =>
       c.json({ summary: summarizeCalls(db, c.var.projectId, c.req.valid("query")) }, 200),

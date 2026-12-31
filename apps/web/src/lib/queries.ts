@@ -20,6 +20,10 @@ export type MetricSummary = InferResponseType<typeof api.metrics.$get, 200>["met
 export type ErrorGroup = NonNullable<
   InferResponseType<typeof api.errors.$get, 200>["found"]
 >["errors"][number];
+export type DatabaseQuery = NonNullable<
+  InferResponseType<typeof api.queries.$get, 200>["found"]
+>["queries"][number];
+export type LogPattern = InferResponseType<typeof api.logs.patterns.$get, 200>["patterns"][number];
 export type CallSummary = NonNullable<
   InferResponseType<typeof api.calls.$get, 200>["summary"]
 >["rows"][number];
@@ -80,6 +84,16 @@ export function logsQuery(filters: LogFilters, limit?: number) {
   });
 }
 
+export function logPatternsQuery(filters: LogFilters) {
+  return liveQuery(["logs", "patterns", filters], async () => {
+    const res = await api.logs.patterns.$get({ query: logParameters(filters) });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    const found = await res.json();
+    await rememberServices(found.patterns.map(({ service }) => service));
+    return found;
+  });
+}
+
 export function logHistogramQuery(filters: LogFilters) {
   return liveQuery(["logs", "histogram", filters], async () => {
     const res = await api.logs.histogram.$get({ query: logParameters(filters) });
@@ -130,6 +144,17 @@ export function errorsQuery({ last, from, to }: TimeWindow) {
     const errors = found?.errors ?? [];
     await rememberServices(errors.map(({ service }) => service));
     return { errors, isCut: found?.isCut ?? false };
+  });
+}
+
+export function databaseQueriesQuery({ last, from, to }: TimeWindow) {
+  return liveQuery(["queries", { last, from, to }], async () => {
+    const res = await api.queries.$get({ query: timeLimits({ last, from, to }) });
+    if (!res.ok) throw new Error(`API responded with ${res.status}`);
+    const { found } = await res.json();
+    const queries = found?.queries ?? [];
+    await rememberServices(queries.map(({ service }) => service));
+    return { queries, isCut: found?.isCut ?? false };
   });
 }
 

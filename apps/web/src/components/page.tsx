@@ -11,6 +11,7 @@ const SECTIONS = [
   { name: "logs", label: "Logs", to: "/logs" },
   { name: "metrics", label: "Metrics", to: "/metrics" },
   { name: "errors", label: "Errors", to: "/errors" },
+  { name: "queries", label: "Queries", to: "/queries" },
   { name: "services", label: "Services", to: "/services" },
 ] as const;
 
@@ -97,16 +98,23 @@ export function SetupLink() {
 interface ListStatusProps {
   count?: number;
   noun: string;
+  plural?: string;
   isError: boolean;
   children?: ReactNode;
 }
 
-export function ListStatus({ count, noun, isError, children }: ListStatusProps) {
+export function ListStatus({
+  count,
+  noun,
+  plural = `${noun}s`,
+  isError,
+  children,
+}: ListStatusProps) {
   return (
     <>
       {count !== undefined && (
         <span>
-          <span className="text-ink">{count}</span> {count === 1 ? noun : `${noun}s`}
+          <span className="text-ink">{count}</span> {count === 1 ? noun : plural}
         </span>
       )}
       {isError && <span className="text-error-ink">Can't reach the API, retrying</span>}

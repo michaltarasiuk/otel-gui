@@ -28,6 +28,7 @@ export function LogToolbar(props: LogToolbarProps) {
 
   useShortcuts({
     e: () => setLevel(level === "error" ? undefined : "error"),
+    g: () => onFiltersChange({ ...filters, similar: !filters.similar || undefined }),
     p: () => onPausedChange(!isPaused),
   });
 
@@ -73,6 +74,15 @@ export function LogToolbar(props: LogToolbarProps) {
           ))}
         </select>
       </Field>
+      <ToolbarToggle
+        pressed={filters.similar ?? false}
+        onPressedChange={(isPressed) =>
+          onFiltersChange({ ...filters, similar: isPressed || undefined })
+        }
+        title="One row for messages that differ in numbers, IDs and quoted text only (g)"
+      >
+        Group similar
+      </ToolbarToggle>
       <span role="status" className="ml-auto min-w-14 text-right text-muted tabular-nums">
         {isPaused && `${newCount} new`}
       </span>

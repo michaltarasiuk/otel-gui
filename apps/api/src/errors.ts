@@ -1,8 +1,8 @@
-import { createHash } from "node:crypto";
 import type { Database } from "better-sqlite3";
 import { attributeText } from "./attributes.ts";
 import type { KeyValueJson } from "./gen/opentelemetry/proto/common/v1/common_pb.js";
 import type { Span_EventJson } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
+import { groupId } from "./group-id.ts";
 import { countPerStep, millisToNanos, NANOS_PER_MILLI, smallChartRange } from "./histogram.ts";
 import type { TimeLimits } from "./histogram.ts";
 import { messagePattern } from "./message-pattern.ts";
@@ -20,7 +20,6 @@ interface FailedSpan {
 
 const MAX_FAILED_SPANS = 5000;
 const MAX_OCCURRENCES = 50;
-const ID_LENGTH = 12;
 
 export function listErrors(db: Database, projectId: string, { from, to }: TimeLimits) {
   const spans = db
@@ -109,7 +108,7 @@ function describeFailure({ statusMessage, events, ...span }: FailedSpan) {
   const parts = [span.service, type, message ? messagePattern(message) : span.name];
   return {
     ...span,
-    id: createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, ID_LENGTH),
+    id: groupId(parts),
     type,
     message,
     stack: attributeText(exception, "exception.stacktrace"),

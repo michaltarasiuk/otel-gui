@@ -22,8 +22,11 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
-    title: "In the trace list",
-    shortcuts: [[["p"], "Pause or resume live updates"]],
+    title: "In the trace and log lists",
+    shortcuts: [
+      [["p"], "Pause or resume live updates"],
+      [["g"], "Group similar logs"],
+    ],
   },
   {
     title: "In a trace",

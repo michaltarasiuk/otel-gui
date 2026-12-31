@@ -23,6 +23,14 @@ import { createSeedMetrics } from "./seed-metrics.ts";
 const { CLIENT, SERVER, PRODUCER, CONSUMER } = SpanKind;
 const URL = `http://${LOOPBACK_HOST}:${env.PORT}/v1`;
 const SLOW_QUERY_MS = 40;
+const RELEASED_SECONDS_AGO = 16;
+const QUERY_KEYS: Partial<Record<string, string>> = {
+  cart_items: "cart_id",
+  carts: "user_id",
+  order_items: "order_id",
+  orders: "customer_id",
+  prices: "supplier_id",
+};
 
 export interface SeedSpan {
   name: string;
@@ -44,10 +52,10 @@ const providers = new Map<string, TracerProvider>();
 const writtenLogs = new InMemoryLogRecordExporter();
 const loggerProviders = new Map<string, LoggerProvider>();
 
-function resourceOf(service: string) {
+function resourceOf(service: string, version: string) {
   return resourceFromAttributes({
     "service.name": service,
-    "service.version": "1.4.2",
+    "service.version": version,
     "deployment.environment.name": "local",
     "host.name": "dev-laptop",
     "process.runtime.name": "nodejs",
@@ -55,14 +63,15 @@ function resourceOf(service: string) {
   });
 }
 
-function writeLog(service: string, log: LogRecord) {
+function writeLog(service: string, version: string, log: LogRecord) {
+  const key = `${service} ${version}`;
   const provider =
-    loggerProviders.get(service) ??
+    loggerProviders.get(key) ??
     new LoggerProvider({
-      resource: resourceOf(service),
+      resource: resourceOf(service, version),
       processors: [new SimpleLogRecordProcessor({ exporter: writtenLogs })],
     });
-  loggerProviders.set(service, provider);
+  loggerProviders.set(key, provider);
   provider.getLogger("shop").emit({
     severityText: SeverityNumber[log.severityNumber ?? SeverityNumber.INFO],
     ...log,
@@ -72,38 +81,47 @@ function writeLog(service: string, log: LogRecord) {
 function writeSpanLogs(
   { name, service, start, end, error, exception }: SeedSpan,
   traceStart: number,
+  version: string,
   context: Context,
 ) {
   const [operation = "", target = ""] = name.split(" ");
   const duration = end - start;
   const log = { timestamp: new Date(traceStart + end), context };
   if (exception) {
-    writeLog(service, {
+    writeLog(service, version, {
       ...log,
       severityNumber: SeverityNumber.ERROR,
       body: `Charge failed: ${exception.message}`,
       attributes: { "exception.type": exception.name, "charge.amount": 12900 },
     });
   } else if (error) {
-    writeLog(service, { ...log, severityNumber: SeverityNumber.ERROR, body: `${name}: ${error}` });
+    writeLog(service, version, {
+      ...log,
+      severityNumber: SeverityNumber.ERROR,
+      body: `${name}: ${error}`,
+    });
   } else if (operation === "SELECT" && duration > SLOW_QUERY_MS) {
-    writeLog(service, {
+    writeLog(service, version, {
       ...log,
       severityNumber: SeverityNumber.WARN,
       body: `Slow query on ${target}`,
       attributes: { "db.collection.name": target, duration_ms: Math.round(duration) },
     });
   } else if (operation === "redis") {
-    writeLog(service, { ...log, severityNumber: SeverityNumber.DEBUG, body: `redis ${target} ok` });
+    writeLog(service, version, {
+      ...log,
+      severityNumber: SeverityNumber.DEBUG,
+      body: `redis ${target} ok`,
+    });
   } else if (name === "smtp.send") {
-    writeLog(service, {
+    writeLog(service, version, {
       ...log,
       severityNumber: SeverityNumber.INFO,
       body: "Order confirmation sent",
     });
   } else if (target.startsWith("/")) {
     const status = error === undefined ? 200 : 504;
-    writeLog(service, {
+    writeLog(service, version, {
       ...log,
       severityNumber: error === undefined ? SeverityNumber.INFO : SeverityNumber.WARN,
       body: `${name} ${status} in ${Math.round(duration)} ms`,
@@ -112,21 +130,27 @@ function writeSpanLogs(
   }
 }
 
-function tracerOf(service: string, scope: string) {
+function tracerOf(service: string, version: string, scope: string) {
+  const key = `${service} ${version}`;
   const provider =
-    providers.get(service) ??
+    providers.get(key) ??
     new TracerProvider({
-      resource: resourceOf(service),
+      resource: resourceOf(service, version),
       spanProcessors: [new SimpleSpanProcessor({ exporter: finished })],
     });
-  providers.set(service, provider);
+  providers.set(key, provider);
   return provider.getTracer(scope);
 }
 
-function record(seed: SeedSpan, traceStart: number, parent: Context = ROOT_CONTEXT) {
+function record(
+  seed: SeedSpan,
+  traceStart: number,
+  version: string,
+  parent: Context = ROOT_CONTEXT,
+) {
   const [operation = "", target = ""] = seed.name.split(" ");
   const known = knownCall(operation, target);
-  const span = tracerOf(seed.service, seed.scope ?? known.scope).startSpan(
+  const span = tracerOf(seed.service, version, seed.scope ?? known.scope).startSpan(
     seed.name,
     {
       startTime: traceStart + seed.start,
@@ -136,14 +160,14 @@ function record(seed: SeedSpan, traceStart: number, parent: Context = ROOT_CONTE
     parent,
   );
   for (const child of seed.children ?? []) {
-    record(child, traceStart, trace.setSpan(ROOT_CONTEXT, span));
+    record(child, traceStart, version, trace.setSpan(ROOT_CONTEXT, span));
   }
   if (seed.exception) span.recordException(seed.exception, traceStart + seed.end);
   if (seed.error !== undefined) {
     span.setStatus({ code: SpanStatusCode.ERROR, message: seed.error });
   }
   span.end(traceStart + seed.end);
-  writeSpanLogs(seed, traceStart, trace.setSpan(ROOT_CONTEXT, span));
+  writeSpanLogs(seed, traceStart, version, trace.setSpan(ROOT_CONTEXT, span));
 }
 
 function knownCall(operation: string, target: string) {
@@ -155,6 +179,7 @@ function knownCall(operation: string, target: string) {
         "db.system.name": "postgresql",
         "db.operation.name": operation,
         "db.collection.name": target,
+        "db.query.text": queryText(operation, target),
       },
     };
   } else if (operation === "redis") {
@@ -171,6 +196,20 @@ function knownCall(operation: string, target: string) {
     };
   } else {
     return { kind: SpanKind.INTERNAL, scope: "shop", attributes: {} };
+  }
+}
+
+function queryText(operation: string, table: string) {
+  const key = QUERY_KEYS[table] ?? "id";
+  switch (operation) {
+    case "SELECT":
+      return `SELECT * FROM ${table} WHERE ${key} = $1`;
+    case "INSERT":
+      return `INSERT INTO ${table} (${key}, created_at) VALUES ($1, $2) RETURNING id`;
+    case "UPDATE":
+      return `UPDATE ${table} SET updated_at = now() WHERE ${key} = $1`;
+    default:
+      return `DELETE FROM ${table} WHERE ${key} = $1`;
   }
 }
 
@@ -481,7 +520,10 @@ const TRACES: [secondsAgo: number, trace: SeedSpan][] = [
 ];
 
 const now = Date.now();
-for (const [secondsAgo, seed] of TRACES) record(seed, now - secondsAgo * 1000);
+for (const [secondsAgo, seed] of TRACES) {
+  const version = secondsAgo > RELEASED_SECONDS_AGO ? "1.4.1" : "1.4.2";
+  record(seed, now - secondsAgo * 1000, version);
+}
 
 const spans = [...finished.getFinishedSpans()];
 await new Promise<void>((resolve, reject) => {

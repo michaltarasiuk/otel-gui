@@ -14,6 +14,7 @@ import { Route as CompareRouteImport } from './routes/compare'
 import { Route as ErrorsRouteImport } from './routes/errors'
 import { Route as LogsRouteImport } from './routes/logs'
 import { Route as MetricsRouteImport } from './routes/metrics'
+import { Route as QueriesRouteImport } from './routes/queries'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as TracesIndexRouteImport } from './routes/_traces/index'
@@ -43,6 +44,11 @@ const MetricsRoute = MetricsRouteImport.update({
   path: '/metrics',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QueriesRoute = QueriesRouteImport.update({
+  id: '/queries',
+  path: '/queries',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
@@ -70,6 +76,7 @@ export interface FileRoutesByFullPath {
   '/errors': typeof ErrorsRoute
   '/logs': typeof LogsRoute
   '/metrics': typeof MetricsRoute
+  '/queries': typeof QueriesRoute
   '/services': typeof ServicesRoute
   '/setup': typeof SetupRoute
   '/traces/$traceId': typeof TracesTracesTraceIdRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByTo {
   '/errors': typeof ErrorsRoute
   '/logs': typeof LogsRoute
   '/metrics': typeof MetricsRoute
+  '/queries': typeof QueriesRoute
   '/services': typeof ServicesRoute
   '/setup': typeof SetupRoute
   '/': typeof TracesIndexRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   '/errors': typeof ErrorsRoute
   '/logs': typeof LogsRoute
   '/metrics': typeof MetricsRoute
+  '/queries': typeof QueriesRoute
   '/services': typeof ServicesRoute
   '/setup': typeof SetupRoute
   '/_traces/': typeof TracesIndexRoute
@@ -104,6 +113,7 @@ export interface FileRouteTypes {
     | '/errors'
     | '/logs'
     | '/metrics'
+    | '/queries'
     | '/services'
     | '/setup'
     | '/traces/$traceId'
@@ -113,6 +123,7 @@ export interface FileRouteTypes {
     | '/errors'
     | '/logs'
     | '/metrics'
+    | '/queries'
     | '/services'
     | '/setup'
     | '/'
@@ -124,6 +135,7 @@ export interface FileRouteTypes {
     | '/errors'
     | '/logs'
     | '/metrics'
+    | '/queries'
     | '/services'
     | '/setup'
     | '/_traces/'
@@ -136,6 +148,7 @@ export interface RootRouteChildren {
   ErrorsRoute: typeof ErrorsRoute
   LogsRoute: typeof LogsRoute
   MetricsRoute: typeof MetricsRoute
+  QueriesRoute: typeof QueriesRoute
   ServicesRoute: typeof ServicesRoute
   SetupRoute: typeof SetupRoute
 }
@@ -175,6 +188,13 @@ declare module '@tanstack/react-router' {
       path: '/metrics'
       fullPath: '/metrics'
       preLoaderRoute: typeof MetricsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/queries': {
+      id: '/queries'
+      path: '/queries'
+      fullPath: '/queries'
+      preLoaderRoute: typeof QueriesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/services': {
@@ -227,6 +247,7 @@ const rootRouteChildren: RootRouteChildren = {
   ErrorsRoute: ErrorsRoute,
   LogsRoute: LogsRoute,
   MetricsRoute: MetricsRoute,
+  QueriesRoute: QueriesRoute,
   ServicesRoute: ServicesRoute,
   SetupRoute: SetupRoute,
 }
