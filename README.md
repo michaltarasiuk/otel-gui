@@ -2,10 +2,11 @@
 
 See what your app does while you build it. otel-gui receives OpenTelemetry traces, logs and metrics on your computer and shows what was slow, what failed and why. The data stays in one SQLite file on your disk.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/trace-details-dark.png">
-  <img alt="A checkout trace: a waterfall of spans from five services, with a failed payment call selected and its error, stack trace and attributes beside it" src="docs/trace-details.png" width="800">
-</picture>
+<p>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/trace-details-dark.png"><img alt="A checkout trace: a waterfall of spans from five services, with a failed payment call selected and its error, stack trace and attributes beside it" src="docs/trace-details.png" width="800"></picture><br>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/traces-dark.png"><img alt="The list of traces under a chart of how many started over time, with the failed ones in red" src="docs/traces.png" width="398"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/metrics-dark.png"><img alt="Percentiles of request duration over half an hour" src="docs/metrics.png" width="398"></picture>
+</p>
 
 ## Quick start
 
@@ -135,15 +136,3 @@ The app answers only on your own computer. It has no login, so don't put it on a
 A Git hook lints and formats what you commit. Another one checks types and runs the tests before a push.
 
 `apps/api/src/gen` is generated from the OpenTelemetry `.proto` files. To update it, change the version in `apps/api/buf.gen.yaml` and run `pnpm --filter @otel-gui/api generate`.
-
-## More screenshots
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/traces-dark.png">
-  <img alt="The list of traces under a chart of how many started over time, with the failed ones in red" src="docs/traces.png" width="800">
-</picture>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/metrics-dark.png">
-  <img alt="Percentiles of request duration over half an hour" src="docs/metrics.png" width="800">
-</picture>
