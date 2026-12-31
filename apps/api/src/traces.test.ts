@@ -15,9 +15,10 @@ import {
   ExportTraceServiceResponseSchema,
 } from "./gen/opentelemetry/proto/collector/trace/v1/trace_service_pb.js";
 import type { SpanSchema } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
+import { createReceiver } from "./receiver.ts";
+import { tracesSignal } from "./signals.ts";
 import { createSdk, exportSpans } from "./test/otel.ts";
 import { startServer } from "./test/server.ts";
-import { createTracesApp } from "./traces.ts";
 
 let db: ReturnType<typeof openDatabase>;
 
@@ -172,7 +173,7 @@ function withSpans(...spans: object[]) {
 }
 
 function post(body: RequestInit["body"], headers = {}, maxBodyBytes?: number) {
-  return createTracesApp(db, maxBodyBytes).request("/", {
+  return createReceiver(tracesSignal(db), maxBodyBytes).request("/", {
     method: "POST",
     headers: { "content-type": "application/json", ...headers },
     body,
@@ -283,7 +284,7 @@ describe("requests the SDK never sends", () => {
     locked.pragma("busy_timeout = 0");
     other.exec("BEGIN IMMEDIATE");
 
-    const res = await createTracesApp(locked).request("/", {
+    const res = await createReceiver(tracesSignal(locked)).request("/", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: withSpans(VALID_SPAN),

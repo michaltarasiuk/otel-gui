@@ -5,7 +5,7 @@ import { defineMiddleware } from "hono/handler";
 import { HTTPException } from "hono/http-exception";
 import { LOOPBACK_HOST } from "./constants.ts";
 
-const LOCAL_HOSTNAMES = new Set(["localhost", LOOPBACK_HOST]);
+export const LOCAL_HOSTNAMES = new Set(["localhost", LOOPBACK_HOST]);
 const gunzipAsync = promisify(gunzip);
 
 export const requireLocalHost = defineMiddleware(async (c, next) => {

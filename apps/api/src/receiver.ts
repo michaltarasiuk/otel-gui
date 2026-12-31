@@ -1,4 +1,4 @@
-import type { DescMessage, JsonObject, MessageShape } from "@bufbuild/protobuf";
+import type { DescMessage, JsonObject } from "@bufbuild/protobuf";
 import Database from "better-sqlite3";
 import { Hono } from "hono";
 import type { Context } from "hono";
@@ -7,51 +7,32 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { decodeJson, decodeProtobuf, encodeProtobuf } from "./encoding.ts";
 import { StatusSchema } from "./gen/google/rpc/status_pb.js";
 import { gunzipBody, limitBody } from "./middleware.ts";
-import type { Violation } from "./otlp.ts";
+import { PROJECT_HEADER } from "./constants.ts";
+import { projectOf } from "./projects.ts";
+import { InvalidRequest, MAX_BODY_BYTES, receive } from "./signals.ts";
+import type { Signal } from "./signals.ts";
 
-interface Signal<Request extends DescMessage> {
-  requestSchema: Request;
-  responseSchema: DescMessage;
-  rejectedField: string;
-  noun: string;
-  store: (request: MessageShape<Request>) => StoredRequest;
-}
-
-interface StoredRequest {
-  accepted: number;
-  rejected: number;
-  violations: Violation[];
-}
-
-const MAX_BODY_BYTES = 64 * 1024 * 1024;
 const MAX_REASON_LENGTH = 200;
 const JSON_CONTENT_TYPE = contentTypePattern("json");
 const PROTOBUF_CONTENT_TYPE = contentTypePattern("x-protobuf");
 
-export function createReceiver<Request extends DescMessage>(
-  { requestSchema, responseSchema, rejectedField, noun, store }: Signal<Request>,
+export function createReceiver<Input extends DescMessage>(
+  signal: Signal<Input>,
   maxBodyBytes = MAX_BODY_BYTES,
 ) {
+  const { input, output } = signal.method;
   const receiver = new Hono();
 
   receiver.post("/", limitBody(maxBodyBytes), gunzipBody(maxBodyBytes), async (c) => {
-    const { accepted, rejected, violations } = store(await decodeBody(c, requestSchema));
-
-    if (violations.length === 0) {
-      return reply(c, responseSchema, {});
-    } else if (accepted > 0) {
-      const errorMessage = `Rejected ${rejected} invalid ${noun}. ${firstProblem(violations)}`;
-      return reply(c, responseSchema, {
-        partialSuccess: { [rejectedField]: String(rejected), errorMessage },
-      });
-    } else {
-      return reply(c, StatusSchema, badRequest(noun, violations), 400);
-    }
+    const projectId = projectOf(c.req.header(PROJECT_HEADER));
+    return reply(c, output, receive(signal, await decodeBody(c, input), projectId));
   });
 
   receiver.onError((error, c) => {
     if (error instanceof HTTPException) {
       return reply(c, StatusSchema, { message: error.message }, error.status);
+    } else if (error instanceof InvalidRequest) {
+      return reply(c, StatusSchema, badRequest(error), 400);
     } else if (error instanceof Database.SqliteError && error.code.startsWith("SQLITE_BUSY")) {
       return reply(c, StatusSchema, { message: "Database is locked" }, 503);
     } else {
@@ -102,9 +83,9 @@ function reply(
   }
 }
 
-function badRequest(noun: string, violations: Violation[]) {
+function badRequest({ message, violations }: InvalidRequest) {
   return {
-    message: `Invalid ${noun}. ${firstProblem(violations)}`,
+    message,
     details: [
       {
         "@type": "type.googleapis.com/google.rpc.BadRequest",
@@ -112,8 +93,4 @@ function badRequest(noun: string, violations: Violation[]) {
       },
     ],
   };
-}
-
-function firstProblem([first]: Violation[]) {
-  return `First problem: ${first?.field}: ${first?.description}`;
 }

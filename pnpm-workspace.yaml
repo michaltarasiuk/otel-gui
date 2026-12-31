@@ -7,3 +7,4 @@ allowBuilds:
   "@bufbuild/buf": false
   better-sqlite3: true
   lefthook: true
+  protobufjs: false

@@ -72,14 +72,14 @@
 - [x] Light and dark theme that follow the system
 - [ ] Command palette on Ctrl or ⌘ and K
 - [ ] Stay fast with a trace of 10,000 spans and a full database
-- [ ] Run everything with one command on one port
-- [ ] OTLP over gRPC on port 4317
+- [x] Run everything with one command on one port
+- [x] OTLP over gRPC on port 4317
 - [ ] MCP server, so a coding agent can read traces, logs and metrics
-- [ ] Setup guide with code to copy for Node, Python, Go and Java
+- [x] Setup guide with code to copy for Node, Python, Go and Java
 - [ ] Compare an operation before and after a change, by service version
 - [ ] Notification about an error that never happened before
-- [ ] Data straight from the browser (CORS)
-- [ ] Separate projects, so apps don't mix
+- [x] Data straight from the browser (CORS)
+- [x] Separate projects, so apps don't mix
 - [ ] A trace as one HTML file that opens anywhere
 - [ ] Limits for tests: how many queries and how much time an operation may take
 - [ ] Database queries of all traces: slowest, most frequent, repeated

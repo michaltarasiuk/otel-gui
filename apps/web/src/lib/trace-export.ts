@@ -1,6 +1,6 @@
 import { hideLogSecrets, hideSpanSecrets } from "@otel-gui/api/hide-secrets";
 import { toOtlp } from "@otel-gui/api/trace-file";
-import { api } from "./api.ts";
+import { api, projectHeaders } from "./api.ts";
 import type { Log, Span } from "./queries.ts";
 
 export interface TraceData {
@@ -80,7 +80,7 @@ async function hasStoredLogs(traceIds: string[]) {
 async function send(signal: "traces" | "logs", body: string) {
   const res = await fetch(`/v1/${signal}`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...projectHeaders() },
     body,
   });
   if (!res.ok) {

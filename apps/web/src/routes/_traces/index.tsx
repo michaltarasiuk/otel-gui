@@ -7,7 +7,7 @@ import { DataTable, SortableHeader } from "../../components/data-table.tsx";
 import { DurationChart } from "../../components/duration-chart.tsx";
 import { Icon } from "../../components/icon.tsx";
 import { ImportTraces } from "../../components/import-traces.tsx";
-import { Message, Page, ReceiverAddress, Unreachable } from "../../components/page.tsx";
+import { Message, Page, ReceiverAddress, SetupLink, Unreachable } from "../../components/page.tsx";
 import { ServiceName } from "../../components/service-name.tsx";
 import { TimeHistogram } from "../../components/time-histogram.tsx";
 import { TraceListToolbar } from "../../components/trace-list-toolbar.tsx";
@@ -26,7 +26,6 @@ import type { TraceFilters, TraceSort } from "../../lib/trace-filters.ts";
 
 export const Route = createFileRoute("/_traces/")({ component: TracesPage });
 
-const EXAMPLE_COMMAND = `telemetrygen traces --otlp-http --otlp-insecure --otlp-endpoint ${OTLP_ADDRESS} --traces 3 --child-spans 4`;
 const SKELETON_NAME_WIDTHS = [90, 60, 75, 105, 85, 115, 95, 80, 110, 70, 88, 64, 100, 78];
 
 const MAX_POINTS = 2000;
@@ -142,11 +141,8 @@ function TracesPage() {
           </Message>
         ) : traces?.length === 0 ? (
           <Message title="No traces yet">
-            Send traces to <code className="font-mono">http://{OTLP_ADDRESS}/v1/traces</code>, or
-            create a few examples with telemetrygen:
-            <code className="mt-3 block overflow-x-auto rounded-sm border border-line bg-chrome px-3 py-2 font-mono text-small text-ink">
-              {EXAMPLE_COMMAND}
-            </code>
+            Send traces to <code className="font-mono">http://{OTLP_ADDRESS}/v1/traces</code>.{" "}
+            <SetupLink />
           </Message>
         ) : (
           <TraceTable

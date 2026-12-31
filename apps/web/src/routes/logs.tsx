@@ -6,7 +6,7 @@ import { DataTable, SkeletonRows } from "../components/data-table.tsx";
 import { LogDetails } from "../components/log-details.tsx";
 import { LogLevel } from "../components/log-level.tsx";
 import { LogToolbar } from "../components/log-toolbar.tsx";
-import { Message, Page, ReceiverAddress, Unreachable } from "../components/page.tsx";
+import { Message, Page, ReceiverAddress, SetupLink, Unreachable } from "../components/page.tsx";
 import { ServiceName } from "../components/service-name.tsx";
 import { SidePanel } from "../components/side-panel.tsx";
 import { TimeHistogram } from "../components/time-histogram.tsx";
@@ -109,7 +109,8 @@ function LogsPage() {
               </Message>
             ) : list?.logs.length === 0 ? (
               <Message title="No logs yet">
-                Send logs to <code className="font-mono">http://{OTLP_ADDRESS}/v1/logs</code>.
+                Send logs to <code className="font-mono">http://{OTLP_ADDRESS}/v1/logs</code>.{" "}
+                <SetupLink />
               </Message>
             ) : (
               <DataTable className="min-w-150">

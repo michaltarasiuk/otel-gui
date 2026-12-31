@@ -15,6 +15,7 @@ import { Route as ErrorsRouteImport } from './routes/errors'
 import { Route as LogsRouteImport } from './routes/logs'
 import { Route as MetricsRouteImport } from './routes/metrics'
 import { Route as ServicesRouteImport } from './routes/services'
+import { Route as SetupRouteImport } from './routes/setup'
 import { Route as TracesIndexRouteImport } from './routes/_traces/index'
 import { Route as TracesTracesTraceIdRouteImport } from './routes/_traces/traces/$traceId'
 
@@ -47,6 +48,11 @@ const ServicesRoute = ServicesRouteImport.update({
   path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TracesIndexRoute = TracesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/logs': typeof LogsRoute
   '/metrics': typeof MetricsRoute
   '/services': typeof ServicesRoute
+  '/setup': typeof SetupRoute
   '/traces/$traceId': typeof TracesTracesTraceIdRoute
 }
 export interface FileRoutesByTo {
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/logs': typeof LogsRoute
   '/metrics': typeof MetricsRoute
   '/services': typeof ServicesRoute
+  '/setup': typeof SetupRoute
   '/': typeof TracesIndexRoute
   '/traces/$traceId': typeof TracesTracesTraceIdRoute
 }
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/logs': typeof LogsRoute
   '/metrics': typeof MetricsRoute
   '/services': typeof ServicesRoute
+  '/setup': typeof SetupRoute
   '/_traces/': typeof TracesIndexRoute
   '/_traces/traces/$traceId': typeof TracesTracesTraceIdRoute
 }
@@ -96,6 +105,7 @@ export interface FileRouteTypes {
     | '/logs'
     | '/metrics'
     | '/services'
+    | '/setup'
     | '/traces/$traceId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -104,6 +114,7 @@ export interface FileRouteTypes {
     | '/logs'
     | '/metrics'
     | '/services'
+    | '/setup'
     | '/'
     | '/traces/$traceId'
   id:
@@ -114,6 +125,7 @@ export interface FileRouteTypes {
     | '/logs'
     | '/metrics'
     | '/services'
+    | '/setup'
     | '/_traces/'
     | '/_traces/traces/$traceId'
   fileRoutesById: FileRoutesById
@@ -125,6 +137,7 @@ export interface RootRouteChildren {
   LogsRoute: typeof LogsRoute
   MetricsRoute: typeof MetricsRoute
   ServicesRoute: typeof ServicesRoute
+  SetupRoute: typeof SetupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -171,6 +184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_traces/': {
       id: '/_traces/'
       path: '/'
@@ -208,6 +228,7 @@ const rootRouteChildren: RootRouteChildren = {
   LogsRoute: LogsRoute,
   MetricsRoute: MetricsRoute,
   ServicesRoute: ServicesRoute,
+  SetupRoute: SetupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

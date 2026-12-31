@@ -8,7 +8,6 @@ import type { SpanRow } from "./otlp.ts";
 import { IS_DATABASE_CALL } from "./service-map.ts";
 import { searchSql } from "./search-sql.ts";
 
-export const DEFAULT_PROJECT_ID = "local";
 const MAX_COMPARED_SPANS = 1000;
 const MAX_COMPARED_TRACES = 500;
 const MAX_COMPARED_TRACE_SPANS = 5000;

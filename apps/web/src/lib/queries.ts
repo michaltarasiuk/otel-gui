@@ -40,6 +40,7 @@ const MAX_REFRESH_MS = 10_000;
 const WAIT_FACTOR = 10;
 const MAX_TRACE_LOGS = "2000";
 const MIN_USUAL_CALLS = 3;
+const PROJECTS_REFETCH_MS = 10_000;
 const TRACE_STALE_MS = 10_000;
 const refreshWaits = new Map<string, number>();
 
@@ -104,6 +105,18 @@ export function metricQuery(
     });
     if (!res.ok) throw new Error(`API responded with ${res.status}`);
     return (await res.json()).metric;
+  });
+}
+
+export function projectsQuery() {
+  return queryOptions({
+    queryKey: ["projects"],
+    queryFn: async () => {
+      const res = await api.projects.$get();
+      if (!res.ok) throw new Error(`API responded with ${res.status}`);
+      return (await res.json()).projects;
+    },
+    refetchInterval: PROJECTS_REFETCH_MS,
   });
 }
 

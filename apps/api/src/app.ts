@@ -6,7 +6,6 @@ import { summarizeCalls } from "./calls.ts";
 import {
   commonAttributes,
   countSpans,
-  DEFAULT_PROJECT_ID,
   deleteAll,
   getSpans,
   listServices,
@@ -18,6 +17,8 @@ import { listErrors } from "./errors.ts";
 import { listLogs, logHistogram } from "./log-store.ts";
 import { listMetrics, readMetric } from "./metric-store.ts";
 import { requireLocalHost } from "./middleware.ts";
+import { PROJECT_HEADER } from "./constants.ts";
+import { listProjects, projectOf } from "./projects.ts";
 import { serviceMap } from "./service-map.ts";
 
 export type AppType = ReturnType<typeof createApp>;
@@ -77,51 +78,56 @@ const CallsQuery = z.object({ service: z.string().optional(), from: TimeLimit, t
 
 export function createApp(db: Database) {
   // Keep routes chained: the web app's typed client is inferred from this expression.
-  return new Hono()
+  return new Hono<{ Variables: { projectId: string } }>()
     .basePath("/api")
     .use(requireLocalHost)
+    .use(async (c, next) => {
+      c.set("projectId", projectOf(c.req.header(PROJECT_HEADER)));
+      await next();
+    })
+    .get("/projects", (c) => c.json({ projects: listProjects(db) }, 200))
     .get("/health", (c) => c.json({ status: "ok" }, 200))
-    .get("/services", (c) => c.json({ services: listServices(db, DEFAULT_PROJECT_ID) }, 200))
+    .get("/services", (c) => c.json({ services: listServices(db, c.var.projectId) }, 200))
     .get("/logs", zValidator("query", ListedLogsQuery), (c) =>
-      c.json({ logs: listLogs(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+      c.json({ logs: listLogs(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
     .get("/logs/histogram", zValidator("query", LogFiltersQuery), (c) =>
-      c.json({ histogram: logHistogram(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+      c.json({ histogram: logHistogram(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
-    .get("/metrics", (c) => c.json({ metrics: listMetrics(db, DEFAULT_PROJECT_ID) }, 200))
+    .get("/metrics", (c) => c.json({ metrics: listMetrics(db, c.var.projectId) }, 200))
     .get("/metrics/data", zValidator("query", MetricQuery), (c) =>
-      c.json({ metric: readMetric(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+      c.json({ metric: readMetric(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
     .get("/errors", zValidator("query", TimeQuery), (c) =>
-      c.json({ found: listErrors(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+      c.json({ found: listErrors(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
     .get("/calls", zValidator("query", CallsQuery), (c) =>
-      c.json({ summary: summarizeCalls(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+      c.json({ summary: summarizeCalls(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
     .get("/service-map", zValidator("query", TimeQuery), (c) =>
-      c.json(serviceMap(db, DEFAULT_PROJECT_ID, c.req.valid("query")), 200),
+      c.json(serviceMap(db, c.var.projectId, c.req.valid("query")), 200),
     )
     .get("/usual-duration", zValidator("query", OperationQuery), (c) =>
-      c.json(usualDuration(db, DEFAULT_PROJECT_ID, c.req.valid("query")), 200),
+      c.json(usualDuration(db, c.var.projectId, c.req.valid("query")), 200),
     )
     .get("/traces/histogram", zValidator("query", TraceFiltersQuery), (c) =>
-      c.json({ histogram: traceHistogram(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+      c.json({ histogram: traceHistogram(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
     .get("/traces/common", zValidator("query", ComparedTracesQuery), (c) =>
-      c.json(commonAttributes(db, DEFAULT_PROJECT_ID, c.req.valid("query")), 200),
+      c.json(commonAttributes(db, c.var.projectId, c.req.valid("query")), 200),
     )
     .get("/traces", zValidator("query", ListedTracesQuery), (c) =>
-      c.json({ traces: listTraces(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+      c.json({ traces: listTraces(db, c.var.projectId, c.req.valid("query")) }, 200),
     )
     .delete("/data", (c) => {
-      deleteAll(db, DEFAULT_PROJECT_ID);
+      deleteAll(db, c.var.projectId);
       return c.body(null, 204);
     })
     .get("/traces/:traceId/span-count", (c) =>
-      c.json({ spanCount: countSpans(db, DEFAULT_PROJECT_ID, c.req.param("traceId")) }, 200),
+      c.json({ spanCount: countSpans(db, c.var.projectId, c.req.param("traceId")) }, 200),
     )
     .get("/traces/:traceId", (c) => {
-      const spans = getSpans(db, DEFAULT_PROJECT_ID, c.req.param("traceId"));
+      const spans = getSpans(db, c.var.projectId, c.req.param("traceId"));
       if (spans.length > 0) {
         return c.json({ spans }, 200);
       } else {

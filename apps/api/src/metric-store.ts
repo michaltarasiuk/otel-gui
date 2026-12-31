@@ -214,11 +214,16 @@ function readPoints(db: Database, ids: string, { from, to }: { from: number; to:
 export function deleteOldPoints(db: Database, projectId: string, maxPoints: number) {
   db.transaction(() => {
     db.prepare(`
+      WITH own AS (SELECT id FROM metric_series WHERE project_id = @projectId)
       DELETE FROM metric_points
-      WHERE time_unix_nano <= (
-        SELECT time_unix_nano FROM metric_points ORDER BY time_unix_nano DESC LIMIT 1 OFFSET ?
+      WHERE series_id IN own AND time_unix_nano <= (
+        SELECT time_unix_nano
+        FROM metric_points
+        WHERE series_id IN own
+        ORDER BY time_unix_nano DESC
+        LIMIT 1 OFFSET @maxPoints
       )
-    `).run(maxPoints);
+    `).run({ projectId, maxPoints });
     db.prepare(`
       DELETE FROM metric_series
       WHERE project_id = ? AND id NOT IN (SELECT series_id FROM metric_points)

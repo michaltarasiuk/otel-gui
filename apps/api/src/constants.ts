@@ -1,5 +1,8 @@
 export const LOOPBACK_HOST = "127.0.0.1";
 export const OTLP_HTTP_DEFAULT_PORT = 4318;
+export const OTLP_GRPC_DEFAULT_PORT = 4317;
+export const DEFAULT_PROJECT_ID = "local";
+export const PROJECT_HEADER = "x-otel-gui-project";
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;

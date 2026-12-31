@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { OTLP_ADDRESS } from "../lib/api.ts";
+import { ProjectSwitch } from "./project-switch.tsx";
 import { ShortcutsHelp } from "./shortcuts-help.tsx";
 import { SteadyText } from "./steady-text.tsx";
 
@@ -15,7 +16,7 @@ const SECTIONS = [
 type Section = (typeof SECTIONS)[number]["name"];
 
 interface PageProps {
-  section: Section;
+  section?: Section;
   path: ReactNode;
   aside?: ReactNode;
   status: ReactNode;
@@ -29,6 +30,7 @@ export function Page({ section, path, aside, status, children }: PageProps) {
         <Link to="/" className="font-mono font-semibold tracking-tight">
           otel<span className="font-normal text-muted">-gui</span>
         </Link>
+        <ProjectSwitch />
         <span className="h-4 w-px bg-line" />
         <nav aria-label="Main" className="flex gap-0.5">
           {SECTIONS.map(({ name, label, to }) => (
@@ -58,9 +60,9 @@ export function Page({ section, path, aside, status, children }: PageProps) {
 
 export function ReceiverAddress() {
   return (
-    <span>
+    <Link to="/setup" title="How to send data from your app" className="hover:text-ink">
       Receiving on <span className="font-mono text-small">{OTLP_ADDRESS}</span>
-    </span>
+    </Link>
   );
 }
 
@@ -76,8 +78,17 @@ export function Message({ title, children }: { title: string; children: ReactNod
 export function Unreachable() {
   return (
     <Message title="Can't reach the API">
-      Start it with <code className="font-mono">pnpm dev</code>. This page keeps trying.
+      Start otel-gui again with <code className="font-mono">pnpm start</code>. This page keeps
+      trying.
     </Message>
+  );
+}
+
+export function SetupLink() {
+  return (
+    <Link to="/setup" className="underline">
+      How to send data from your app
+    </Link>
   );
 }
 

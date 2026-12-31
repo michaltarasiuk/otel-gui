@@ -4,7 +4,8 @@ import type { InferRequestType } from "hono/client";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AppType } from "./app.ts";
 import { createApp } from "./app.ts";
-import { DEFAULT_PROJECT_ID, deleteOldTraces, openDatabase } from "./db.ts";
+import { deleteOldTraces, openDatabase } from "./db.ts";
+import { DEFAULT_PROJECT_ID } from "./constants.ts";
 import { createSdk, exportSpans } from "./test/otel.ts";
 import { startServer } from "./test/server.ts";
 
