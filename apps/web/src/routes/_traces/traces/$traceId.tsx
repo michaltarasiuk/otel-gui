@@ -69,7 +69,7 @@ function TracePage({ traceId }: { traceId: string }) {
   const name = (summary && formatName(summary.name)) ?? tree?.roots[0]?.label ?? "Trace";
   const startTime = tree?.roots[0]?.span.startTimeUnixNano ?? summary?.startTimeUnixNano;
 
-  const { data: logs = [] } = useQuery(traceLogsQuery(traceId));
+  const { data: logs } = useQuery(traceLogsQuery(traceId));
   const { data: separated } = useQuery(separatedTracesQuery(traceId));
   const { data: spanCount } = useQuery(spanCountQuery(traceId));
   useEffect(() => {
@@ -118,7 +118,7 @@ function TracePage({ traceId }: { traceId: string }) {
           {startTime && <span className="tabular-nums">{formatDateTime(startTime)}</span>}
           <TracePicker label="Compare" traceId={traceId} name={name} />
           {spans && <PinTrace traceId={traceId} />}
-          {spans && <SaveTrace name={name} trace={{ spans, logs }} />}
+          {spans && logs && <SaveTrace name={name} trace={{ spans, logs }} />}
           <nav aria-label="Other traces" className="flex">
             <TraceLink label="Previous trace in the list" icon="chevronUp" trace={previous} />
             <TraceLink label="Next trace in the list" icon="chevronDown" trace={next} />
