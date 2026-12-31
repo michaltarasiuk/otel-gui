@@ -70,7 +70,7 @@ function Status({ traces, isError }: { traces?: TraceSummary[]; isError: boolean
 function TraceTable({ traces }: { traces?: TraceSummary[] }) {
   return (
     <table className="w-full min-w-190 table-fixed [&_tr>:first-child]:ps-3.5 border-separate border-spacing-0 text-left tabular-nums [&_td]:h-7.75 [&_td]:border-b [&_td]:border-grid [&_td]:px-3">
-      <thead className="text-small text-muted [&_th]:sticky [&_th]:top-0 [&_th]:h-7.25 [&_th]:border-b [&_th]:border-line [&_th]:bg-white [&_th]:px-3 [&_th]:font-normal">
+      <thead className="text-small text-muted [&_th]:sticky [&_th]:top-0 [&_th]:z-10 [&_th]:h-7.25 [&_th]:border-b [&_th]:border-line [&_th]:bg-white [&_th]:px-3 [&_th]:font-normal">
         <tr>
           <th className="w-39.5" aria-sort="descending">
             Started ↓
