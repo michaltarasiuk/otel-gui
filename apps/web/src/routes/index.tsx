@@ -4,11 +4,14 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { SkeletonBox } from "skullet/react";
+import { CommonAttributes } from "../components/common-attributes.tsx";
+import { DurationChart } from "../components/duration-chart.tsx";
 import { Icon } from "../components/icon.tsx";
 import { Message, Page } from "../components/page.tsx";
 import { ServiceName } from "../components/service-name.tsx";
 import { TimeHistogram } from "../components/time-histogram.tsx";
 import { TraceListToolbar } from "../components/trace-list-toolbar.tsx";
+import type { DurationSelection } from "../lib/duration-chart.ts";
 import { formatDuration, formatRecentTime, nanosToMillis } from "../lib/format.ts";
 import { traceHistogramQuery, tracesQuery } from "../lib/queries.ts";
 import type { TraceHistogram, TraceList, TraceSummary } from "../lib/queries.ts";
@@ -22,6 +25,7 @@ const OTLP_ADDRESS = `${LOOPBACK_HOST}:${OTLP_HTTP_DEFAULT_PORT}`;
 const EXAMPLE_COMMAND = `telemetrygen traces --otlp-http --otlp-insecure --otlp-endpoint ${OTLP_ADDRESS} --traces 3 --child-spans 4`;
 const SKELETON_NAME_WIDTHS = [90, 60, 75, 105, 85, 115, 95, 80, 110, 70, 88, 64, 100, 78];
 
+const MAX_POINTS = 2000;
 const HISTOGRAM_SERIES = [
   { name: "with errors", className: "bg-error" },
   { name: "without", className: "bg-field" },
@@ -30,6 +34,7 @@ const HISTOGRAM_SERIES = [
 interface PausedPage {
   list?: TraceList;
   histogram?: TraceHistogram | null;
+  points?: TraceList;
 }
 
 function TracesPage() {
@@ -39,13 +44,22 @@ function TracesPage() {
   const { data: liveList, isError } = useQuery(tracesQuery(filters));
   const { data: liveHistogram } = useQuery(traceHistogramQuery(filters));
   const [paused, setPaused] = useState<PausedPage | null>(null);
-  const { list, histogram } = paused ?? { list: liveList, histogram: liveHistogram };
+  const { data: livePoints } = useQuery({
+    ...tracesQuery({ ...filters, sort: undefined, chart: undefined }, MAX_POINTS),
+    enabled: filters.chart === "duration",
+  });
+  const livePage = { list: liveList, histogram: liveHistogram, points: livePoints };
+  const { list, histogram, points } = paused ?? livePage;
+  const [selection, setSelection] = useState<DurationSelection | null>(null);
   const traces = list?.traces;
   const seen = new Set(traces?.map(({ traceId }) => traceId));
   const newCount = liveList?.traces.filter(({ traceId }) => !seen.has(traceId)).length ?? 0;
 
+  useShortcuts(selection ? { Escape: () => setSelection(null) } : {});
+
   function changeFilters(changed: TraceFilters) {
     setPaused(null);
+    setSelection(null);
     setFilters(changed);
     void navigate({ search: changed, replace: true });
   }
@@ -65,11 +79,17 @@ function TracesPage() {
         onFiltersChange={changeFilters}
         isPaused={paused !== null}
         newCount={newCount}
-        onPausedChange={(isPaused) =>
-          setPaused(isPaused ? { list: liveList, histogram: liveHistogram } : null)
-        }
+        onPausedChange={(isPaused) => setPaused(isPaused ? livePage : null)}
       />
-      {histogram ? (
+      {histogram && filters.chart === "duration" ? (
+        <DurationChart
+          traces={points?.traces ?? []}
+          range={[histogram.from, histogram.to]}
+          selection={selection}
+          onSelect={setSelection}
+          onOpen={({ traceId }) => void navigate({ to: "/traces/$traceId", params: { traceId } })}
+        />
+      ) : histogram ? (
         <TimeHistogram
           label="Traces over time"
           range={[histogram.from, histogram.to]}
@@ -83,6 +103,19 @@ function TracesPage() {
         />
       ) : (
         histogram === undefined && <div className="h-18 shrink-0 border-b border-line" />
+      )}
+      {selection && (
+        <CommonAttributes
+          filters={filters}
+          selection={selection}
+          onFilter={(term) =>
+            changeFilters({ ...filters, query: `${filters.query ?? ""} ${term}`.trim() })
+          }
+          onZoom={() =>
+            changeFilters({ ...filters, last: undefined, from: selection.from, to: selection.to })
+          }
+          onClose={() => setSelection(null)}
+        />
       )}
       <main className="min-h-0 flex-1 scroll-pt-7.25 overflow-auto">
         {isError && !traces ? (

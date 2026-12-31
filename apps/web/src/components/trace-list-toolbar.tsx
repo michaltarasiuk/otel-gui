@@ -1,3 +1,4 @@
+import { ToggleGroup } from "@ui-sdk/react/toggle";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import type { TraceFilters } from "../lib/trace-filters.ts";
 import { ClearTraces } from "./clear-traces.tsx";
@@ -54,6 +55,23 @@ export function TraceListToolbar(props: TraceListToolbarProps) {
         />
         ms
       </Field>
+      <Separator />
+      <ToggleGroup
+        aria-label="Chart"
+        deselectable={false}
+        value={[filters.chart ?? "count"]}
+        onValueChange={([chart]) =>
+          onFiltersChange({ ...filters, chart: chart === "duration" ? chart : undefined })
+        }
+        className="flex items-center gap-0.5"
+      >
+        <ToolbarToggle value="count" title="How many traces started over time">
+          Count
+        </ToolbarToggle>
+        <ToolbarToggle value="duration" title="How long each trace took">
+          Duration
+        </ToolbarToggle>
+      </ToggleGroup>
       <span role="status" className="ml-auto text-muted tabular-nums">
         {isPaused && `${newCount} new`}
       </span>

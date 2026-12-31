@@ -3,6 +3,7 @@ import type { Database } from "better-sqlite3";
 import { Hono } from "hono";
 import * as z from "zod";
 import {
+  commonAttributes,
   DEFAULT_PROJECT_ID,
   deleteTraces,
   getSpans,
@@ -26,6 +27,13 @@ const TraceFiltersQuery = z.object({
   to: TimeLimit,
 });
 
+const ComparedTracesQuery = TraceFiltersQuery.extend({
+  startedFrom: z.coerce.number(),
+  startedTo: z.coerce.number(),
+  shortest: z.coerce.number(),
+  longest: z.coerce.number(),
+});
+
 const ListedTracesQuery = TraceFiltersQuery.extend({
   sort: z.enum(["start", "duration", "spans", "errors"]).default("start"),
   limit: z.coerce.number().int().min(1).max(MAX_LISTED_TRACES).default(100),
@@ -40,6 +48,9 @@ export function createApp(db: Database) {
     .get("/services", (c) => c.json({ services: listServices(db, DEFAULT_PROJECT_ID) }, 200))
     .get("/traces/histogram", zValidator("query", TraceFiltersQuery), (c) =>
       c.json({ histogram: traceHistogram(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
+    )
+    .get("/traces/common", zValidator("query", ComparedTracesQuery), (c) =>
+      c.json(commonAttributes(db, DEFAULT_PROJECT_ID, c.req.valid("query")), 200),
     )
     .get("/traces", zValidator("query", ListedTracesQuery), (c) =>
       c.json({ traces: listTraces(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),

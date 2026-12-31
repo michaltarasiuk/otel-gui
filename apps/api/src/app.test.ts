@@ -301,6 +301,36 @@ describe("histogram", () => {
   });
 });
 
+it("finds what slow traces have in common", async () => {
+  const { tracer, finishedSpans } = createSdk();
+  for (let second = 1; second <= 4; second++) {
+    const isSlow = second > 2;
+    const attributes = { region: isSlow ? "eu" : "us", cached: false };
+    tracer
+      .startSpan("GET /", { startTime: [second, 0], attributes })
+      .end([second, isSlow ? 900_000_000 : 1_000_000]);
+  }
+  await exportSpans("protobuf", url, await finishedSpans());
+
+  const res = await api.traces.common.$get({
+    query: { startedFrom: "0", startedTo: "10000", shortest: "500", longest: "1000" },
+  });
+
+  expect(await res.json()).toEqual({
+    selected: 2,
+    others: 2,
+    attributes: [{ key: "region", value: "eu", selected: 1, others: 0 }],
+  });
+});
+
+it("compares nothing when no trace is selected", async () => {
+  const res = await api.traces.common.$get({
+    query: { startedFrom: "0", startedTo: "1", shortest: "0", longest: "1" },
+  });
+
+  expect(await res.json()).toEqual({ selected: 0, others: 0, attributes: [] });
+});
+
 it("lists services in the order they arrived", async () => {
   for (const service of ["web", "checkout", "web"]) {
     const { tracer, finishedSpans } = createSdk(service);

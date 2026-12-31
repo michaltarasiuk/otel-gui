@@ -10,6 +10,7 @@ export interface TraceFilters extends TimeWindow {
   errors?: boolean;
   longerThan?: number;
   sort?: TraceSort;
+  chart?: "duration";
 }
 
 export const NO_FILTERS: TraceFilters = {
@@ -31,9 +32,12 @@ export function parseTraceFilters(search: Record<string, unknown>) {
   }
   const sort = SORTS.find((name) => name === search.sort);
   if (sort) filters.sort = sort;
+  if (search.chart === "duration") filters.chart = "duration";
   return filters;
 }
 
 export function isFiltering(filters: TraceFilters) {
-  return Object.entries(filters).some(([name, value]) => name !== "sort" && value !== undefined);
+  return Object.entries(filters).some(
+    ([name, value]) => name !== "sort" && name !== "chart" && value !== undefined,
+  );
 }

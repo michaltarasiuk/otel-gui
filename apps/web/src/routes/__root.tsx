@@ -7,7 +7,7 @@ export const Route = createRootRoute({
   validateSearch: parseTraceFilters,
   search: {
     middlewares: [
-      retainSearchParams(["query", "errors", "longerThan", "sort", "last", "from", "to"]),
+      retainSearchParams(["query", "errors", "longerThan", "sort", "chart", "last", "from", "to"]),
     ],
   },
   loader: () => loadServices().catch(noop),

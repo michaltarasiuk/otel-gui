@@ -2,6 +2,7 @@ import { hashKey, keepPreviousData, queryOptions } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
 import type { InferResponseType } from "hono/client";
 import { api } from "./api.ts";
+import type { DurationSelection } from "./duration-chart.ts";
 import { rememberServices } from "./services.ts";
 import { timeLimits } from "./time-window.ts";
 import type { TraceFilters } from "./trace-filters.ts";
@@ -33,11 +34,35 @@ export function tracesQuery(filters: TraceFilters, limit?: number) {
 }
 
 export function traceHistogramQuery(filters: TraceFilters) {
-  return liveQuery(["traces", "histogram", { ...filters, sort: undefined }], async () => {
-    const res = await api.traces.histogram.$get({ query: filterParameters(filters) });
-    if (!res.ok) throw new Error(`API responded with ${res.status}`);
-    const { histogram } = await res.json();
-    return histogram;
+  return liveQuery(
+    ["traces", "histogram", { ...filters, sort: undefined, chart: undefined }],
+    async () => {
+      const res = await api.traces.histogram.$get({ query: filterParameters(filters) });
+      if (!res.ok) throw new Error(`API responded with ${res.status}`);
+      const { histogram } = await res.json();
+      return histogram;
+    },
+  );
+}
+
+export function commonAttributesQuery(filters: TraceFilters, selection: DurationSelection) {
+  const { from, to, shortest, longest } = selection;
+  return queryOptions({
+    queryKey: ["traces", "common", { ...filters, sort: undefined, chart: undefined }, selection],
+    queryFn: async () => {
+      const res = await api.traces.common.$get({
+        query: {
+          ...filterParameters(filters),
+          startedFrom: String(from),
+          startedTo: String(to),
+          shortest: String(shortest),
+          longest: String(longest),
+        },
+      });
+      if (!res.ok) throw new Error(`API responded with ${res.status}`);
+      return await res.json();
+    },
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -56,12 +81,12 @@ function liveQuery<Data>(queryKey: QueryKey, load: () => Promise<Data>) {
   });
 }
 
-function filterParameters({ query, errors, longerThan, ...window }: TraceFilters) {
+function filterParameters({ query, errors, longerThan, last, from, to }: TraceFilters) {
   return {
     query,
     errors: errors?.toString(),
     longerThan: longerThan?.toString(),
-    ...timeLimits(window),
+    ...timeLimits({ last, from, to }),
   };
 }
 

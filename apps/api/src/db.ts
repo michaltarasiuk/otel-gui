@@ -6,6 +6,9 @@ import type { SpanRow } from "./otlp.ts";
 import { parseQuery } from "./search-query.ts";
 
 export const DEFAULT_PROJECT_ID = "local";
+const MAX_COMPARED_TRACES = 500;
+const MAX_COMMON_ATTRIBUTES = 15;
+const MIN_SHARE_DIFFERENCE = 0.2;
 const TRACE_ORDER = {
   start: "start_time DESC",
   duration: "end_time - start_time DESC, start_time DESC",
@@ -31,6 +34,22 @@ export interface TraceFilters {
 interface ListedTraces extends TraceFilters {
   sort: keyof typeof TRACE_ORDER;
   limit: number;
+}
+
+interface ComparedTraces extends TraceFilters {
+  startedFrom: number;
+  startedTo: number;
+  shortest: number;
+  longest: number;
+}
+
+interface CommonAttribute {
+  key: string | null;
+  value: string | null;
+  selected: bigint;
+  others: bigint;
+  totalSelected: bigint | null;
+  totalOthers: bigint | null;
 }
 
 interface TraceSummary {
@@ -186,6 +205,90 @@ export function traceHistogram(db: Database.Database, projectId: string, filters
       traces: Number(traces),
       failed: Number(failed),
     })),
+  };
+}
+
+export function commonAttributes(
+  db: Database.Database,
+  projectId: string,
+  { startedFrom, startedTo, shortest, longest, ...filters }: ComparedTraces,
+) {
+  const { sql, parameters } = matchingTraces(projectId, filters);
+  const rows = db
+    .prepare<Record<string, unknown>, CommonAttribute>(
+      `WITH matching AS MATERIALIZED (${sql}),
+      flagged AS (
+        SELECT
+          trace_id,
+          start_time,
+          start_time BETWEEN @startedFrom * 1000000 AND @startedTo * 1000000
+            AND end_time - start_time BETWEEN @shortest * 1000000 AND @longest * 1000000
+            AS is_selected
+        FROM matching
+      ),
+      ranked AS (
+        SELECT
+          trace_id,
+          is_selected,
+          row_number() OVER (PARTITION BY is_selected ORDER BY start_time DESC) AS position
+        FROM flagged
+      ),
+      compared AS MATERIALIZED (
+        SELECT trace_id, is_selected FROM ranked WHERE position <= @limit
+      ),
+      traits AS (
+        SELECT trace_id, is_selected, 'span' AS key, name AS value
+        FROM compared JOIN spans USING (trace_id)
+        WHERE project_id = @projectId
+        ${["attributes", "resource_attributes"]
+          .map(
+            (column) => `
+            UNION ALL
+            SELECT trace_id, is_selected, attribute.value ->> 'key', ${ATTRIBUTE_TEXT}
+            FROM compared JOIN spans USING (trace_id),
+              json_each(${column}) AS attribute,
+              json_each(attribute.value, '$.value') AS content
+            WHERE project_id = @projectId AND content.key NOT IN ('arrayValue', 'kvlistValue')`,
+          )
+          .join("\n")}
+      ),
+      totals AS (
+        SELECT sum(is_selected) AS selected, sum(NOT is_selected) AS others FROM compared
+      )
+      SELECT
+        key,
+        value,
+        count(DISTINCT CASE WHEN is_selected THEN trace_id END) AS selected,
+        count(DISTINCT CASE WHEN NOT is_selected THEN trace_id END) AS others,
+        totals.selected AS totalSelected,
+        totals.others AS totalOthers
+      FROM totals LEFT JOIN traits
+      GROUP BY key, value`,
+    )
+    .all({
+      ...parameters,
+      startedFrom,
+      startedTo,
+      shortest,
+      longest,
+      limit: MAX_COMPARED_TRACES,
+    });
+
+  const totalSelected = Number(rows[0]?.totalSelected ?? 0);
+  const totalOthers = Number(rows[0]?.totalOthers ?? 0);
+  return {
+    selected: totalSelected,
+    others: totalOthers,
+    attributes: rows
+      .map(({ key, value, selected, others }) => ({
+        key: key ?? "",
+        value: value ?? "",
+        selected: Number(selected) / Math.max(totalSelected, 1),
+        others: Number(others) / Math.max(totalOthers, 1),
+      }))
+      .filter(({ selected, others }) => selected - others >= MIN_SHARE_DIFFERENCE)
+      .toSorted((a, b) => b.selected - b.others - (a.selected - a.others))
+      .slice(0, MAX_COMMON_ATTRIBUTES),
   };
 }
 

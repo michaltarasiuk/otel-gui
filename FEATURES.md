@@ -20,8 +20,8 @@
 - [x] Filters: with errors, longer than a given time
 - [x] Filters stay in the address and when moving between traces
 - [x] Live histogram: traces over time with errors in red, drag to pick a time range
-- [ ] Scatter plot of durations, click a dot to open its trace
-- [ ] What slow traces have in common
+- [x] Scatter plot of durations, click a dot to open its trace
+- [x] What slow traces have in common
 - [x] Sort by start, duration, spans or errors
 - [x] Search by attribute, such as `http.response.status_code=500`
 - [x] Click an attribute value to filter by it

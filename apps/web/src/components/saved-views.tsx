@@ -42,7 +42,12 @@ export function SavedViews({ filters, onFiltersChange }: SavedViewsProps) {
               <button
                 type="button"
                 onClick={() => {
-                  onFiltersChange({ ...NO_FILTERS, sort: undefined, ...view.filters });
+                  onFiltersChange({
+                    ...NO_FILTERS,
+                    sort: undefined,
+                    chart: undefined,
+                    ...view.filters,
+                  });
                   setOpen(false);
                 }}
                 className="min-w-0 flex-1 cursor-default truncate px-1 py-1 text-left"
