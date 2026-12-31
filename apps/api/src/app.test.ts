@@ -211,6 +211,18 @@ it("hides spans that another project sent for the same trace", async () => {
   expect(await detail.json()).toMatchObject({ spans: [{ name: "parent" }] });
 });
 
+it("lists services in the order they arrived", async () => {
+  for (const service of ["web", "checkout", "web"]) {
+    const { tracer, finishedSpans } = createSdk(service);
+    tracer.startSpan("span").end();
+    await exportSpans("protobuf", url, await finishedSpans());
+  }
+
+  const res = await api.services.$get();
+
+  expect(await res.json()).toEqual({ services: ["web", "checkout"] });
+});
+
 it("deletes every trace", async () => {
   const { tracer, finishedSpans } = createSdk();
   tracer.startSpan("span").end();

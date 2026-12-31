@@ -2,7 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import type { Database } from "better-sqlite3";
 import { Hono } from "hono";
 import * as z from "zod";
-import { DEFAULT_PROJECT_ID, deleteTraces, getSpans, listTraces } from "./db.ts";
+import { DEFAULT_PROJECT_ID, deleteTraces, getSpans, listServices, listTraces } from "./db.ts";
 import { requireLocalHost } from "./middleware.ts";
 
 export type AppType = ReturnType<typeof createApp>;
@@ -19,6 +19,7 @@ export function createApp(db: Database) {
     .basePath("/api")
     .use(requireLocalHost)
     .get("/health", (c) => c.json({ status: "ok" }, 200))
+    .get("/services", (c) => c.json({ services: listServices(db, DEFAULT_PROJECT_ID) }, 200))
     .get("/traces", zValidator("query", TraceFiltersQuery), (c) =>
       c.json({ traces: listTraces(db, DEFAULT_PROJECT_ID, c.req.valid("query")) }, 200),
     )

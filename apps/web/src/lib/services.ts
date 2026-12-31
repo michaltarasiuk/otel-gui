@@ -1,7 +1,16 @@
+import { api } from "./api.ts";
+
 const COLORS = ["blue", "green", "orange", "violet", "yellow"];
 const HASH_MULTIPLIER = 21;
 
 const slots = new Map<string, number>();
+
+export async function loadServices() {
+  const res = await api.services.$get();
+  if (!res.ok) throw new Error(`API responded with ${res.status}`);
+  const { services } = await res.json();
+  rememberServices(services);
+}
 
 export function rememberServices(services: string[]) {
   for (const service of services) {

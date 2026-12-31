@@ -186,6 +186,15 @@ export function deleteOldTraces(db: Database.Database, projectId: string, maxSpa
   `).run({ projectId, maxSpans });
 }
 
+export function listServices(db: Database.Database, projectId: string) {
+  return db
+    .prepare<[string], string>(
+      "SELECT service FROM spans WHERE project_id = ? GROUP BY service ORDER BY min(rowid)",
+    )
+    .pluck()
+    .all(projectId);
+}
+
 export function getSpans(db: Database.Database, projectId: string, traceId: string) {
   const spans = db.prepare<{ projectId: string; traceId: string }, StoredSpan>(`
     SELECT

@@ -10,10 +10,10 @@ import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 
 export const EXPORTERS = { json: JsonExporter, protobuf: ProtobufExporter };
 
-export function createSdk() {
+export function createSdk(service = "my-service") {
   const exporter = new InMemorySpanExporter();
   const provider = new TracerProvider({
-    resource: resourceFromAttributes({ "service.name": "my-service" }),
+    resource: resourceFromAttributes({ "service.name": service }),
     spanProcessors: [new SimpleSpanProcessor({ exporter })],
   });
 
