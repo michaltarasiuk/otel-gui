@@ -167,7 +167,7 @@ export function TraceWaterfall({
                 <WaterfallTick
                   key={time}
                   time={time}
-                  className="absolute start-(--waterfall-tick) ps-1.25 leading-6.5 whitespace-nowrap"
+                  className="absolute inset-s-(--waterfall-tick) ps-1.25 leading-6.5 whitespace-nowrap"
                 >
                   {time < lastLabelAt ? label : <span />}
                 </WaterfallTick>
@@ -180,7 +180,7 @@ export function TraceWaterfall({
             <WaterfallTick
               key={time}
               time={time}
-              className="absolute inset-y-0 start-(--waterfall-tick) w-px"
+              className="absolute inset-y-0 inset-s-(--waterfall-tick) w-px"
             >
               <div className="h-full bg-grid" />
             </WaterfallTick>
