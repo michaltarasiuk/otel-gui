@@ -2,10 +2,19 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { create, createRegistry, fromBinary, toBinary, toJson } from "@bufbuild/protobuf";
+import type { MessageInitShape } from "@bufbuild/protobuf";
 import { ROOT_CONTEXT, SpanStatusCode, trace } from "@opentelemetry/api";
 import type { Span, Tracer } from "@opentelemetry/api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { openDatabase } from "./db.ts";
+import { BadRequestSchema } from "./gen/google/rpc/error_details_pb.js";
+import { StatusSchema } from "./gen/google/rpc/status_pb.js";
+import {
+  ExportTraceServiceRequestSchema,
+  ExportTraceServiceResponseSchema,
+} from "./gen/opentelemetry/proto/collector/trace/v1/trace_service_pb.js";
+import type { SpanSchema } from "./gen/opentelemetry/proto/trace/v1/trace_pb.js";
 import { createSdk, exportSpans } from "./test/otel.ts";
 import { startServer } from "./test/server.ts";
 import { createTracesApp } from "./traces.ts";
@@ -170,6 +179,16 @@ function post(body: RequestInit["body"], headers = {}, maxBodyBytes?: number) {
   });
 }
 
+async function postProtobuf(...spans: MessageInitShape<typeof SpanSchema>[]) {
+  const request = create(ExportTraceServiceRequestSchema, {
+    resourceSpans: [{ scopeSpans: [{ spans }] }],
+  });
+  const res = await post(toBinary(ExportTraceServiceRequestSchema, request), {
+    "content-type": "application/x-protobuf",
+  });
+  return { status: res.status, body: new Uint8Array(await res.arrayBuffer()) };
+}
+
 describe("requests the SDK never sends", () => {
   it("accepts an empty request", async () => {
     const res = await post("{}");
@@ -212,8 +231,16 @@ describe("requests the SDK never sends", () => {
     expect(res.status).toBe(200);
   });
 
-  it("rejects a span without a start time", async () => {
-    const res = await post(withSpans({ ...VALID_SPAN, startTimeUnixNano: undefined }));
+  it("treats an empty service name as missing", async () => {
+    const resource = { attributes: [{ key: "service.name", value: { stringValue: "" } }] };
+    const scopeSpans = [{ spans: [VALID_SPAN] }];
+    await post(JSON.stringify({ resourceSpans: [{ resource, scopeSpans }] }));
+
+    expect(storedSpans()).toMatchObject([{ service: "unknown_service" }]);
+  });
+
+  it.each(["startTimeUnixNano", "endTimeUnixNano"])("rejects a span without %s", async (field) => {
+    const res = await post(withSpans({ ...VALID_SPAN, [field]: undefined }));
     expect(res.status).toBe(400);
   });
 
@@ -291,6 +318,40 @@ describe("requests the SDK never sends", () => {
     expect(rejected.status).toBe(400);
     expect(rejected.headers.get("content-type")).toBe("application/x-protobuf");
     expect(await rejected.text()).toContain("Cannot decode the request");
+  });
+
+  it("reports rejected spans in protobuf", async () => {
+    const valid = {
+      traceId: new Uint8Array(16).fill(1),
+      spanId: new Uint8Array(8).fill(1),
+      startTimeUnixNano: 1n,
+      endTimeUnixNano: 2n,
+    };
+    const invalid = { ...valid, spanId: new Uint8Array() };
+
+    const partial = await postProtobuf(valid, invalid);
+    expect(partial.status).toBe(200);
+    expect(fromBinary(ExportTraceServiceResponseSchema, partial.body)).toMatchObject({
+      partialSuccess: { rejectedSpans: 1n },
+    });
+
+    const rejected = await postProtobuf(invalid);
+    expect(rejected.status).toBe(400);
+    const status = fromBinary(StatusSchema, rejected.body);
+    const registry = createRegistry(BadRequestSchema);
+    expect(toJson(StatusSchema, status, { registry })).toMatchObject({
+      details: [{ fieldViolations: [{ field: "resourceSpans[0].scopeSpans[0].spans[0].spanId" }] }],
+    });
+  });
+
+  it("reports an unexpected error with 500", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    db.close();
+
+    const res = await post(withSpans(VALID_SPAN));
+    consoleError.mockRestore();
+
+    expect(res.status).toBe(500);
   });
 
   it("limits the body size before and after decompression", async () => {

@@ -135,6 +135,22 @@ it("returns 404 for an unknown trace", async () => {
   expect(res.status).toBe(404);
 });
 
+it("hides spans that another project sent for the same trace", async () => {
+  const { tracer, finishedSpans } = createSdk();
+  const parent = tracer.startSpan("parent");
+  tracer.startSpan("child", {}, trace.setSpan(ROOT_CONTEXT, parent)).end();
+  parent.end();
+  await exportSpans("protobuf", url, await finishedSpans());
+  db.exec("UPDATE spans SET project_id = 'other' WHERE name = 'child'");
+
+  const { traceId } = parent.spanContext();
+  const list = await api.traces.$get();
+  const detail = await api.traces[":traceId"].$get({ param: { traceId } });
+
+  expect(await list.json()).toMatchObject({ traces: [{ name: "parent", spanCount: 1 }] });
+  expect(await detail.json()).toMatchObject({ spans: [{ name: "parent" }] });
+});
+
 it("refuses requests addressed to another host", async () => {
   const res = await createApp(db).request("http://example.com/api/traces");
   expect(res.status).toBe(403);
