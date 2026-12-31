@@ -1,0 +1,43 @@
+const NANOS_PER_MILLI = 1_000_000;
+const UNITS = [
+  { name: "s", milliseconds: 1000 },
+  { name: "ms", milliseconds: 1 },
+  { name: "µs", milliseconds: 0.001 },
+];
+const TIME: Intl.DateTimeFormatOptions = {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  fractionalSecondDigits: 3,
+  hourCycle: "h23",
+};
+const TIME_FORMAT = new Intl.DateTimeFormat("en", TIME);
+const DATE_TIME_FORMAT = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", ...TIME });
+
+export function nanosToMillis(nanos: string | bigint) {
+  return Number(nanos) / NANOS_PER_MILLI;
+}
+
+export function formatDuration(milliseconds: number) {
+  const totalSeconds = Math.round(milliseconds / 1000);
+  if (totalSeconds >= 60) return `${Math.floor(totalSeconds / 60)} min ${totalSeconds % 60} s`;
+
+  // Round first, so 999.9 µs becomes 1.00 ms and not 1000 µs.
+  const rounded = Number(milliseconds.toPrecision(3));
+  const unit = UNITS.find((candidate) => rounded >= candidate.milliseconds);
+  if (unit) {
+    return `${(rounded / unit.milliseconds).toPrecision(3)} ${unit.name}`;
+  } else {
+    return `${Math.round(milliseconds * NANOS_PER_MILLI)} ns`;
+  }
+}
+
+export function formatDateTime(unixNano: string) {
+  return DATE_TIME_FORMAT.format(nanosToMillis(unixNano));
+}
+
+export function formatRecentTime(unixNano: string, now = new Date()) {
+  const date = new Date(nanosToMillis(unixNano));
+  const isToday = date.toDateString() === now.toDateString();
+  return (isToday ? TIME_FORMAT : DATE_TIME_FORMAT).format(date);
+}

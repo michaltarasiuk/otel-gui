@@ -1,1 +1,66 @@
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss";
+
+@theme {
+  --text-ui: 13px;
+  --text-ui--line-height: 18px;
+  --text-small: 12px;
+  --text-small--line-height: 16px;
+
+  --color-ink: #26242e;
+  --color-muted: #66626f;
+  --color-line: #e2dfd9;
+  --color-grid: #efede8;
+  --color-chrome: #faf9f7;
+  --color-hover: #f4f2ee;
+  --color-selected: #eceaf8;
+  --color-focus: #6a5cc8;
+
+  --color-error: #cf3560;
+  --color-error-ink: #a81f46;
+}
+
+@layer base {
+  :root {
+    --skullet-base: #ebe8e3;
+    --skullet-highlight: #f8f6f3;
+    --skullet-radius: 2px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+}
+
+@layer components {
+  /* Fast loads never flash a skeleton. */
+  .appear-late {
+    animation: appear 150ms 150ms both;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .service-violet {
+    --service: #7c6fd6;
+    --service-soft: #e4e0fa;
+  }
+  .service-green {
+    --service: #2f9e7d;
+    --service-soft: #d3eee3;
+  }
+  .service-orange {
+    --service: #d9763d;
+    --service-soft: #fce3d3;
+  }
+  .service-blue {
+    --service: #3b8fd1;
+    --service-soft: #d8eaf9;
+  }
+  .service-yellow {
+    --service: #b08a00;
+    --service-soft: #f7ebbd;
+  }
+}

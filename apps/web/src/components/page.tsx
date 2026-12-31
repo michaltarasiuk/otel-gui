@@ -1,0 +1,28 @@
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+
+interface PageProps {
+  path: ReactNode;
+  aside?: ReactNode;
+  status: ReactNode;
+  children: ReactNode;
+}
+
+export function Page({ path, aside, status, children }: PageProps) {
+  return (
+    <div className="flex h-dvh flex-col bg-white text-ui text-ink">
+      <header className="flex min-h-10.5 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 border-b border-line bg-chrome px-3 py-1">
+        <Link to="/" className="font-mono font-semibold tracking-tight">
+          otel<span className="font-normal text-muted">-gui</span>
+        </Link>
+        <span className="h-4 w-px bg-line" />
+        {path}
+        <div className="ml-auto flex items-center gap-3 text-muted">{aside}</div>
+      </header>
+      {children}
+      <footer className="flex min-h-6.5 shrink-0 flex-wrap items-center gap-x-4 gap-y-0.5 border-t border-line bg-chrome px-3 py-0.5 text-small text-muted">
+        {status}
+      </footer>
+    </div>
+  );
+}
