@@ -15,7 +15,7 @@ export interface MetricFilters {
   to?: number;
 }
 
-export interface MetricPoint {
+interface MetricPoint {
   time: number;
   value: number | null;
   average: number | null;

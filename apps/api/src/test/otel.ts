@@ -19,9 +19,9 @@ import {
 } from "@opentelemetry/sdk-trace";
 import type { ReadableSpan } from "@opentelemetry/sdk-trace";
 
-export const EXPORTERS = { json: JsonExporter, protobuf: ProtobufExporter };
-export const METRIC_EXPORTERS = { json: JsonMetricExporter, protobuf: ProtobufMetricExporter };
-export const LOG_EXPORTERS = { json: JsonLogExporter, protobuf: ProtobufLogExporter };
+const EXPORTERS = { json: JsonExporter, protobuf: ProtobufExporter };
+const METRIC_EXPORTERS = { json: JsonMetricExporter, protobuf: ProtobufMetricExporter };
+const LOG_EXPORTERS = { json: JsonLogExporter, protobuf: ProtobufLogExporter };
 
 export function createSdk(service = "my-service", version?: string) {
   const exporter = new InMemorySpanExporter();

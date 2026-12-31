@@ -12,7 +12,7 @@ interface StoredEdge {
 }
 
 export const IS_DATABASE_CALL = `instr(attributes, '"key":"db.system') > 0`;
-export const DATABASE_SYSTEM = `coalesce(
+const DATABASE_SYSTEM = `coalesce(
   attribute_text(attributes, 'db.system.name'), attribute_text(attributes, 'db.system')
 )`;
 

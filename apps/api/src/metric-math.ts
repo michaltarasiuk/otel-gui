@@ -1,4 +1,4 @@
-export interface Buckets {
+interface Buckets {
   bounds: number[];
   counts: number[];
 }

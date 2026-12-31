@@ -20,7 +20,7 @@ export interface SpanNode {
   hasMissingParent: boolean;
 }
 
-export interface SpanEventMark {
+interface SpanEventMark {
   name: string;
   time: number;
 }

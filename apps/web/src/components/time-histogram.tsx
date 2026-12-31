@@ -6,7 +6,7 @@ import { clockTicks, formatClock } from "#/lib/time-axis.ts";
 import { sum } from "#/lib/timeline.ts";
 import type { TimelineBucket } from "#/lib/timeline.ts";
 
-export interface HistogramSeries {
+interface HistogramSeries {
   name: string;
   className: string;
 }

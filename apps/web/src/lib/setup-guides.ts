@@ -1,6 +1,6 @@
 import { DEFAULT_PROJECT_ID, PROJECT_HEADER } from "@otel-gui/api/constants";
 
-export interface SetupGuide {
+interface SetupGuide {
   label: string;
   steps: SetupStep[];
 }

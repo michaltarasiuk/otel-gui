@@ -1,4 +1,4 @@
-export interface CodeLocation {
+interface CodeLocation {
   path: string;
   line: string;
   column: string;
