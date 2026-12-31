@@ -240,7 +240,7 @@ export function traceLogsQuery(traceId: string) {
     const res = await api.logs.$get({ query: { traceId, limit: MAX_TRACE_LOGS } });
     if (!res.ok) throw new Error(`API responded with ${res.status}`);
     const { logs } = await res.json();
-    return logs.reverse();
+    return logs.toReversed();
   });
 }
 

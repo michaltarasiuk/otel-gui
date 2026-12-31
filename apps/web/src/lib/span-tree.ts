@@ -49,7 +49,7 @@ export function buildSpanTree(spans: Span[]): SpanTree {
   const groups = groupChildren(sorted);
 
   return {
-    roots: roots.sort((a, b) => a.start - b.start),
+    roots: roots.toSorted((a, b) => a.start - b.start),
     criticalPath: critical,
     nodes,
     groups,

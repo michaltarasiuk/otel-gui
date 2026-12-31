@@ -19,7 +19,7 @@ export function flameBars(roots: SpanNode[]) {
     rowOf.set(node.value, row);
     bars.push({ node, row });
   }
-  return bars.sort((a, b) => a.node.start - b.node.start);
+  return bars.toSorted((a, b) => a.node.start - b.node.start);
 }
 
 function insert(row: SpanNode[], node: SpanNode) {

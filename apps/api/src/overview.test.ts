@@ -208,7 +208,7 @@ it("puts the same database query in one row", async () => {
   if (!res.ok) throw new Error(`API responded with ${res.status}`);
   const { found } = await res.json();
 
-  expect(found?.queries.sort((a, b) => b.count - a.count)).toMatchObject([
+  expect(found?.queries.toSorted((a, b) => b.count - a.count)).toMatchObject([
     {
       text: "SELECT * FROM users WHERE id = ?",
       system: "postgresql",

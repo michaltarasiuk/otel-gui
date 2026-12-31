@@ -110,7 +110,7 @@ function columnsOf(ids: string[], edges: Edge[]) {
   }
 
   const columnOf = new Map<string, number>();
-  for (const id of finished.reverse()) {
+  for (const id of finished.toReversed()) {
     const column = columnOf.get(id) ?? 0;
     columnOf.set(id, column);
     for (const target of forward.get(id) ?? []) {
