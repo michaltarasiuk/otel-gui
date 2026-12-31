@@ -17,7 +17,7 @@ export function IconButton({ icon, label, onClick }: IconButtonProps) {
       aria-label={label}
       title={label}
       onClick={onClick}
-      className="flex size-6.5 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-ink"
+      className="flex size-6.5 shrink-0 items-center justify-center rounded-md text-muted hover:bg-ink/6 hover:text-ink"
     >
       <Icon name={icon} />
     </button>
