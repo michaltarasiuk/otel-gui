@@ -43,16 +43,18 @@ async function check(limits: z.infer<typeof Limits>) {
     return;
   }
 
+  const link = options.project && `?project=${encodeURIComponent(options.project)}`;
   const { results } = await res.json();
-  for (const { operation, service, calls, broken } of results) {
+  for (const { operation, service, calls, isCut, broken } of results) {
     const isMet = calls > 0 && broken.length === 0;
     const name = service === undefined ? operation : `${operation} in ${service}`;
     console.log(`${isMet ? "ok  " : "FAIL"} ${name}, ${calls} ${calls === 1 ? "call" : "calls"}`);
+    if (isCut) console.log("     Older calls were not checked.");
     if (calls === 0) console.log("     It never ran, so there is nothing to check.");
     for (const { measure, max, value, traceId } of broken) {
       const unit = measure === "duration" ? "ms" : measure;
       console.log(`     ${Math.ceil(value)} ${unit}, the limit is ${max}`);
-      console.log(`     ${options.url}/traces/${traceId}`);
+      console.log(`     ${options.url}/traces/${traceId}${link}`);
     }
   }
   if (results.some(({ calls, broken }) => calls === 0 || broken.length > 0)) {

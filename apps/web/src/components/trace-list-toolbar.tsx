@@ -28,7 +28,7 @@ export function TraceListToolbar(props: TraceListToolbarProps) {
     <Toolbar>
       <SearchField
         label="Find traces"
-        placeholder="Find by name, service or key=value"
+        placeholder="Name, service or key=value"
         value={query}
         onValueChange={(value) => onFiltersChange({ ...filters, query: value || undefined })}
         onEnter={(input) => input.blur()}

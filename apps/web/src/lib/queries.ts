@@ -166,6 +166,17 @@ export function versionsQuery({ last, from, to }: TimeWindow, service: string) {
   });
 }
 
+export function healthQuery() {
+  return queryOptions({
+    queryKey: ["health"],
+    queryFn: async () => {
+      const res = await api.health.$get();
+      if (!res.ok) throw new Error(`API responded with ${res.status}`);
+      return res.json();
+    },
+  });
+}
+
 export function projectsQuery() {
   return queryOptions({
     queryKey: ["projects"],

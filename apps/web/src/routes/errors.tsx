@@ -68,7 +68,7 @@ function ErrorsPage() {
       <Toolbar>
         <SearchField
           label="Find errors"
-          placeholder="Find by message, type or service"
+          placeholder="Message, type or service"
           value={query}
           onValueChange={(value) => changeFilters({ ...filters, query: value || undefined })}
           onEnter={(input) => input.blur()}

@@ -60,6 +60,10 @@ export function VersionComparison({ versions, before, after, onChange }: Version
   );
 }
 
+function byVersion(first: string, second: string) {
+  return first.localeCompare(second, "en", { numeric: true });
+}
+
 function operationsOf(versions: ServiceVersion[], name: string) {
   const operations = versions.find(({ version }) => version === name)?.operations ?? [];
   return new Map(operations.map((operation) => [operation.name, operation]));
@@ -73,6 +77,7 @@ interface VersionSelectProps {
 }
 
 function VersionSelect({ label, versions, value, onChange }: VersionSelectProps) {
+  const names = new Set([value, ...versions.map(({ version }) => version)]);
   return (
     <Field>
       {label}
@@ -81,7 +86,7 @@ function VersionSelect({ label, versions, value, onChange }: VersionSelectProps)
         onChange={(event) => onChange(event.target.value)}
         className="max-w-36 bg-transparent text-ink outline-none"
       >
-        {versions.map(({ version }) => (
+        {[...names].toSorted(byVersion).map((version) => (
           <option key={version}>{version}</option>
         ))}
       </select>
@@ -130,7 +135,9 @@ function Change({ before, after }: { before?: number; after?: number }) {
   if (after === undefined) return <span className="text-muted">not called</span>;
   if (before === undefined) return `${formatDuration(after)} new`;
 
-  const change = before === 0 ? 0 : after / before - 1;
+  if (before === 0) return formatDuration(after);
+
+  const change = after / before - 1;
   const isSmall = Math.abs(change) < SMALL_CHANGE;
   return (
     <span title={`${formatDuration(before)} before`}>

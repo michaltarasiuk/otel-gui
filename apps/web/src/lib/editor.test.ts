@@ -15,6 +15,12 @@ test("finds the file in frames of different languages", () => {
     line: "12",
     column: "1",
   });
+  expect(findLocation("    at load (/Users/me/My App/src/x.ts:3:4)")?.path).toBe(
+    "/Users/me/My App/src/x.ts",
+  );
+  expect(findLocation("    at /Users/me/My App/src/x.ts:3:4")?.path).toBe(
+    "/Users/me/My App/src/x.ts",
+  );
   expect(findLocation("\t/app/main.go:33 +0x1d")?.line).toBe("33");
   expect(findLocation("at C:\\shop\\app.cs:7")?.path).toBe("C:\\shop\\app.cs");
 });

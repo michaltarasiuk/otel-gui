@@ -20,6 +20,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { formatDuration, formatName, formatRecentTime, nanosToMillis } from "../lib/format.ts";
 import { currentProject, openProject } from "../lib/projects.ts";
+import { NO_FILTERS } from "../lib/trace-filters.ts";
 import { logsQuery, metricsQuery, projectsQuery, tracesQuery } from "../lib/queries.ts";
 import { useSettled } from "../lib/settled.ts";
 import { Icon } from "./icon.tsx";
@@ -137,7 +138,9 @@ function Menu({ onClose }: { onClose: () => void }) {
             <Item
               value="all traces"
               label="All matching traces"
-              onSelect={() => run(() => navigate({ to: "/", search: { query: typed } }))}
+              onSelect={() =>
+                run(() => navigate({ to: "/", search: { ...NO_FILTERS, query: typed } }))
+              }
             />
           )}
         </Group>

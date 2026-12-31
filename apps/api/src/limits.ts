@@ -4,7 +4,7 @@ import { IS_ENTRY } from "./calls.ts";
 import { NANOS_PER_MILLI } from "./histogram.ts";
 import { IS_DATABASE_CALL } from "./service-map.ts";
 
-const MAX_CALLS = 1000;
+const MAX_CALLS = 10_000;
 const MEASURES = ["duration", "queries", "errors"] as const;
 
 const Maximum = z.number().nonnegative().optional();
@@ -51,6 +51,7 @@ export function checkLimits(db: Database, projectId: string, limits: Limit[]) {
       operation,
       service,
       calls: calls.length,
+      isCut: calls.length === MAX_CALLS,
       broken: MEASURES.flatMap((measure) => {
         const max = maxima[measure];
         const worst = highest(calls, measure);

@@ -12,6 +12,32 @@ it("hides secrets inside text", () => {
   expect(hideSecrets("jwt eyJhbGciOi.eyJzdWIiOi.c2lnbmF0dXJl")).toBe("jwt [hidden]");
 });
 
+it.each([
+  [
+    String.raw`{"body":"{\"password\":\"hunter2\",\"id\":7}"}`,
+    String.raw`{"body":"{\"password\":\"[hidden]\",\"id\":7}"}`,
+  ],
+  ['{"password":"correct \\"horse\\" battery","id":7}', '{"password":"[hidden]","id":7}'],
+  ["Cookie: theme=dark; session=abc\nHost: a", "Cookie: [hidden]\nHost: a"],
+  ["Authorization: Token abcdef123456", "Authorization: [hidden]"],
+  ["/users?email=ada%40example.com&page=2", "/users?email=[hidden]&page=2"],
+  ["Incorrect key sk-proj-abcdef1234567890", "Incorrect key [hidden]"],
+  ["access_key=zzz Pwd=hunter2;", "access_key=[hidden] Pwd=[hidden];"],
+  ["-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY----- end", "[hidden] end"],
+])("hides secrets in %j", (text, hidden) => {
+  expect(hideSecrets(text)).toBe(hidden);
+  expect(hideSecrets(hidden)).toBe(hidden);
+});
+
+it("stays fast with a long text", () => {
+  const started = performance.now();
+  for (const part of ["a", "token", "eyJ-", 'password="', "://", "basic ", "\\"]) {
+    hideSecrets(part.repeat(200_000 / part.length));
+  }
+
+  expect(performance.now() - started).toBeLessThan(500);
+});
+
 it("keeps text without secrets", () => {
   const text = "SELECT id FROM orders WHERE total > 5 AND author = $1";
   expect(hideSecrets(text)).toBe(text);

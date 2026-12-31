@@ -12,6 +12,7 @@ import { ServiceName } from "../components/service-name.tsx";
 import { SidePanel } from "../components/side-panel.tsx";
 import { TimeHistogram } from "../components/time-histogram.tsx";
 import { OTLP_ADDRESS } from "../lib/api.ts";
+import { useDraftFilters } from "../lib/draft-filters.ts";
 import { formatRecentTime } from "../lib/format.ts";
 import { NO_LOG_FILTERS, parseLogFilters } from "../lib/log-filters.ts";
 import type { LogFilters } from "../lib/log-filters.ts";
@@ -47,7 +48,24 @@ interface PausedPage {
 function LogsPage() {
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
-  const [draft, setDraft] = useState(filters);
+  const [paused, setPaused] = useState<PausedPage | null>(null);
+  const [selected, setSelected] = useState<Log | null>(null);
+  const [selectedPattern, setSelectedPattern] = useState<string>();
+
+  function closeDetails() {
+    setSelected(null);
+    setSelectedPattern(undefined);
+  }
+
+  function forgetChoices() {
+    setPaused(null);
+    closeDetails();
+  }
+
+  const [draft, setDraft] = useDraftFilters(filters, {
+    send: (changed) => void navigate({ search: changed, replace: true }),
+    onReplaced: forgetChoices,
+  });
   const query = useSettled(draft.query);
   const settledFilters = { ...draft, query };
   const isGrouped = draft.similar ?? false;
@@ -56,9 +74,6 @@ function LogsPage() {
   const { isError } = isGrouped ? similarQuery : listQuery;
   const liveList = listQuery.data;
   const { data: liveHistogram } = useQuery(logHistogramQuery(settledFilters));
-  const [paused, setPaused] = useState<PausedPage | null>(null);
-  const [selected, setSelected] = useState<Log | null>(null);
-  const [selectedPattern, setSelectedPattern] = useState<string>();
   const livePage = { list: liveList, histogram: liveHistogram, similar: similarQuery.data };
   const list = paused?.list ?? liveList;
   const histogram = paused?.histogram ?? liveHistogram;
@@ -71,18 +86,11 @@ function LogsPage() {
     (value) => value !== undefined,
   );
 
-  function closeDetails() {
-    setSelected(null);
-    setSelectedPattern(undefined);
-  }
-
   useShortcuts(selected || pattern ? { Escape: closeDetails } : {});
 
   function changeFilters(changed: LogFilters) {
-    setPaused(null);
-    closeDetails();
+    forgetChoices();
     setDraft(changed);
-    void navigate({ search: changed, replace: true });
   }
 
   return (

@@ -3,12 +3,27 @@ import { createFileRoute, Outlet, retainSearchParams, useMatch } from "@tanstack
 import { Activity, useState } from "react";
 import { TracesPage } from "../components/traces-page.tsx";
 import { parseTraceFilters } from "../lib/trace-filters.ts";
+import type { TraceFilters } from "../lib/trace-filters.ts";
+
+const TRACES_PATH = /^\/(?:traces\/.+)?$/;
+const retainFilters = retainSearchParams<TraceFilters>([
+  "query",
+  "errors",
+  "pinned",
+  "longerThan",
+  "sort",
+  "chart",
+  "last",
+  "from",
+  "to",
+]);
 
 export const Route = createFileRoute("/_traces")({
   validateSearch: parseTraceFilters,
   search: {
     middlewares: [
-      retainSearchParams(["query", "errors", "longerThan", "sort", "chart", "last", "from", "to"]),
+      (context) =>
+        TRACES_PATH.test(location.pathname) ? retainFilters(context) : context.next(context.search),
     ],
   },
   component: TracesLayout,

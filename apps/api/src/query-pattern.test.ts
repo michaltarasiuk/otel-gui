@@ -9,8 +9,22 @@ it.each([
   ["INSERT INTO a VALUES (1, 'x'), (2, 'y')", "INSERT INTO a VALUES (?)"],
   ["SELECT 1\n  FROM a /*traceparent='00-1'*/", "SELECT ? FROM a"],
   ["GET cart:1042", "GET cart:?"],
+  [
+    String.raw`UPDATE a SET note = 'it\'s private' WHERE id = 1`,
+    "UPDATE a SET note = ? WHERE id = ?",
+  ],
+  ["SELECT 'never closed", "SELECT ?"],
+  ["SELECT a FROM b WHERE id IN (%s, %s, %s)", "SELECT a FROM b WHERE id IN (?)"],
+  ["SELECT a FROM b WHERE id IN (@p1, @p2)", "SELECT a FROM b WHERE id IN (?)"],
+  ["SELECT a::text FROM b WHERE id IN (:first, :second)", "SELECT a::text FROM b WHERE id IN (?)"],
 ])("turns %j into %j", (query, pattern) => {
   expect(queryPattern(query)).toBe(pattern);
+});
+
+it("reads double quotes as text only in MySQL", () => {
+  const query = 'SELECT "a" FROM b';
+  expect(queryPattern(query, "mysql")).toBe("SELECT ? FROM b");
+  expect(queryPattern(query, "postgresql")).toBe(query);
 });
 
 it("stays fast with a long query", () => {

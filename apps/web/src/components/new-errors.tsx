@@ -61,10 +61,10 @@ export function NewErrors() {
       side="bottom"
       align="end"
       expanded
-      className="fixed right-3 bottom-9.5 z-40 flex w-96 max-w-full flex-col gap-2"
+      className="fixed right-3 bottom-9.5 z-40 w-96 max-w-full"
     >
       {() => (
-        <Toast className="flex items-start gap-2 smooth-corners rounded-2xl border border-error-line bg-paper p-3 text-ui text-ink shadow-lg">
+        <Toast className="flex items-start not-first:mt-2 gap-2 smooth-corners rounded-2xl border border-error-line bg-paper p-3 text-ui text-ink shadow-lg">
           <div className="min-w-0 flex-1">
             <ToastTitle className="truncate font-semibold text-error-ink" />
             <ToastDescription className="line-clamp-2 wrap-anywhere" />

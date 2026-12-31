@@ -93,7 +93,7 @@ function describeCall({ attributes: json, name, durationNano, ...span }: Databas
     attributeText(attributes, "db.query.text") || attributeText(attributes, "db.statement") || name;
   const system =
     attributeText(attributes, "db.system.name") || attributeText(attributes, "db.system");
-  const text = queryPattern(query);
+  const text = queryPattern(query, system);
   return {
     ...span,
     id: groupId([span.service, system, text]),

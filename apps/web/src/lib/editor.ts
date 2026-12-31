@@ -13,6 +13,8 @@ const STORAGE_KEY = "otel-gui.editor";
 const PYTHON_FRAME = /File "(?<path>[^"]+)", line (?<line>\d+)/;
 const FRAME =
   /(?<path>(?:[A-Za-z]:[\\/]|\/|\.{1,2}\/|[\w@.-]+\/)[^\s():]*\.\w+):(?<line>\d+)(?::(?<column>\d+))?/;
+const ABSOLUTE_FRAME =
+  /(?:^\s*(?:at (?:async )?)?|\()(?<path>(?:[A-Za-z]:)?[\\/][^():]*\.\w+):(?<line>\d+)(?::(?<column>\d+))?/;
 const WEB_ADDRESS = /https?:\/\//;
 const ABSOLUTE = /^(?:\/|[A-Za-z]:)/;
 
@@ -27,11 +29,9 @@ export type EditorName = keyof typeof EDITORS;
 
 export function findLocation(frame: string): CodeLocation | null {
   if (WEB_ADDRESS.test(frame)) return null;
-  const {
-    path,
-    line,
-    column = "1",
-  } = (PYTHON_FRAME.exec(frame) ?? FRAME.exec(frame.replace("file://", "")))?.groups ?? {};
+  const local = frame.replace("file://", "");
+  const match = PYTHON_FRAME.exec(frame) ?? ABSOLUTE_FRAME.exec(local) ?? FRAME.exec(local);
+  const { path, line, column = "1" } = match?.groups ?? {};
   return path && line ? { path, line, column } : null;
 }
 

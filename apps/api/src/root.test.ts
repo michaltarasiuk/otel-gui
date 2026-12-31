@@ -39,7 +39,9 @@ it("serves the web app next to the API", async () => {
 
   expect(await (await root.request(`${LOCAL}/assets/app.js`)).text()).toBe("script");
   expect(await (await root.request(`${LOCAL}/traces/abc?span=1`)).text()).toContain("page");
-  expect(await (await root.request(`${LOCAL}/api/health`)).json()).toEqual({ status: "ok" });
+  expect(await (await root.request(`${LOCAL}/api/health`)).json()).toMatchObject({
+    status: "ok",
+  });
 });
 
 it.each(["/api/unknown", "/v1/unknown", "/v1/traces"])(

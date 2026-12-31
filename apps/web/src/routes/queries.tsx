@@ -73,7 +73,7 @@ function QueriesPage() {
       <Toolbar>
         <SearchField
           label="Find queries"
-          placeholder="Find by text, database or service"
+          placeholder="Text, database or service"
           value={query}
           onValueChange={(value) => changeFilters({ ...filters, query: value || undefined })}
           onEnter={(input) => input.blur()}

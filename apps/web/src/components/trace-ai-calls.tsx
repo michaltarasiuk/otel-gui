@@ -152,7 +152,7 @@ function Prices({ models, prices, onPricesChange }: PricesProps) {
                       min="0"
                       step="any"
                       aria-label={`${label} price of ${model}`}
-                      value={prices[model]?.[key] || ""}
+                      defaultValue={prices[model]?.[key] || ""}
                       placeholder="0"
                       onChange={(event) =>
                         onPricesChange({

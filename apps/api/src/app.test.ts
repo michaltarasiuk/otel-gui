@@ -47,7 +47,7 @@ async function getHistogram(query: TracesQuery = {}) {
 it("reports health", async () => {
   const res = await api.health.$get();
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ status: "ok" });
+  expect(await res.json()).toMatchObject({ status: "ok" });
 });
 
 it("summarizes a trace", async () => {

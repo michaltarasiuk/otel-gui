@@ -59,12 +59,40 @@ it("skips the first total when it counts since the moment it was sent", () => {
 
 it("spreads a change over the steps in which it happened", () => {
   const change = { ...sample(5000, 40), seconds: 4 };
-  const spread = spreadOverSteps(change, 2000).map(({ time, value }) => [time, value]);
+  const spread = spreadOverSteps(change, { from: 0, to: 9000, step: 2000 }).map(
+    ({ time, value }) => [time, value],
+  );
 
   expect(spread).toEqual([
     [1000, 10],
     [2000, 20],
     [4000, 10],
+  ]);
+});
+
+it("spreads only over the shown time when a process runs for a month", () => {
+  const month = 30 * 24 * 60 * 60;
+  const change = { ...sample(month * 1000, month), seconds: month };
+  const range = { from: (month - 2) * 1000, to: (month - 1) * 1000, step: 1000 };
+
+  expect(spreadOverSteps(change, range).map(({ time, value }) => [time, value])).toEqual([
+    [range.from, expect.closeTo(1)],
+  ]);
+});
+
+it("keeps two processes apart that write the same series", () => {
+  const samples = [
+    sample(2000, 10),
+    sample(2500, 5, 1500),
+    sample(3000, 20),
+    sample(3500, 15, 1500),
+  ];
+
+  expect(changes(samples, false)).toEqual([
+    [10, 1],
+    [5, 1],
+    [10, 1],
+    [10, 1],
   ]);
 });
 

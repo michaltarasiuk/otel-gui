@@ -19,6 +19,13 @@ export interface Change extends Sample {
 const BOUND_TOLERANCE = 1e-9;
 
 export function changesOf(samples: Sample[], isDelta: boolean): Change[] {
+  const writers = isDelta ? [samples] : Map.groupBy(samples, ({ startTime }) => startTime).values();
+  return [...writers]
+    .flatMap((own) => changesOfWriter(own, isDelta))
+    .toSorted((a, b) => a.time - b.time);
+}
+
+function changesOfWriter(samples: Sample[], isDelta: boolean): Change[] {
   return samples.flatMap((sample, i) => {
     const previous = samples[i - 1];
     const sinceStart = (sample.time - sample.startTime) / 1000;
@@ -30,9 +37,7 @@ export function changesOf(samples: Sample[], isDelta: boolean): Change[] {
 
     const hasRestarted =
       previous !== undefined &&
-      (sample.startTime !== previous.startTime ||
-        sample.count < previous.count ||
-        (sample.count === 0 && sample.value < previous.value));
+      (sample.count < previous.count || (sample.count === 0 && sample.value < previous.value));
     if (previous === undefined || hasRestarted) {
       return sample.startTime > 0 && sinceStart > 0 ? [{ ...sample, seconds: sinceStart }] : [];
     }
@@ -51,14 +56,18 @@ export function changesOf(samples: Sample[], isDelta: boolean): Change[] {
   });
 }
 
-export function spreadOverSteps(change: Change, step: number): Change[] {
+export function spreadOverSteps(
+  change: Change,
+  { from: earliest, to: latest, step }: { from: number; to: number; step: number },
+): Change[] {
   const start = change.time - change.seconds * 1000;
   if (Math.floor(start / step) === Math.floor(change.time / step))
     return [{ ...change, time: start }];
 
   const parts: Change[] = [];
-  for (let from = start; from < change.time;) {
-    const to = Math.min((Math.floor(from / step) + 1) * step, change.time);
+  const end = Math.min(change.time, latest);
+  for (let from = Math.max(start, earliest); from < end;) {
+    const to = Math.min((Math.floor(from / step) + 1) * step, end);
     parts.push({ ...portion(change, (to - from) / 1000), time: from });
     from = to;
   }

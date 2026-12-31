@@ -28,6 +28,11 @@ beforeEach(async () => {
   };
 });
 
+async function readTotals(query: Partial<MetricQuery> = {}) {
+  const metric = await readMetric({ name: "connections", ...query });
+  return metric?.groups[0]?.points.map(({ value }) => value);
+}
+
 async function listMetrics() {
   return (await (await api.metrics.$get()).json()).metrics;
 }
@@ -178,6 +183,42 @@ it("reads percentiles and exemplars from a histogram", async () => {
   expect(metric?.exemplars).toEqual([
     { time: 1_009_000, value: 18, traceId: "a".repeat(32), spanId: "b".repeat(16) },
   ]);
+});
+
+it("adds up the changes of a value that also goes down", async () => {
+  await send({
+    name: "connections",
+    sum: {
+      isMonotonic: false,
+      aggregationTemporality: 1,
+      dataPoints: [5, 2, -3].map((asDouble, i) => point(1010 + i, { asDouble })),
+    },
+  });
+
+  expect(await readTotals()).toEqual([5, 7, 4]);
+  expect((await readTotals({ from: "1012000", to: "1013000" }))?.at(-1)).toBe(4);
+});
+
+it("counts zeros of an exponential histogram as zeros", async () => {
+  await send({
+    name: "duration",
+    exponentialHistogram: {
+      aggregationTemporality: 2,
+      dataPoints: [
+        point(1010, {
+          count: 100,
+          sum: 40_000,
+          scale: 0,
+          zeroCount: 60,
+          positive: { offset: 9, bucketCounts: [40] },
+        }),
+      ],
+    },
+  });
+
+  expect((await readMetric({ name: "duration" }))?.groups[0]?.points.at(0)).toMatchObject({
+    p50: 0,
+  });
 });
 
 it("reads percentiles from an exponential histogram", async () => {

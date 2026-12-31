@@ -57,6 +57,10 @@ function ComparePage() {
       <main className="min-h-0 flex-1 overflow-auto">
         {firstTrace.tree && secondTrace.tree ? (
           <Comparison first={firstTrace.tree} second={secondTrace.tree} />
+        ) : first === "" || second === "" ? (
+          <Message title="Choose two traces">
+            Open a trace, click Compare and pick another trace of the same operation.
+          </Message>
         ) : firstTrace.tree === null || secondTrace.tree === null ? (
           <Message title="Trace not found">
             One of these traces isn't stored any more. Open a trace and compare it with another one.
@@ -70,7 +74,7 @@ function ComparePage() {
 }
 
 function useTree(traceId: string) {
-  const { data: spans, isError } = useQuery(traceQuery(traceId));
+  const { data: spans, isError } = useQuery({ ...traceQuery(traceId), enabled: traceId !== "" });
   const tree = spans && buildSpanTree(spans);
   return { tree, isError };
 }

@@ -118,11 +118,11 @@ export function readMetric(db: Database, projectId: string, filters: MetricFilte
     )
     .all(projectId, filters.name);
   const kind = filters.kind ?? named[0]?.kind;
-  const stored = named.filter((series) => series.kind === kind);
-  const [first] = stored;
+  const described = named.filter((series) => series.kind === kind);
+  const [first] = described;
   if (!first) return null;
 
-  const ids = JSON.stringify(stored.map(({ id }) => Number(id)));
+  const ids = JSON.stringify(described.map(({ id }) => Number(id)));
   const limits = db
     .prepare<[string], { first: bigint | null; last: bigint | null }>(
       `SELECT min(time_unix_nano) AS first, max(time_unix_nano) AS last
@@ -140,16 +140,20 @@ export function readMetric(db: Database, projectId: string, filters: MetricFilte
   const newest = Math.min(Number(limits.last) / Number(NANOS_PER_MILLI), range.to);
   const isInRange = ({ time }: { time: number }) => time >= range.from && time < range.to;
 
-  const series = stored.map((description): Series => {
-    const samples = (pointsOf.get(description.id) ?? []).map(toSample);
-    const gap = usualGap(new Map([[description.id, samples]])) * MAX_MISSED_GAPS;
+  const series = described.map((description): Series => {
     const isDelta = description.isDelta === 1n;
+    const stored = (pointsOf.get(description.id) ?? []).map(toSample);
+    const samples =
+      isDelta && kind === "sum"
+        ? runningTotals(stored, totalBefore(db, description.id, stored[0]))
+        : stored;
+    const gap = usualGap(new Map([[description.id, samples]])) * MAX_MISSED_GAPS;
     const changes = changesOf(samples, isDelta);
     return {
       group: groupOf(description, filters.groupBy),
       samples: repeatInGaps(samples, range.step, gap, newest).filter(isInRange),
       changes: (isDelta ? changes : continueUntil(changes, gap, newest))
-        .flatMap((change) => spreadOverSteps(change, range.step))
+        .flatMap((change) => spreadOverSteps(change, range))
         .filter(isInRange),
     };
   });
@@ -178,7 +182,7 @@ export function readMetric(db: Database, projectId: string, filters: MetricFilte
     unit: first.unit,
     description: first.description,
     isRate: first.kind === "counter",
-    keys: groupKeys(stored),
+    keys: groupKeys(described),
     groupCount: groups.length,
     groups: groups.slice(0, MAX_GROUPS),
     exemplars: [...pointsOf.values()]
@@ -229,6 +233,23 @@ export function deleteOldPoints(db: Database, projectId: string, maxPoints: numb
       WHERE project_id = ? AND id NOT IN (SELECT series_id FROM metric_points)
     `).run(projectId);
   })();
+}
+
+function totalBefore(db: Database, seriesId: bigint, first: Sample | undefined) {
+  return (
+    db
+      .prepare<[bigint, number], number | null>(
+        `SELECT sum(value) FROM metric_points
+        WHERE series_id = ? AND time_unix_nano / 1000000.0 < ?`,
+      )
+      .pluck()
+      .get(seriesId, first?.time ?? 0) ?? 0
+  );
+}
+
+function runningTotals(samples: Sample[], before: number) {
+  let sum = before;
+  return samples.map((sample) => ({ ...sample, value: (sum += sample.value) }));
 }
 
 function repeatInGaps(samples: Sample[], step: number, maxGap: number, newest: number) {

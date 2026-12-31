@@ -278,6 +278,22 @@ it("waits for the cause of a long call that failed", async () => {
   expect(listNew(2000, 2026)).toEqual(["Out of memory"]);
 });
 
+it("reports a call that started before the page opened and failed later", async () => {
+  fail("load", 1990, "Timed out", 20);
+  await send();
+
+  expect(listNew(2000, 2020)).toEqual(["Timed out"]);
+});
+
+it("does not call an error new when it happened days ago", async () => {
+  const twoDays = 2 * 24 * 60 * 60;
+  fail("load", 1000, "Out of memory");
+  fail("load", 1000 + twoDays, "Out of memory");
+  await send();
+
+  expect(listNew(900 + twoDays, 1100 + twoDays)).toEqual([]);
+});
+
 it("finds the trace of a service that didn't continue the caller's trace", async () => {
   const request = { "http.request.method": "GET" };
   const web = createSdk("web");
@@ -308,4 +324,28 @@ it("finds the trace of a service that didn't continue the caller's trace", async
     called: [],
     caller: { traceId: call.spanContext().traceId, service: "web" },
   });
+});
+
+it("gives each of two equal calls its own separated trace", async () => {
+  const attributes = { "http.request.method": "GET", "url.path": "/prices" };
+  const web = createSdk("web");
+  const parent = web.tracer.startSpan("page", { startTime: [1000, 0] });
+  const inParent = trace.setSpan(ROOT_CONTEXT, parent);
+  for (const kind of [SpanKind.CLIENT, SpanKind.CLIENT]) {
+    web.tracer
+      .startSpan("GET", { kind, startTime: [1000, 0], attributes }, inParent)
+      .end([1005, 0]);
+  }
+  parent.end([1006, 0]);
+  const catalog = createSdk("catalog");
+  for (const second of [1001, 1002]) {
+    catalog.tracer
+      .startSpan("GET", { kind: SpanKind.SERVER, startTime: [second, 0], attributes })
+      .end([1004, 0]);
+  }
+  await exportSpans("json", url, await web.finishedSpans());
+  await exportSpans("json", url, await catalog.finishedSpans());
+
+  const { called } = await separatedOf(parent.spanContext());
+  expect(new Set(called.map(({ traceId }) => traceId)).size).toBe(2);
 });

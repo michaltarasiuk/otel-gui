@@ -1,11 +1,13 @@
 import { ToggleGroup } from "@ui-sdk/react/toggle";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { PROJECT_HEADER } from "@otel-gui/api/constants";
+import { LOOPBACK_HOST, OTLP_GRPC_DEFAULT_PORT, PROJECT_HEADER } from "@otel-gui/api/constants";
+import { useQuery } from "@tanstack/react-query";
 import { CodeBlock } from "../components/code-block.tsx";
 import { Page } from "../components/page.tsx";
 import { ToolbarToggle } from "../components/toolbar.tsx";
-import { OTLP_ADDRESS, OTLP_GRPC_ADDRESS } from "../lib/api.ts";
+import { OTLP_ADDRESS } from "../lib/api.ts";
 import { currentProject } from "../lib/projects.ts";
+import { healthQuery } from "../lib/queries.ts";
 import { LANGUAGES, mcpCommand, setupGuides } from "../lib/setup-guides.ts";
 import type { Language } from "../lib/setup-guides.ts";
 
@@ -19,6 +21,8 @@ export const Route = createFileRoute("/setup")({
 function SetupPage() {
   const { language = "node" } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const { data: { grpcPort } = { grpcPort: OTLP_GRPC_DEFAULT_PORT } } = useQuery(healthQuery());
+  const grpcAddress = `${LOOPBACK_HOST}:${grpcPort}`;
   const guides = setupGuides({ address: OTLP_ADDRESS, project: currentProject() });
   const { label, steps } = guides[language];
 
@@ -32,7 +36,7 @@ function SetupPage() {
       }
       status={
         <span>
-          HTTP on {OTLP_ADDRESS}, gRPC on {OTLP_GRPC_ADDRESS}
+          HTTP on {OTLP_ADDRESS}, gRPC on {grpcAddress}
         </span>
       }
     >
@@ -72,7 +76,7 @@ function SetupPage() {
             <dt className="text-muted">OTLP over HTTP</dt>
             <dd className="font-mono text-small leading-5">http://{OTLP_ADDRESS}</dd>
             <dt className="text-muted">OTLP over gRPC</dt>
-            <dd className="font-mono text-small leading-5">http://{OTLP_GRPC_ADDRESS}</dd>
+            <dd className="font-mono text-small leading-5">http://{grpcAddress}</dd>
           </dl>
           <h2 className="mt-10 text-sm font-semibold">Separate projects</h2>
           <p className="mt-1 mb-1.5 text-muted">

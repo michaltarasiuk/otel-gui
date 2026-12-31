@@ -36,6 +36,7 @@ export function separatedTraces(db: Database, projectId: string, traceId: string
       `SELECT ${REQUEST_COLUMNS}
       FROM spans AS call
       WHERE project_id = @projectId AND trace_id = @traceId AND ${IS_CLIENT_CALL} AND ${HAS_NO_CHILD}
+      ORDER BY start_time_unix_nano
       LIMIT ${MAX_CALLS}`,
     )
     .all({ projectId, traceId });
@@ -47,13 +48,16 @@ export function separatedTraces(db: Database, projectId: string, traceId: string
       AND start_time_unix_nano BETWEEN @start AND @end
       AND end_time_unix_nano <= @end
       AND trace_id <> @traceId
+    ORDER BY start_time_unix_nano
     LIMIT ${MAX_CANDIDATES}`,
   );
+  const matched = new Set<string>();
   const called = calls.flatMap((call) => {
     const { start, end } = call;
     const request = requestsDuring
       .all({ projectId, traceId, start, end })
-      .find((candidate) => isSameRequest(call, candidate));
+      .find((candidate) => !matched.has(candidate.traceId) && isSameRequest(call, candidate));
+    if (request) matched.add(request.traceId);
     return request ? [{ ...describe(request), callId: call.spanId }] : [];
   });
 

@@ -52,6 +52,7 @@ it("accepts calls within their limits", async () => {
   expect(await check({ maxDuration: 3000, maxQueries: 2, maxErrors: 2 })).toEqual({
     operation: "GET /cart",
     calls: 2,
+    isCut: false,
     broken: [],
   });
 });
@@ -61,6 +62,7 @@ it("reports the worst call over each limit", async () => {
     operation: "GET /cart",
     service: "web",
     calls: 2,
+    isCut: false,
     broken: [
       { measure: "duration", max: 2000, value: 3000, traceId: slowTraceId },
       { measure: "queries", max: 1, value: 2, traceId: slowTraceId },

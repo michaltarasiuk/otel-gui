@@ -14,6 +14,7 @@ import {
   usualDuration,
 } from "./db.ts";
 import { listQueries } from "./database-queries.ts";
+import { env } from "./env.ts";
 import { listErrors } from "./errors.ts";
 import { listLogs, logHistogram } from "./log-store.ts";
 import { listMetrics, readMetric } from "./metric-store.ts";
@@ -101,7 +102,7 @@ export function createApp(db: Database) {
       await next();
     })
     .get("/projects", (c) => c.json({ projects: listProjects(db) }, 200))
-    .get("/health", (c) => c.json({ status: "ok" }, 200))
+    .get("/health", (c) => c.json({ status: "ok", grpcPort: env.GRPC_PORT }, 200))
     .get("/services", (c) => c.json({ services: listServices(db, c.var.projectId) }, 200))
     .get("/logs", zValidator("query", ListedLogsQuery), (c) =>
       c.json({ logs: listLogs(db, c.var.projectId, c.req.valid("query")) }, 200),

@@ -13,6 +13,7 @@ interface FailedSpan {
   service: string;
   name: string;
   time: bigint;
+  endTime: bigint;
   statusMessage: string;
   attributes: string;
   events: string;
@@ -25,12 +26,12 @@ interface ErrorFilters extends TimeLimits {
   endedBefore?: number;
 }
 
-export function listErrors(
+export function listFailures(
   db: Database,
   projectId: string,
   { from, to, endedBefore }: ErrorFilters,
 ) {
-  const spans = db
+  return db
     .prepare<Record<string, unknown>, FailedSpan>(
       `SELECT
         trace_id AS traceId,
@@ -38,6 +39,7 @@ export function listErrors(
         service,
         name,
         start_time_unix_nano AS time,
+        end_time_unix_nano AS endTime,
         status_message AS statusMessage,
         attributes,
         events
@@ -63,16 +65,21 @@ export function listErrors(
       from: millisToNanos(from ?? 0),
       to: millisToNanos(to ?? Number.MAX_SAFE_INTEGER),
       endedBefore: millisToNanos(endedBefore ?? Number.MAX_SAFE_INTEGER),
-    });
-  const newest = spans[0];
-  const oldest = spans.at(-1);
+    })
+    .map(describeFailure);
+}
+
+export function listErrors(db: Database, projectId: string, { from, to }: TimeLimits) {
+  const found = listFailures(db, projectId, { from, to });
+  const newest = found[0];
+  const oldest = found.at(-1);
   if (!newest || !oldest) return null;
 
   const range = smallChartRange(oldest.time, newest.time, { from, to });
-  const groups = Map.groupBy(spans.map(describeFailure), ({ id }) => id);
+  const groups = Map.groupBy(found, ({ id }) => id);
   return {
     ...range,
-    isCut: spans.length === MAX_FAILED_SPANS,
+    isCut: found.length === MAX_FAILED_SPANS,
     errors: [...groups.values()].map((failures) => {
       const latest = failures[0]!;
       return {
