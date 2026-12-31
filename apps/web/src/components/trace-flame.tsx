@@ -68,9 +68,9 @@ export function TraceFlame(props: TraceFlameProps) {
                 title={`${label}, ${formatDuration(duration)}`}
                 onClick={() => onSelect(value)}
                 className={cn(
-                  "absolute h-5 min-w-0.5 cursor-default truncate rounded-xs border border-(--service) bg-(--service-soft) px-1 text-start text-tiny leading-4 hover:brightness-95",
+                  "absolute h-5 min-w-0.5 cursor-default truncate rounded-xs border border-(--service) bg-(--service-soft) px-1 text-start text-tiny leading-4 outline-none hover:brightness-95",
                   errorLabel(span) === null ? serviceClass(span.service) : "service-error",
-                  value === selected && "z-10 outline-2 outline-focus",
+                  value === selected && "inset-ring inset-ring-(--service)",
                   isDimmed && "opacity-40",
                 )}
                 style={{
