@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
-import { errorLabel, formatAttribute } from "../lib/attributes.ts";
-import type { Attribute } from "../lib/attributes.ts";
-import { cn } from "../lib/cn.ts";
-import { formatDuration, nanosToMillis } from "../lib/format.ts";
-import type { Log } from "../lib/queries.ts";
-import { rowsInOrder } from "../lib/search.ts";
-import type { SpanNode, SpanTree } from "../lib/span-tree.ts";
+import { errorLabel, formatAttribute } from "#/lib/attributes.ts";
+import type { Attribute } from "#/lib/attributes.ts";
+import { cn } from "#/lib/cn.ts";
+import { formatDuration, nanosToMillis } from "#/lib/format.ts";
+import type { Log } from "#/lib/queries.ts";
+import { rowsInOrder } from "#/lib/search.ts";
+import type { SpanNode, SpanTree } from "#/lib/span-tree.ts";
 import { Icon } from "./icon.tsx";
 import { LogLevel } from "./log-level.tsx";
 import { ServiceName } from "./service-name.tsx";
-import { serviceClass } from "../lib/services.ts";
+import { serviceClass } from "#/lib/services.ts";
 
 interface TraceDocumentProps {
   name: string;

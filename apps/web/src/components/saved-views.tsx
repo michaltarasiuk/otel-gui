@@ -1,9 +1,9 @@
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useState } from "react";
-import { readViews, withView, writeViews } from "../lib/saved-views.ts";
-import type { SavedView } from "../lib/saved-views.ts";
-import { NO_FILTERS } from "../lib/trace-filters.ts";
-import type { TraceFilters } from "../lib/trace-filters.ts";
+import { readViews, withView, writeViews } from "#/lib/saved-views.ts";
+import type { SavedView } from "#/lib/saved-views.ts";
+import { NO_FILTERS } from "#/lib/trace-filters.ts";
+import type { TraceFilters } from "#/lib/trace-filters.ts";
 import { IconButton } from "./icon-button.tsx";
 import { Field } from "./toolbar.tsx";
 

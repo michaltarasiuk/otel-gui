@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { testSpan } from "../test/spans.ts";
+import { testSpan } from "#/test/spans.ts";
 import { attributeQuery, errorLabel, formatAttribute, wordTerm } from "./attributes.ts";
 
 test("formats every kind of attribute value", () => {

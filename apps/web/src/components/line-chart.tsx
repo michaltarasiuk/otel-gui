@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
-import { cn } from "../lib/cn.ts";
-import type { Line, LinePoint } from "../lib/metric-lines.ts";
-import type { TimeRange } from "../lib/range.ts";
-import { roundStep, timesIn } from "../lib/ticks.ts";
-import { clockTicks, formatClock } from "../lib/time-axis.ts";
+import { cn } from "#/lib/cn.ts";
+import type { Line, LinePoint } from "#/lib/metric-lines.ts";
+import type { TimeRange } from "#/lib/range.ts";
+import { roundStep, timesIn } from "#/lib/ticks.ts";
+import { clockTicks, formatClock } from "#/lib/time-axis.ts";
 
 interface Exemplar extends LinePoint {
   traceId: string;

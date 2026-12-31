@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../lib/api.ts";
-import { forgetServices } from "../lib/services.ts";
+import { api } from "#/lib/api.ts";
+import { forgetServices } from "#/lib/services.ts";
 import { Modal } from "./modal.tsx";
 
 export function ClearData({ onCleared }: { onCleared: () => void }) {

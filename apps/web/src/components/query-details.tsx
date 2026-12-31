@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { formatCount, formatDuration, formatRecentTime } from "../lib/format.ts";
-import type { DatabaseQuery } from "../lib/queries.ts";
+import { formatCount, formatDuration, formatRecentTime } from "#/lib/format.ts";
+import type { DatabaseQuery } from "#/lib/queries.ts";
 import { DetailsHeader, Facts } from "./details.tsx";
 import { CopyButton } from "./icon-button.tsx";
 

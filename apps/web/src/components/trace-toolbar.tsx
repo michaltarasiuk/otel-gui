@@ -1,8 +1,8 @@
 import { ToggleGroup } from "@ui-sdk/react/toggle";
 import type { ReactNode } from "react";
-import type { Hint } from "../lib/hints.ts";
-import type { QuickFilter, QuickFilters } from "../lib/search.ts";
-import { useShortcuts } from "../lib/shortcuts.ts";
+import type { Hint } from "#/lib/hints.ts";
+import type { QuickFilter, QuickFilters } from "#/lib/search.ts";
+import { useShortcuts } from "#/lib/shortcuts.ts";
 import { IconButton } from "./icon-button.tsx";
 import { TraceHints } from "./trace-hints.tsx";
 import { SearchField, Separator, Toolbar, ToolbarToggle } from "./toolbar.tsx";

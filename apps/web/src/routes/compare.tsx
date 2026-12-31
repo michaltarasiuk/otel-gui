@@ -1,18 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { DataTable } from "../components/data-table.tsx";
-import { Message, Page, ReceiverAddress, Unreachable } from "../components/page.tsx";
-import { ServiceName } from "../components/service-name.tsx";
-import { TracePicker } from "../components/trace-picker.tsx";
-import { errorLabel } from "../lib/attributes.ts";
-import { cn } from "../lib/cn.ts";
-import { compareOperations } from "../lib/compare.ts";
-import type { OperationChange } from "../lib/compare.ts";
-import { formatDateTime, formatDuration } from "../lib/format.ts";
-import type { Operation } from "../lib/operations.ts";
-import { traceQuery } from "../lib/queries.ts";
-import { buildSpanTree } from "../lib/span-tree.ts";
-import type { SpanTree } from "../lib/span-tree.ts";
+import { DataTable } from "#/components/data-table.tsx";
+import { Message, Page, ReceiverAddress, Unreachable } from "#/components/page.tsx";
+import { ServiceName } from "#/components/service-name.tsx";
+import { TracePicker } from "#/components/trace-picker.tsx";
+import { errorLabel } from "#/lib/attributes.ts";
+import { cn } from "#/lib/cn.ts";
+import { compareOperations } from "#/lib/compare.ts";
+import type { OperationChange } from "#/lib/compare.ts";
+import { formatDateTime, formatDuration } from "#/lib/format.ts";
+import type { Operation } from "#/lib/operations.ts";
+import { traceQuery } from "#/lib/queries.ts";
+import { buildSpanTree } from "#/lib/span-tree.ts";
+import type { SpanTree } from "#/lib/span-tree.ts";
 
 export const Route = createFileRoute("/compare")({
   validateSearch: ({ first, second }: Record<string, unknown>) => ({

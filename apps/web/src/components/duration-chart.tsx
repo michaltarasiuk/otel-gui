@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
-import { cn } from "../lib/cn.ts";
-import { durationScale, placePoints, selectionOf } from "../lib/duration-chart.ts";
-import type { Box, DurationPoint, DurationSelection } from "../lib/duration-chart.ts";
-import { formatDuration, formatRecentTime } from "../lib/format.ts";
-import type { TraceSummary } from "../lib/queries.ts";
-import type { TimeRange } from "../lib/range.ts";
-import { clockTicks } from "../lib/time-axis.ts";
+import { cn } from "#/lib/cn.ts";
+import { durationScale, placePoints, selectionOf } from "#/lib/duration-chart.ts";
+import type { Box, DurationPoint, DurationSelection } from "#/lib/duration-chart.ts";
+import { formatDuration, formatRecentTime } from "#/lib/format.ts";
+import type { TraceSummary } from "#/lib/queries.ts";
+import type { TimeRange } from "#/lib/range.ts";
+import { clockTicks } from "#/lib/time-axis.ts";
 
 interface DurationChartProps {
   traces: TraceSummary[];

@@ -1,5 +1,5 @@
-import { cn } from "../lib/cn.ts";
-import { levelOf } from "../lib/log-filters.ts";
+import { cn } from "#/lib/cn.ts";
+import { levelOf } from "#/lib/log-filters.ts";
 
 export function LogLevel({ severity }: { severity: number }) {
   const { name, label, className } = levelOf(severity);

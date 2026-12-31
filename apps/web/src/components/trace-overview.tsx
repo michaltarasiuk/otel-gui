@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { errorLabel } from "../lib/attributes.ts";
-import { cn } from "../lib/cn.ts";
-import { moveRange } from "../lib/range.ts";
-import type { TimeRange } from "../lib/range.ts";
-import { rowsInOrder } from "../lib/search.ts";
-import { serviceClass } from "../lib/services.ts";
-import type { SpanNode, SpanTree } from "../lib/span-tree.ts";
-import { roundStep, timeTicks } from "../lib/ticks.ts";
+import { errorLabel } from "#/lib/attributes.ts";
+import { cn } from "#/lib/cn.ts";
+import { moveRange } from "#/lib/range.ts";
+import type { TimeRange } from "#/lib/range.ts";
+import { rowsInOrder } from "#/lib/search.ts";
+import { serviceClass } from "#/lib/services.ts";
+import type { SpanNode, SpanTree } from "#/lib/span-tree.ts";
+import { roundStep, timeTicks } from "#/lib/ticks.ts";
 
 interface TraceOverviewProps {
   tree: SpanTree;

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { SkeletonBox } from "skullet/react";
-import { cn } from "../lib/cn.ts";
+import { cn } from "#/lib/cn.ts";
 
 interface DataTableProps {
   className?: string;

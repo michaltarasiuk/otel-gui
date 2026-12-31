@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { aiCallsOf, costOf, innermostCalls, readAiCall } from "./ai-calls.ts";
 import type { Attribute } from "./attributes.ts";
-import { testSpan } from "../test/spans.ts";
+import { testSpan } from "#/test/spans.ts";
 import { buildSpanTree } from "./span-tree.ts";
 
 function call(values: Record<string, string | number | Attribute["value"]>) {

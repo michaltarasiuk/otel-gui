@@ -2,8 +2,8 @@ import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
 import { ToggleGroup } from "@ui-sdk/react/toggle";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { CallTable } from "../components/call-table.tsx";
-import { ClearData } from "../components/clear-data.tsx";
+import { CallTable } from "#/components/call-table.tsx";
+import { ClearData } from "#/components/clear-data.tsx";
 import {
   ListStatus,
   Loading,
@@ -11,17 +11,17 @@ import {
   Page,
   ReceiverAddress,
   Unreachable,
-} from "../components/page.tsx";
-import { ServiceDetails } from "../components/service-details.tsx";
-import { ServiceMap } from "../components/service-map.tsx";
-import { ServiceName } from "../components/service-name.tsx";
-import { SidePanel } from "../components/side-panel.tsx";
-import { TimeRangeToggle } from "../components/time-range-toggle.tsx";
-import { Separator, Toolbar, ToolbarToggle } from "../components/toolbar.tsx";
-import { parseServiceFilters } from "../lib/overview-filters.ts";
-import type { ServiceFilters } from "../lib/overview-filters.ts";
-import { callsQuery, serviceMapQuery } from "../lib/queries.ts";
-import { useShortcuts } from "../lib/shortcuts.ts";
+} from "#/components/page.tsx";
+import { ServiceDetails } from "#/components/service-details.tsx";
+import { ServiceMap } from "#/components/service-map.tsx";
+import { ServiceName } from "#/components/service-name.tsx";
+import { SidePanel } from "#/components/side-panel.tsx";
+import { TimeRangeToggle } from "#/components/time-range-toggle.tsx";
+import { Separator, Toolbar, ToolbarToggle } from "#/components/toolbar.tsx";
+import { parseServiceFilters } from "#/lib/overview-filters.ts";
+import type { ServiceFilters } from "#/lib/overview-filters.ts";
+import { callsQuery, serviceMapQuery } from "#/lib/queries.ts";
+import { useShortcuts } from "#/lib/shortcuts.ts";
 
 export const Route = createFileRoute("/services")({
   validateSearch: parseServiceFilters,

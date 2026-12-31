@@ -1,7 +1,7 @@
 import { ToggleGroup } from "@ui-sdk/react/toggle";
-import { differs } from "../lib/draft-filters.ts";
-import { useShortcuts } from "../lib/shortcuts.ts";
-import type { TraceFilters } from "../lib/trace-filters.ts";
+import { differs } from "#/lib/draft-filters.ts";
+import { useShortcuts } from "#/lib/shortcuts.ts";
+import type { TraceFilters } from "#/lib/trace-filters.ts";
 import { ClearData } from "./clear-data.tsx";
 import { SavedViews } from "./saved-views.tsx";
 import { TimeRangeToggle } from "./time-range-toggle.tsx";

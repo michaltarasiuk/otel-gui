@@ -19,11 +19,11 @@ import {
 import { Arc } from "loading-dev";
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { formatDuration, formatName, formatRecentTime, nanosToMillis } from "../lib/format.ts";
-import { currentProject, openProject } from "../lib/projects.ts";
-import { NO_FILTERS } from "../lib/trace-filters.ts";
-import { logsQuery, metricsQuery, projectsQuery, tracesQuery } from "../lib/queries.ts";
-import { useSettled } from "../lib/settled.ts";
+import { formatDuration, formatName, formatRecentTime, nanosToMillis } from "#/lib/format.ts";
+import { currentProject, openProject } from "#/lib/projects.ts";
+import { NO_FILTERS } from "#/lib/trace-filters.ts";
+import { logsQuery, metricsQuery, projectsQuery, tracesQuery } from "#/lib/queries.ts";
+import { useSettled } from "#/lib/settled.ts";
 import { Icon } from "./icon.tsx";
 import { LogLevel } from "./log-level.tsx";
 import { ServiceName } from "./service-name.tsx";

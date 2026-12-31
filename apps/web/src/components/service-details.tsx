@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { attributeTerm, wordTerm } from "../lib/attributes.ts";
-import type { CallSort, ServiceFilters } from "../lib/overview-filters.ts";
-import { callsQuery, versionsQuery } from "../lib/queries.ts";
+import { attributeTerm, wordTerm } from "#/lib/attributes.ts";
+import type { CallSort, ServiceFilters } from "#/lib/overview-filters.ts";
+import { callsQuery, versionsQuery } from "#/lib/queries.ts";
 import { CallTable } from "./call-table.tsx";
 import { DetailsHeader } from "./details.tsx";
 import { VersionComparison } from "./version-comparison.tsx";

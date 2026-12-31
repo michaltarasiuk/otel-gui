@@ -1,14 +1,14 @@
 import { useRef } from "react";
-import { errorLabel } from "../lib/attributes.ts";
-import { cn } from "../lib/cn.ts";
-import { flameBars } from "../lib/flame.ts";
-import type { FlameBar } from "../lib/flame.ts";
-import { formatDuration } from "../lib/format.ts";
-import type { TimeRange } from "../lib/range.ts";
-import { serviceClass } from "../lib/services.ts";
-import type { SpanNode } from "../lib/span-tree.ts";
-import { roundStep, timeTicks } from "../lib/ticks.ts";
-import { useWheelZoom } from "../lib/wheel-zoom.ts";
+import { errorLabel } from "#/lib/attributes.ts";
+import { cn } from "#/lib/cn.ts";
+import { flameBars } from "#/lib/flame.ts";
+import type { FlameBar } from "#/lib/flame.ts";
+import { formatDuration } from "#/lib/format.ts";
+import type { TimeRange } from "#/lib/range.ts";
+import { serviceClass } from "#/lib/services.ts";
+import type { SpanNode } from "#/lib/span-tree.ts";
+import { roundStep, timeTicks } from "#/lib/ticks.ts";
+import { useWheelZoom } from "#/lib/wheel-zoom.ts";
 
 interface TraceFlameProps {
   roots: SpanNode[];

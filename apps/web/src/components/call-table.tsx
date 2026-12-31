@@ -1,10 +1,10 @@
 import { useRef } from "react";
 import type { ReactNode } from "react";
-import { cn } from "../lib/cn.ts";
-import { formatDuration, formatShare } from "../lib/format.ts";
-import type { CallSort } from "../lib/overview-filters.ts";
-import type { CallSummary } from "../lib/queries.ts";
-import { useRowKeys } from "../lib/row-keys.ts";
+import { cn } from "#/lib/cn.ts";
+import { formatDuration, formatShare } from "#/lib/format.ts";
+import type { CallSort } from "#/lib/overview-filters.ts";
+import type { CallSummary } from "#/lib/queries.ts";
+import { useRowKeys } from "#/lib/row-keys.ts";
 import { DataTable, SkeletonRows, SortableHeader } from "./data-table.tsx";
 import { SparkBars, SparkLine } from "./spark.tsx";
 

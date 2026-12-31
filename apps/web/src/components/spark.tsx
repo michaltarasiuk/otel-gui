@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { cn } from "../lib/cn.ts";
-import { serviceClass } from "../lib/services.ts";
+import { cn } from "#/lib/cn.ts";
+import { serviceClass } from "#/lib/services.ts";
 
 const HEIGHT = 20;
 const BAR_WIDTH = 0.8;

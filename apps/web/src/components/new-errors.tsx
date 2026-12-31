@@ -10,8 +10,8 @@ import {
   toast,
 } from "@ui-sdk/react/toast";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { newErrorsQuery } from "../lib/queries.ts";
-import type { NewError } from "../lib/queries.ts";
+import { newErrorsQuery } from "#/lib/queries.ts";
+import type { NewError } from "#/lib/queries.ts";
 import { Icon } from "./icon.tsx";
 import { ToolbarToggle } from "./toolbar.tsx";
 

@@ -1,10 +1,10 @@
 import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
 import { useDeferredValue, useState } from "react";
-import { aiCallsOf } from "../lib/ai-calls.ts";
-import { findHints } from "../lib/hints.ts";
-import { MIN_RANGE_MS, rangeAround, zoomRange } from "../lib/range.ts";
-import type { TimeRange } from "../lib/range.ts";
-import { branchesOf, findRow, reveal } from "../lib/rows.ts";
+import { aiCallsOf } from "#/lib/ai-calls.ts";
+import { findHints } from "#/lib/hints.ts";
+import { MIN_RANGE_MS, rangeAround, zoomRange } from "#/lib/range.ts";
+import type { TimeRange } from "#/lib/range.ts";
+import { branchesOf, findRow, reveal } from "#/lib/rows.ts";
 import {
   commonSpans,
   findSpans,
@@ -12,11 +12,11 @@ import {
   quickFilters,
   rowsAbove,
   searchTexts,
-} from "../lib/search.ts";
-import type { QuickFilter } from "../lib/search.ts";
-import type { SeparatedTraces } from "../lib/queries.ts";
-import { useShortcuts } from "../lib/shortcuts.ts";
-import type { SpanTree } from "../lib/span-tree.ts";
+} from "#/lib/search.ts";
+import type { QuickFilter } from "#/lib/search.ts";
+import type { SeparatedTraces } from "#/lib/queries.ts";
+import { useShortcuts } from "#/lib/shortcuts.ts";
+import type { SpanTree } from "#/lib/span-tree.ts";
 import { GroupDetails, SpanDetails } from "./span-details.tsx";
 import { TraceAiCalls } from "./trace-ai-calls.tsx";
 import { TraceOverview } from "./trace-overview.tsx";

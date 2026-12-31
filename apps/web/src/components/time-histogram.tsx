@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
-import { cn } from "../lib/cn.ts";
-import type { TimeRange } from "../lib/range.ts";
-import { clockTicks, formatClock } from "../lib/time-axis.ts";
-import { sum } from "../lib/timeline.ts";
-import type { TimelineBucket } from "../lib/timeline.ts";
+import { cn } from "#/lib/cn.ts";
+import type { TimeRange } from "#/lib/range.ts";
+import { clockTicks, formatClock } from "#/lib/time-axis.ts";
+import { sum } from "#/lib/timeline.ts";
+import type { TimelineBucket } from "#/lib/timeline.ts";
 
 export interface HistogramSeries {
   name: string;

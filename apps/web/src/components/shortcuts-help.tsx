@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useShortcuts } from "../lib/shortcuts.ts";
+import { useShortcuts } from "#/lib/shortcuts.ts";
 import { IconButton } from "./icon-button.tsx";
 import { Modal } from "./modal.tsx";
 

@@ -1,6 +1,6 @@
-import { cn } from "../lib/cn.ts";
-import { formatDuration, formatShare } from "../lib/format.ts";
-import type { ServiceVersion } from "../lib/queries.ts";
+import { cn } from "#/lib/cn.ts";
+import { formatDuration, formatShare } from "#/lib/format.ts";
+import type { ServiceVersion } from "#/lib/queries.ts";
 import { DataTable } from "./data-table.tsx";
 import { Field } from "./toolbar.tsx";
 

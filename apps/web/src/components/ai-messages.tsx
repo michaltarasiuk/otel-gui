@@ -1,6 +1,6 @@
-import type { AiCall, AiMessage, MessagePart } from "../lib/ai-calls.ts";
-import { cn } from "../lib/cn.ts";
-import { formatCount } from "../lib/format.ts";
+import type { AiCall, AiMessage, MessagePart } from "#/lib/ai-calls.ts";
+import { cn } from "#/lib/cn.ts";
+import { formatCount } from "#/lib/format.ts";
 import { Empty } from "./details.tsx";
 import { CopyButton } from "./icon-button.tsx";
 

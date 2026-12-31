@@ -1,6 +1,6 @@
 import { createFileRoute, retainSearchParams } from "@tanstack/react-router";
-import { parseTraceFilters } from "../lib/trace-filters.ts";
-import type { TraceFilters } from "../lib/trace-filters.ts";
+import { parseTraceFilters } from "#/lib/trace-filters.ts";
+import type { TraceFilters } from "#/lib/trace-filters.ts";
 
 const TRACES_PATH = /^\/(?:traces\/.+)?$/;
 const retainFilters = retainSearchParams<TraceFilters>([

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { importTraces } from "../lib/trace-export.ts";
+import { importTraces } from "#/lib/trace-export.ts";
 import { IconButton } from "./icon-button.tsx";
 import { Modal } from "./modal.tsx";
 

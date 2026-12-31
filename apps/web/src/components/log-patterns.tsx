@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { useRef } from "react";
-import { cn } from "../lib/cn.ts";
-import { formatCount, formatDateTime, formatRecentTime } from "../lib/format.ts";
-import { levelOf } from "../lib/log-filters.ts";
-import type { LogPattern } from "../lib/queries.ts";
-import { useRowKeys } from "../lib/row-keys.ts";
+import { cn } from "#/lib/cn.ts";
+import { formatCount, formatDateTime, formatRecentTime } from "#/lib/format.ts";
+import { levelOf } from "#/lib/log-filters.ts";
+import type { LogPattern } from "#/lib/queries.ts";
+import { useRowKeys } from "#/lib/row-keys.ts";
 import { DataTable, SkeletonRows } from "./data-table.tsx";
 import { DetailsHeader, Facts } from "./details.tsx";
 import { LogLevel } from "./log-level.tsx";

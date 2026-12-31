@@ -1,7 +1,7 @@
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import type { Hint } from "../lib/hints.ts";
+import type { Hint } from "#/lib/hints.ts";
 
 interface TraceHintsProps {
   hints: Hint[];

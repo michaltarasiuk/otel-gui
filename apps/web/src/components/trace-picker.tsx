@@ -2,9 +2,9 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/r
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { wordTerm } from "../lib/attributes.ts";
-import { formatDuration, formatName, formatRecentTime, nanosToMillis } from "../lib/format.ts";
-import { tracesQuery } from "../lib/queries.ts";
+import { wordTerm } from "#/lib/attributes.ts";
+import { formatDuration, formatName, formatRecentTime, nanosToMillis } from "#/lib/format.ts";
+import { tracesQuery } from "#/lib/queries.ts";
 
 interface TracePickerProps {
   label: string;

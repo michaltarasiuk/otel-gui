@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { cn } from "../lib/cn.ts";
-import { formatDuration } from "../lib/format.ts";
-import { summarizeOperations } from "../lib/operations.ts";
-import type { Operation } from "../lib/operations.ts";
-import { serviceClass } from "../lib/services.ts";
-import type { SpanNode } from "../lib/span-tree.ts";
+import { cn } from "#/lib/cn.ts";
+import { formatDuration } from "#/lib/format.ts";
+import { summarizeOperations } from "#/lib/operations.ts";
+import type { Operation } from "#/lib/operations.ts";
+import { serviceClass } from "#/lib/services.ts";
+import type { SpanNode } from "#/lib/span-tree.ts";
 import { DataTable, SortableHeader } from "./data-table.tsx";
 import { ServiceName } from "./service-name.tsx";
 

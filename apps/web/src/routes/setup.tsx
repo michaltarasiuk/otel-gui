@@ -2,14 +2,14 @@ import { ToggleGroup } from "@ui-sdk/react/toggle";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LOOPBACK_HOST, OTLP_GRPC_DEFAULT_PORT, PROJECT_HEADER } from "@otel-gui/api/constants";
 import { useQuery } from "@tanstack/react-query";
-import { CodeBlock } from "../components/code-block.tsx";
-import { Page } from "../components/page.tsx";
-import { ToolbarToggle } from "../components/toolbar.tsx";
-import { otlpAddress } from "../lib/api.ts";
-import { currentProject } from "../lib/projects.ts";
-import { healthQuery } from "../lib/queries.ts";
-import { LANGUAGES, mcpCommand, setupGuides } from "../lib/setup-guides.ts";
-import type { Language } from "../lib/setup-guides.ts";
+import { CodeBlock } from "#/components/code-block.tsx";
+import { Page } from "#/components/page.tsx";
+import { ToolbarToggle } from "#/components/toolbar.tsx";
+import { otlpAddress } from "#/lib/api.ts";
+import { currentProject } from "#/lib/projects.ts";
+import { healthQuery } from "#/lib/queries.ts";
+import { LANGUAGES, mcpCommand, setupGuides } from "#/lib/setup-guides.ts";
+import type { Language } from "#/lib/setup-guides.ts";
 
 export const Route = createFileRoute("/setup")({
   validateSearch: ({ language }: Record<string, unknown>): { language?: Language } => ({

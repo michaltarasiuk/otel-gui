@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useState } from "react";
-import { api } from "../lib/api.ts";
-import { cn } from "../lib/cn.ts";
-import { pinsQuery } from "../lib/queries.ts";
+import { api } from "#/lib/api.ts";
+import { cn } from "#/lib/cn.ts";
+import { pinsQuery } from "#/lib/queries.ts";
 import { Icon } from "./icon.tsx";
 import { Field } from "./toolbar.tsx";
 

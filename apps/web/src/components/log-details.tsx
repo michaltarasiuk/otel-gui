@@ -1,10 +1,10 @@
 import { hideLogSecrets } from "@otel-gui/api/hide-secrets";
 import { Link } from "@tanstack/react-router";
 import { Tabs, TabsList, TabsPanel } from "@ui-sdk/react/tabs";
-import { cn } from "../lib/cn.ts";
-import { formatDateTime } from "../lib/format.ts";
-import { levelOf } from "../lib/log-filters.ts";
-import type { Log } from "../lib/queries.ts";
+import { cn } from "#/lib/cn.ts";
+import { formatDateTime } from "#/lib/format.ts";
+import { levelOf } from "#/lib/log-filters.ts";
+import type { Log } from "#/lib/queries.ts";
 import { AttributeList, DetailsHeader, Empty, Row, Tab } from "./details.tsx";
 import { CopyButton } from "./icon-button.tsx";
 import { LogLevel } from "./log-level.tsx";

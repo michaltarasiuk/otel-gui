@@ -2,8 +2,8 @@ import { Toggle } from "@ui-sdk/react/toggle";
 import { Arc } from "loading-dev";
 import { useRef } from "react";
 import type { ComponentProps, ReactNode } from "react";
-import { cn } from "../lib/cn.ts";
-import { useShortcuts } from "../lib/shortcuts.ts";
+import { cn } from "#/lib/cn.ts";
+import { useShortcuts } from "#/lib/shortcuts.ts";
 import { Icon } from "./icon.tsx";
 import { SteadyText } from "./steady-text.tsx";
 

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { formatDateTime, formatRecentTime } from "../lib/format.ts";
-import type { ErrorGroup } from "../lib/queries.ts";
+import { formatDateTime, formatRecentTime } from "#/lib/format.ts";
+import type { ErrorGroup } from "#/lib/queries.ts";
 import { DetailsHeader, Facts } from "./details.tsx";
 import { ErrorBox } from "./error-box.tsx";
 

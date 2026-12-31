@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { attributeTerm, wordTerm } from "../lib/attributes.ts";
-import { cn } from "../lib/cn.ts";
-import type { DurationSelection } from "../lib/duration-chart.ts";
-import { formatDuration } from "../lib/format.ts";
-import { commonAttributesQuery } from "../lib/queries.ts";
-import type { CommonAttribute } from "../lib/queries.ts";
-import type { TraceFilters } from "../lib/trace-filters.ts";
+import { attributeTerm, wordTerm } from "#/lib/attributes.ts";
+import { cn } from "#/lib/cn.ts";
+import type { DurationSelection } from "#/lib/duration-chart.ts";
+import { formatDuration } from "#/lib/format.ts";
+import { commonAttributesQuery } from "#/lib/queries.ts";
+import type { CommonAttribute } from "#/lib/queries.ts";
+import type { TraceFilters } from "#/lib/trace-filters.ts";
 import { IconButton } from "./icon-button.tsx";
 
 interface CommonAttributesProps {

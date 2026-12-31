@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { currentProject, openProject } from "../lib/projects.ts";
-import { projectsQuery } from "../lib/queries.ts";
+import { currentProject, openProject } from "#/lib/projects.ts";
+import { projectsQuery } from "#/lib/queries.ts";
 
 export function ProjectSwitch() {
   const { data: projects = [] } = useQuery(projectsQuery());

@@ -1,8 +1,8 @@
 import { TabsTab } from "@ui-sdk/react/tabs";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { attributeQuery, formatAttribute } from "../lib/attributes.ts";
-import type { Attribute } from "../lib/attributes.ts";
+import { attributeQuery, formatAttribute } from "#/lib/attributes.ts";
+import type { Attribute } from "#/lib/attributes.ts";
 import { CopyButton, IconButton } from "./icon-button.tsx";
 import { Icon } from "./icon.tsx";
 import { ServiceName } from "./service-name.tsx";

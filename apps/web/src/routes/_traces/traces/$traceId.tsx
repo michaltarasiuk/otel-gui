@@ -1,32 +1,32 @@
 import { noop, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { CopyButton } from "../../../components/icon-button.tsx";
-import { Icon } from "../../../components/icon.tsx";
-import { Message, Page, Unreachable } from "../../../components/page.tsx";
-import { PinTrace } from "../../../components/pin-trace.tsx";
-import { SaveTrace } from "../../../components/save-trace.tsx";
-import { ServiceName } from "../../../components/service-name.tsx";
-import { TracePicker } from "../../../components/trace-picker.tsx";
-import { TraceView } from "../../../components/trace-view.tsx";
-import { TRACE_VIEWS } from "../../../components/trace-toolbar.tsx";
-import type { TraceViewName } from "../../../components/trace-toolbar.tsx";
-import { WaterfallSkeleton } from "../../../components/trace-waterfall.tsx";
-import { errorLabel } from "../../../lib/attributes.ts";
-import { criticalShares } from "../../../lib/critical-path.ts";
-import { formatDateTime, formatDuration, formatName, nanosToMillis } from "../../../lib/format.ts";
+import { CopyButton } from "#/components/icon-button.tsx";
+import { Icon } from "#/components/icon.tsx";
+import { Message, Page, Unreachable } from "#/components/page.tsx";
+import { PinTrace } from "#/components/pin-trace.tsx";
+import { SaveTrace } from "#/components/save-trace.tsx";
+import { ServiceName } from "#/components/service-name.tsx";
+import { TracePicker } from "#/components/trace-picker.tsx";
+import { TraceView } from "#/components/trace-view.tsx";
+import { TRACE_VIEWS } from "#/components/trace-toolbar.tsx";
+import type { TraceViewName } from "#/components/trace-toolbar.tsx";
+import { WaterfallSkeleton } from "#/components/trace-waterfall.tsx";
+import { errorLabel } from "#/lib/attributes.ts";
+import { criticalShares } from "#/lib/critical-path.ts";
+import { formatDateTime, formatDuration, formatName, nanosToMillis } from "#/lib/format.ts";
 import {
   separatedTracesQuery,
   spanCountQuery,
   traceLogsQuery,
   traceQuery,
   tracesQuery,
-} from "../../../lib/queries.ts";
-import type { TraceSummary } from "../../../lib/queries.ts";
-import { queryClient } from "../../../lib/query-client.ts";
-import { useShortcuts } from "../../../lib/shortcuts.ts";
-import { buildSpanTree } from "../../../lib/span-tree.ts";
-import type { SpanTree } from "../../../lib/span-tree.ts";
+} from "#/lib/queries.ts";
+import type { TraceSummary } from "#/lib/queries.ts";
+import { queryClient } from "#/lib/query-client.ts";
+import { useShortcuts } from "#/lib/shortcuts.ts";
+import { buildSpanTree } from "#/lib/span-tree.ts";
+import type { SpanTree } from "#/lib/span-tree.ts";
 
 const MAX_SHARES = 5;
 

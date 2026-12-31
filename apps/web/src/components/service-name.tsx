@@ -1,5 +1,5 @@
-import { cn } from "../lib/cn.ts";
-import { serviceClass } from "../lib/services.ts";
+import { cn } from "#/lib/cn.ts";
+import { serviceClass } from "#/lib/services.ts";
 
 export function ServiceName({ service }: { service: string }) {
   return (

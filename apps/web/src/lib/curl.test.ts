@@ -1,6 +1,6 @@
 import { hideSpanSecrets } from "@otel-gui/api/hide-secrets";
 import { expect, test } from "vitest";
-import { testSpan } from "../test/spans.ts";
+import { testSpan } from "#/test/spans.ts";
 import { curlCommand } from "./curl.ts";
 
 function text(key: string, stringValue: string) {

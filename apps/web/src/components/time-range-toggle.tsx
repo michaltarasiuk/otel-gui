@@ -1,6 +1,6 @@
 import { ToggleGroup } from "@ui-sdk/react/toggle";
-import { TIME_WINDOWS } from "../lib/time-window.ts";
-import type { TimeWindow, WindowName } from "../lib/time-window.ts";
+import { TIME_WINDOWS } from "#/lib/time-window.ts";
+import type { TimeWindow, WindowName } from "#/lib/time-window.ts";
 import { ToolbarToggle } from "./toolbar.tsx";
 
 interface TimeRangeToggleProps {

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { formatDuration, nanosToMillis } from "../lib/format.ts";
-import type { Log, Span } from "../lib/queries.ts";
+import { formatDuration, nanosToMillis } from "#/lib/format.ts";
+import type { Log, Span } from "#/lib/queries.ts";
 import { Empty } from "./details.tsx";
 import { LogLevel } from "./log-level.tsx";
 

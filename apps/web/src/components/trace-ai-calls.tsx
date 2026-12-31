@@ -1,9 +1,9 @@
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useState } from "react";
-import { costOf, innermostCalls, readPrices, writePrices } from "../lib/ai-calls.ts";
-import type { AiCall, PriceList, SpanCall, TokenPrices } from "../lib/ai-calls.ts";
-import { cn } from "../lib/cn.ts";
-import { formatCost, formatCount, formatDuration } from "../lib/format.ts";
+import { costOf, innermostCalls, readPrices, writePrices } from "#/lib/ai-calls.ts";
+import type { AiCall, PriceList, SpanCall, TokenPrices } from "#/lib/ai-calls.ts";
+import { cn } from "#/lib/cn.ts";
+import { formatCost, formatCount, formatDuration } from "#/lib/format.ts";
 import { DataTable } from "./data-table.tsx";
 import { Message } from "./page.tsx";
 

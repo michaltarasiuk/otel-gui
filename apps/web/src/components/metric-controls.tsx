@@ -1,6 +1,6 @@
 import { ToggleGroup } from "@ui-sdk/react/toggle";
-import type { MetricFilters, MetricStat } from "../lib/metric-filters.ts";
-import type { MetricSummary } from "../lib/queries.ts";
+import type { MetricFilters, MetricStat } from "#/lib/metric-filters.ts";
+import type { MetricSummary } from "#/lib/queries.ts";
 import { Field, ToolbarToggle } from "./toolbar.tsx";
 
 interface MetricControlsProps {

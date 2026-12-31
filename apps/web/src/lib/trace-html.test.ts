@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { testSpan } from "../test/spans.ts";
+import { testSpan } from "#/test/spans.ts";
 import { traceToHtml } from "./trace-html.tsx";
 
 test("writes text from spans as text", () => {

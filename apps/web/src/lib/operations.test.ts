@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { testSpan } from "../test/spans.ts";
+import { testSpan } from "#/test/spans.ts";
 import { summarizeOperations } from "./operations.ts";
 import { buildSpanTree } from "./span-tree.ts";
 

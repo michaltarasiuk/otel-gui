@@ -2,8 +2,8 @@ import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resiza
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { ClearData } from "../components/clear-data.tsx";
-import { MetricDetails } from "../components/metric-details.tsx";
+import { ClearData } from "#/components/clear-data.tsx";
+import { MetricDetails } from "#/components/metric-details.tsx";
 import {
   ListStatus,
   Message,
@@ -11,15 +11,15 @@ import {
   ReceiverAddress,
   SetupLink,
   Unreachable,
-} from "../components/page.tsx";
-import { TimeRangeToggle } from "../components/time-range-toggle.tsx";
-import { SearchField, Separator, Toolbar } from "../components/toolbar.tsx";
-import { otlpAddress } from "../lib/api.ts";
-import { parseMetricFilters } from "../lib/metric-filters.ts";
-import type { MetricFilters } from "../lib/metric-filters.ts";
-import { metricsQuery } from "../lib/queries.ts";
-import type { MetricSummary } from "../lib/queries.ts";
-import { useRowKeys } from "../lib/row-keys.ts";
+} from "#/components/page.tsx";
+import { TimeRangeToggle } from "#/components/time-range-toggle.tsx";
+import { SearchField, Separator, Toolbar } from "#/components/toolbar.tsx";
+import { otlpAddress } from "#/lib/api.ts";
+import { parseMetricFilters } from "#/lib/metric-filters.ts";
+import type { MetricFilters } from "#/lib/metric-filters.ts";
+import { metricsQuery } from "#/lib/queries.ts";
+import type { MetricSummary } from "#/lib/queries.ts";
+import { useRowKeys } from "#/lib/row-keys.ts";
 
 export const Route = createFileRoute("/metrics")({
   validateSearch: parseMetricFilters,

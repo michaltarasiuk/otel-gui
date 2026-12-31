@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { cn } from "../lib/cn.ts";
-import { formatDuration, formatShare } from "../lib/format.ts";
-import type { ServiceMap as ServiceMapData } from "../lib/queries.ts";
-import { layOutServices } from "../lib/service-graph.ts";
-import type { GraphEdge, GraphNode, GraphPoint } from "../lib/service-graph.ts";
+import { cn } from "#/lib/cn.ts";
+import { formatDuration, formatShare } from "#/lib/format.ts";
+import type { ServiceMap as ServiceMapData } from "#/lib/queries.ts";
+import { layOutServices } from "#/lib/service-graph.ts";
+import type { GraphEdge, GraphNode, GraphPoint } from "#/lib/service-graph.ts";
 import { ServiceName } from "./service-name.tsx";
 
 interface ServiceMapProps {

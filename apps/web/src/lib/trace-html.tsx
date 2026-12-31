@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { TraceDocument } from "../components/trace-document.tsx";
-import styles from "../styles.css?inline";
+import { TraceDocument } from "#/components/trace-document.tsx";
+import styles from "#/styles.css?inline";
 import { buildSpanTree } from "./span-tree.ts";
 import type { TraceData } from "./trace-export.ts";
 

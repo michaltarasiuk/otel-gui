@@ -1,4 +1,4 @@
-import type { Span } from "../lib/queries.ts";
+import type { Span } from "#/lib/queries.ts";
 
 const TRACE_START = 1_000_000_000_000_000_000n;
 

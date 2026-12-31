@@ -7,8 +7,8 @@ import {
   findLocation,
   readEditorSettings,
   writeEditorSettings,
-} from "../lib/editor.ts";
-import type { EditorName, EditorSettings } from "../lib/editor.ts";
+} from "#/lib/editor.ts";
+import type { EditorName, EditorSettings } from "#/lib/editor.ts";
 import { CopyButton } from "./icon-button.tsx";
 import { Field } from "./toolbar.tsx";
 

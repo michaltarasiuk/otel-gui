@@ -1,7 +1,7 @@
 import { hideSecrets } from "@otel-gui/api/hide-secrets";
 import { useState } from "react";
-import { fileName, saveFile, traceToJson, withoutSecrets } from "../lib/trace-export.ts";
-import type { TraceData } from "../lib/trace-export.ts";
+import { fileName, saveFile, traceToJson, withoutSecrets } from "#/lib/trace-export.ts";
+import type { TraceData } from "#/lib/trace-export.ts";
 import { IconButton } from "./icon-button.tsx";
 import { Modal } from "./modal.tsx";
 
@@ -27,7 +27,7 @@ export function SaveTrace({ name, trace }: SaveTraceProps) {
   }
 
   async function saveHtml() {
-    const { traceToHtml } = await import("../lib/trace-html.tsx");
+    const { traceToHtml } = await import("#/lib/trace-html.tsx");
     const title = hidesSecrets ? hideSecrets(name) : name;
     saveFile(`${fileName(title, traceId)}.html`, "text/html", traceToHtml(title, saved()));
     setOpen(false);

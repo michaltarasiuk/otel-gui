@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { Arc } from "loading-dev";
 import type { ReactNode } from "react";
-import { otlpAddress } from "../lib/api.ts";
-import { cn } from "../lib/cn.ts";
+import { otlpAddress } from "#/lib/api.ts";
+import { cn } from "#/lib/cn.ts";
 import { CommandMenu } from "./command-menu.tsx";
 import { ProjectSwitch } from "./project-switch.tsx";
 import { ShortcutsHelp } from "./shortcuts-help.tsx";

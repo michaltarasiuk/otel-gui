@@ -1,6 +1,6 @@
 import { Fragment } from "react";
-import { highlight } from "../lib/highlight.ts";
-import type { CodeLanguage } from "../lib/setup-guides.ts";
+import { highlight } from "#/lib/highlight.ts";
+import type { CodeLanguage } from "#/lib/setup-guides.ts";
 import { CopyButton } from "./icon-button.tsx";
 
 interface CodeBlockProps {
