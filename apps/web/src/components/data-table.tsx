@@ -20,12 +20,13 @@ interface SortableHeaderProps {
   className: string;
   isNumeric?: boolean;
   isSorted: boolean;
+  isPending?: boolean;
   onSort: () => void;
   children: ReactNode;
 }
 
 export function SortableHeader(props: SortableHeaderProps) {
-  const { className, isNumeric = false, isSorted, onSort, children } = props;
+  const { className, isNumeric = false, isSorted, isPending = false, onSort, children } = props;
   return (
     <th
       className={`${className} ${isNumeric ? "text-end" : ""}`}
@@ -37,7 +38,10 @@ export function SortableHeader(props: SortableHeaderProps) {
         className={`group inline-flex cursor-default gap-1 hover:text-ink ${isNumeric ? "flex-row-reverse" : ""}`}
       >
         {children}
-        <span aria-hidden="true" className={isSorted ? "" : "opacity-0 group-hover:opacity-40"}>
+        <span
+          aria-hidden="true"
+          className={!isSorted ? "opacity-0 group-hover:opacity-40" : isPending ? "pending" : ""}
+        >
           ↓
         </span>
       </button>

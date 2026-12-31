@@ -31,7 +31,7 @@ function ErrorsPage() {
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
   const { query = "", sort = "last", error: selectedId } = filters;
-  const { data, isError } = useQuery(errorsQuery(filters));
+  const { data, isError, isPlaceholderData } = useQuery(errorsQuery(filters));
   const words = query.toLowerCase().split(/\s+/);
   const errors = data?.errors
     .filter(({ type, message, service, operation }) => {
@@ -78,6 +78,7 @@ function ErrorsPage() {
         <TimeRangeToggle
           value={filters}
           onChange={(window) => changeFilters({ ...filters, ...window })}
+          isPending={isPlaceholderData}
         />
         <Separator />
         <ClearData onCleared={() => changeFilters({})} />

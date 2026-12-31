@@ -1,4 +1,5 @@
 import { ToggleGroup } from "@ui-sdk/react/toggle";
+import { differs } from "../lib/draft-filters.ts";
 import { useShortcuts } from "../lib/shortcuts.ts";
 import type { TraceFilters } from "../lib/trace-filters.ts";
 import { ClearData } from "./clear-data.tsx";
@@ -8,6 +9,8 @@ import { Field, SearchField, Separator, Toolbar, ToolbarToggle } from "./toolbar
 
 interface TraceListToolbarProps {
   filters: TraceFilters;
+  shownFilters?: TraceFilters;
+  isChartLoading: boolean;
   onFiltersChange: (filters: TraceFilters) => void;
   isPaused: boolean;
   newCount: number;
@@ -15,8 +18,20 @@ interface TraceListToolbarProps {
 }
 
 export function TraceListToolbar(props: TraceListToolbarProps) {
-  const { filters, onFiltersChange, isPaused, newCount, onPausedChange } = props;
+  const {
+    filters,
+    shownFilters,
+    isChartLoading,
+    onFiltersChange,
+    isPaused,
+    newCount,
+    onPausedChange,
+  } = props;
   const { query = "", errors = false, longerThan } = filters;
+
+  function isPending(...names: (keyof TraceFilters)[]) {
+    return differs(names, filters, shownFilters);
+  }
 
   function setErrors(pressed: boolean) {
     onFiltersChange({ ...filters, errors: pressed || undefined });
@@ -32,9 +47,10 @@ export function TraceListToolbar(props: TraceListToolbarProps) {
         value={query}
         onValueChange={(value) => onFiltersChange({ ...filters, query: value || undefined })}
         onEnter={(input) => input.blur()}
+        isPending={isPending("query")}
       />
       <Separator />
-      <ToolbarToggle pressed={errors} onPressedChange={setErrors}>
+      <ToolbarToggle pressed={errors} onPressedChange={setErrors} isPending={isPending("errors")}>
         With errors
       </ToolbarToggle>
       <ToolbarToggle
@@ -43,10 +59,11 @@ export function TraceListToolbar(props: TraceListToolbarProps) {
           onFiltersChange({ ...filters, pinned: isPressed || undefined })
         }
         title="Traces you pinned"
+        isPending={isPending("pinned")}
       >
         Pinned
       </ToolbarToggle>
-      <Field>
+      <Field className={isPending("longerThan") ? "pending" : ""}>
         Longer than
         <input
           inputMode="numeric"
@@ -77,7 +94,7 @@ export function TraceListToolbar(props: TraceListToolbarProps) {
         <ToolbarToggle value="count" title="How many traces started over time">
           Count
         </ToolbarToggle>
-        <ToolbarToggle value="duration" title="How long each trace took">
+        <ToolbarToggle value="duration" title="How long each trace took" isPending={isChartLoading}>
           Duration
         </ToolbarToggle>
       </ToggleGroup>
@@ -95,6 +112,7 @@ export function TraceListToolbar(props: TraceListToolbarProps) {
       <TimeRangeToggle
         value={filters}
         onChange={(window) => onFiltersChange({ ...filters, ...window })}
+        isPending={isPending("last", "from", "to")}
       />
       <Separator />
       <SavedViews filters={filters} onFiltersChange={onFiltersChange} />

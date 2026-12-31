@@ -38,3 +38,11 @@ export function useDraftFilters<Filters extends object>(
 
   return [filters, changeFilters] as const;
 }
+
+export function differs<Filters extends object>(
+  names: (keyof Filters)[],
+  filters: Filters,
+  shown = filters,
+) {
+  return names.some((name) => filters[name] !== shown[name]);
+}

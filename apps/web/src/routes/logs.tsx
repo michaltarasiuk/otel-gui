@@ -78,6 +78,7 @@ function LogsPage() {
   const list = paused?.list ?? liveList;
   const histogram = paused?.histogram ?? liveHistogram;
   const similar = paused?.similar ?? similarQuery.data;
+  const liveFilters = isGrouped ? similarQuery.data?.filters : liveList?.filters;
   const pattern = isGrouped
     ? similar?.patterns.find(({ id }) => id === selectedPattern)
     : undefined;
@@ -110,6 +111,7 @@ function LogsPage() {
     >
       <LogToolbar
         filters={draft}
+        shownFilters={paused ? undefined : liveFilters}
         onFiltersChange={changeFilters}
         isPaused={paused !== null}
         newCount={paused ? countNew(paused.histogram, liveHistogram) : 0}

@@ -25,7 +25,12 @@ export const Route = createFileRoute("/services")({
 function ServicesPage() {
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data: rows, isError } = useQuery(callsQuery(filters));
+  const { data: rows, isError, isPlaceholderData } = useQuery(callsQuery(filters));
+  const isMap = filters.view === "map" && rows?.length !== 0;
+  const { isPlaceholderData: isMapOutdated } = useQuery({
+    ...serviceMapQuery(filters),
+    enabled: isMap,
+  });
   const selected = rows?.find(({ name }) => name === filters.service)?.name;
 
   function changeFilters(changed: ServiceFilters) {
@@ -66,6 +71,7 @@ function ServicesPage() {
         <TimeRangeToggle
           value={filters}
           onChange={(window) => changeFilters({ ...filters, ...window })}
+          isPending={isPlaceholderData || (isMap && isMapOutdated)}
         />
         <Separator />
         <ClearData onCleared={() => changeFilters({})} />
@@ -79,7 +85,7 @@ function ServicesPage() {
               <Message title="No calls in this time">
                 Services appear here when they handle a request or a message.
               </Message>
-            ) : filters.view === "map" ? (
+            ) : isMap ? (
               <LiveMap filters={filters} selected={selected} onSelect={select} />
             ) : (
               <CallTable

@@ -1,3 +1,4 @@
+import { Arc } from "loading-dev";
 import { useState } from "react";
 import { Icon } from "./icon.tsx";
 import type { IconName } from "./icon.tsx";
@@ -6,11 +7,12 @@ interface IconButtonProps {
   icon: IconName;
   label: string;
   onClick: () => void;
+  isPending?: boolean;
 }
 
 const COPIED_MS = 1500;
 
-export function IconButton({ icon, label, onClick }: IconButtonProps) {
+export function IconButton({ icon, label, onClick, isPending = false }: IconButtonProps) {
   return (
     <button
       type="button"
@@ -19,7 +21,7 @@ export function IconButton({ icon, label, onClick }: IconButtonProps) {
       onClick={onClick}
       className="flex size-6.5 shrink-0 items-center justify-center rounded-md text-muted hover:bg-ink/6 hover:text-ink"
     >
-      <Icon name={icon} />
+      {isPending ? <Arc size={16} /> : <Icon name={icon} />}
     </button>
   );
 }

@@ -144,6 +144,15 @@
     }
   }
 
+  .pending {
+    animation: pending 800ms ease infinite;
+  }
+  @keyframes pending {
+    50% {
+      opacity: 0.5;
+    }
+  }
+
   .just-arrived {
     animation: arrive 2500ms ease-out;
   }

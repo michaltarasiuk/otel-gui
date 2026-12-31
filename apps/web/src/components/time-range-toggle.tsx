@@ -6,17 +6,20 @@ import { ToolbarToggle } from "./toolbar.tsx";
 interface TimeRangeToggleProps {
   value: TimeWindow;
   onChange: (value: TimeWindow) => void;
+  isPending?: boolean;
 }
 
 const ALL = "all";
 
-export function TimeRangeToggle({ value: { last, from, to }, onChange }: TimeRangeToggleProps) {
-  const isAll = last === undefined && from === undefined && to === undefined;
+export function TimeRangeToggle({ value, onChange, isPending = false }: TimeRangeToggleProps) {
+  const { last, from, to } = value;
+  const isRange = from !== undefined || to !== undefined;
+  const chosen = last ?? (isRange ? undefined : ALL);
   return (
     <ToggleGroup<WindowName | typeof ALL>
       aria-label="Time range"
       deselectable={false}
-      value={last ? [last] : isAll ? [ALL] : []}
+      value={chosen ? [chosen] : []}
       onValueChange={([name]) =>
         onChange({
           last: name === ALL ? undefined : name,
@@ -27,11 +30,17 @@ export function TimeRangeToggle({ value: { last, from, to }, onChange }: TimeRan
       className="flex items-center gap-0.5"
     >
       {TIME_WINDOWS.map(({ name, label }) => (
-        <ToolbarToggle key={name} value={name}>
+        <ToolbarToggle
+          key={name}
+          value={name}
+          isPending={isPending && (isRange || chosen === name)}
+        >
           {label}
         </ToolbarToggle>
       ))}
-      <ToolbarToggle value={ALL}>All</ToolbarToggle>
+      <ToolbarToggle value={ALL} isPending={isPending && (isRange || chosen === ALL)}>
+        All
+      </ToolbarToggle>
     </ToggleGroup>
   );
 }

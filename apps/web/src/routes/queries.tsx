@@ -38,7 +38,7 @@ function QueriesPage() {
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
   const { query = "", sort = "total", selected: selectedId } = filters;
-  const { data, isError } = useQuery(databaseQueriesQuery(filters));
+  const { data, isError, isPlaceholderData } = useQuery(databaseQueriesQuery(filters));
   const words = query.toLowerCase().split(/\s+/);
   const queries = data?.queries
     .filter(({ text, system, service }) => {
@@ -82,6 +82,7 @@ function QueriesPage() {
         <TimeRangeToggle
           value={filters}
           onChange={(window) => changeFilters({ ...filters, ...window })}
+          isPending={isPlaceholderData}
         />
         <Separator />
         <ClearData onCleared={() => changeFilters({})} />

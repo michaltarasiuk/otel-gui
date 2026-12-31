@@ -23,7 +23,7 @@ export function MetricDetails(props: MetricDetailsProps) {
   const { summary, filters, onFiltersChange, onOpenTrace } = props;
   const { name, unit, kind, description } = summary;
   const { groupBy, stat = "percentiles" } = filters;
-  const { data: metric } = useQuery(metricQuery(summary, filters));
+  const { data: metric, isPlaceholderData } = useQuery(metricQuery(summary, filters));
   const lines = metric ? linesOf(metric, stat, groupBy) : [];
   const isRate = metric?.isRate || (kind === "histogram" && stat === "rate");
   const showsDurations = kind === "histogram" && stat !== "rate";
@@ -47,41 +47,43 @@ export function MetricDetails(props: MetricDetailsProps) {
           onFiltersChange={onFiltersChange}
         />
       </div>
-      {metric && lines.some(({ points }) => points.length > 0) ? (
-        <>
-          <LineChart
-            label={`${name} over time`}
-            range={[metric.from, metric.to]}
-            step={metric.step}
-            lines={lines}
-            exemplars={showsDurations ? metric.exemplars : []}
-            format={format}
-            onSelect={([from, to]: TimeRange) =>
-              onFiltersChange({ ...filters, last: undefined, from, to })
-            }
-            onOpen={({ traceId, spanId }) => onOpenTrace(traceId, spanId)}
-          />
-          <LineTable lines={lines} format={format} />
-          <p className="flex gap-4 px-3.5 py-2.5 text-muted">
-            <Link
-              to="/"
-              search={{ from: metric.from, to: metric.to }}
-              className="text-ink underline"
-            >
-              Traces from this time
-            </Link>
-            {metric.groupCount > metric.groups.length && (
-              <span>
-                Shows the {metric.groups.length} largest of {metric.groupCount} groups
-              </span>
-            )}
-          </p>
-        </>
-      ) : (
-        metric !== undefined && (
-          <Message title="No measurements in this time">Choose a longer time range.</Message>
-        )
-      )}
+      <div className={isPlaceholderData ? "pending" : ""}>
+        {metric && lines.some(({ points }) => points.length > 0) ? (
+          <>
+            <LineChart
+              label={`${name} over time`}
+              range={[metric.from, metric.to]}
+              step={metric.step}
+              lines={lines}
+              exemplars={showsDurations ? metric.exemplars : []}
+              format={format}
+              onSelect={([from, to]: TimeRange) =>
+                onFiltersChange({ ...filters, last: undefined, from, to })
+              }
+              onOpen={({ traceId, spanId }) => onOpenTrace(traceId, spanId)}
+            />
+            <LineTable lines={lines} format={format} />
+            <p className="flex gap-4 px-3.5 py-2.5 text-muted">
+              <Link
+                to="/"
+                search={{ from: metric.from, to: metric.to }}
+                className="text-ink underline"
+              >
+                Traces from this time
+              </Link>
+              {metric.groupCount > metric.groups.length && (
+                <span>
+                  Shows the {metric.groups.length} largest of {metric.groupCount} groups
+                </span>
+              )}
+            </p>
+          </>
+        ) : (
+          metric !== undefined && (
+            <Message title="No measurements in this time">Choose a longer time range.</Message>
+          )
+        )}
+      </div>
     </section>
   );
 }

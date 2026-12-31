@@ -1,4 +1,5 @@
 import { Toggle } from "@ui-sdk/react/toggle";
+import { Arc } from "loading-dev";
 import { useRef } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { useShortcuts } from "../lib/shortcuts.ts";
@@ -34,6 +35,7 @@ interface SearchFieldProps {
   value: string;
   onValueChange: (value: string) => void;
   onEnter: (input: HTMLInputElement, isShifted: boolean) => void;
+  isPending?: boolean;
 }
 
 export function SearchField({
@@ -42,13 +44,14 @@ export function SearchField({
   value,
   onValueChange,
   onEnter,
+  isPending = false,
 }: SearchFieldProps) {
   const search = useRef<HTMLInputElement>(null);
   useShortcuts({ "/": () => search.current?.select() });
 
   return (
     <Field className="min-w-0 basis-60 xl:basis-75">
-      <Icon name="find" size={14} />
+      {isPending ? <Arc size={14} /> : <Icon name="find" size={14} />}
       <input
         ref={search}
         type="search"
@@ -73,13 +76,14 @@ export function SearchField({
 
 interface ToolbarToggleProps extends ComponentProps<typeof Toggle> {
   children: ReactNode;
+  isPending?: boolean;
 }
 
-export function ToolbarToggle({ children, ...props }: ToolbarToggleProps) {
+export function ToolbarToggle({ children, isPending = false, ...props }: ToolbarToggleProps) {
   return (
     <Toggle
       {...props}
-      className="h-6.5 cursor-default rounded-md px-2.25 whitespace-nowrap hover:bg-hover data-pressed:bg-selected data-pressed:font-medium"
+      className={`h-6.5 cursor-default rounded-md px-2.25 whitespace-nowrap hover:bg-hover data-pressed:bg-selected data-pressed:font-medium ${isPending ? "pending" : ""}`}
     >
       <SteadyText>{children}</SteadyText>
     </Toggle>

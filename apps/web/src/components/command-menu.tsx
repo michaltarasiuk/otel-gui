@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/react/dialog";
+import { Arc } from "loading-dev";
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { formatDuration, formatName, formatRecentTime, nanosToMillis } from "../lib/format.ts";
@@ -66,11 +67,11 @@ function Menu({ onClose }: { onClose: () => void }) {
   const typed = query.trim();
   const searched = useSettled(typed);
   const options = { enabled: searched !== "", refetchInterval: false } as const;
-  const { data: traceList } = useQuery({
+  const traceSearch = useQuery({
     ...tracesQuery({ query: searched }, MAX_RESULTS),
     ...options,
   });
-  const { data: logList } = useQuery({
+  const logSearch = useQuery({
     ...logsQuery({ query: searched }, MAX_RESULTS),
     ...options,
   });
@@ -82,12 +83,14 @@ function Menu({ onClose }: { onClose: () => void }) {
     (project) => project !== currentProject() && matches(`project ${project}`),
   );
   const isSearching = typed !== "";
-  const traces = isSearching ? (traceList?.traces ?? []) : [];
-  const logs = isSearching ? (logList?.logs ?? []) : [];
+  const traces = isSearching ? (traceSearch.data?.traces ?? []) : [];
+  const logs = isSearching ? (logSearch.data?.logs ?? []) : [];
   const metrics = isSearching
     ? (metricList ?? []).filter(({ name }) => matches(name)).slice(0, MAX_RESULTS)
     : [];
-  const isSettled = typed === searched && (!isSearching || (traceList && logList));
+  const isLoading =
+    isSearching && (typed !== searched || traceSearch.isFetching || logSearch.isFetching);
+  const isError = traceSearch.isError || logSearch.isError;
 
   function matches(text: string) {
     return text.toLowerCase().includes(typed.toLowerCase());
@@ -101,7 +104,7 @@ function Menu({ onClose }: { onClose: () => void }) {
   return (
     <Command filter={false} query={query} onQueryChange={setQuery}>
       <div className="flex h-11 items-center gap-2 border-b border-line px-4 text-muted">
-        <Icon name="find" />
+        {isLoading ? <Arc size={16} /> : <Icon name="find" />}
         <CommandInput
           autoFocus
           aria-label="Search everything"
@@ -111,7 +114,7 @@ function Menu({ onClose }: { onClose: () => void }) {
       </div>
       <CommandEmpty>
         <p className="px-4 py-3 text-muted">
-          {isSettled ? `Nothing matches ${typed}.` : "Searching"}
+          {isLoading ? "Searching" : isError ? "Can't reach the API." : `Nothing matches ${typed}.`}
         </p>
       </CommandEmpty>
       <CommandList className="max-h-96 overflow-auto p-1.5 empty:hidden">

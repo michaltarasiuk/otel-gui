@@ -96,7 +96,7 @@ export function logPatternsQuery(filters: LogFilters) {
     if (!res.ok) throw new Error(`API responded with ${res.status}`);
     const found = await res.json();
     await rememberServices(found.patterns.map(({ service }) => service));
-    return found;
+    return { filters, ...found };
   });
 }
 

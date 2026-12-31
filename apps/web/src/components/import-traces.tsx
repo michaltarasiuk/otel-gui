@@ -45,6 +45,7 @@ export function ImportTraces() {
         icon="upload"
         label="Import traces from a file, or drop it on this page"
         onClick={() => input.current?.click()}
+        isPending={load.isPending}
       />
       <input
         ref={input}

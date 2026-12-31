@@ -13,7 +13,7 @@ import { TimeHistogram } from "./time-histogram.tsx";
 import { TraceListToolbar } from "./trace-list-toolbar.tsx";
 import type { DurationSelection } from "../lib/duration-chart.ts";
 import { OTLP_ADDRESS } from "../lib/api.ts";
-import { useDraftFilters } from "../lib/draft-filters.ts";
+import { differs, useDraftFilters } from "../lib/draft-filters.ts";
 import { formatDuration, formatName, formatRecentTime, nanosToMillis } from "../lib/format.ts";
 import { countNew } from "../lib/timeline.ts";
 import type { Timeline } from "../lib/timeline.ts";
@@ -60,7 +60,7 @@ export function TracesPage() {
   const settledFilters = { ...filters, query };
   const { data: liveList, isError } = useQuery(tracesQuery(settledFilters));
   const { data: liveHistogram } = useQuery(traceHistogramQuery(settledFilters));
-  const { data: livePoints } = useQuery({
+  const { data: livePoints, isLoading: isChartLoading } = useQuery({
     ...tracesQuery({ ...settledFilters, sort: undefined, chart: undefined }, MAX_POINTS),
     enabled: filters.chart === "duration",
   });
@@ -69,6 +69,7 @@ export function TracesPage() {
   const histogram = paused?.histogram ?? liveHistogram;
   const points = paused?.points ?? livePoints;
   const traces = list?.traces;
+  const shownFilters = paused ? undefined : liveList?.filters;
 
   useShortcuts(selection ? { Escape: () => setSelection(null) } : {});
 
@@ -91,6 +92,8 @@ export function TracesPage() {
     >
       <TraceListToolbar
         filters={filters}
+        shownFilters={shownFilters}
+        isChartLoading={isChartLoading}
         onFiltersChange={changeFilters}
         isPaused={paused !== null}
         newCount={paused ? countNew(paused.histogram, liveHistogram) : 0}
@@ -156,6 +159,7 @@ export function TracesPage() {
           <TraceTable
             list={list}
             sort={filters.sort}
+            isSorting={differs(["sort"], filters, shownFilters)}
             onSortChange={(sort) => changeFilters({ ...filters, sort })}
           />
         )}
@@ -192,12 +196,13 @@ function Status({ traces, isFiltered, isError }: StatusProps) {
 interface TraceTableProps {
   list?: TraceList;
   sort?: TraceSort;
+  isSorting: boolean;
   onSortChange: (sort: TraceSort) => void;
 }
 
-function TraceTable({ list, sort = "start", onSortChange }: TraceTableProps) {
+function TraceTable({ list, sort = "start", isSorting, onSortChange }: TraceTableProps) {
   function sortable(column: TraceSort) {
-    return { isSorted: column === sort, onSort: () => onSortChange(column) };
+    return { isSorted: column === sort, isPending: isSorting, onSort: () => onSortChange(column) };
   }
 
   return (
