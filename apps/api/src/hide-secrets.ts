@@ -10,15 +10,15 @@ const HEADER_NAME = "authorization|cookie";
 const SECRET_NAME = `${HEADER_NAME}|passw(?:or)?d|\\bpwd|passphrase|secret|token(?!s)|api[-_.]?key|access[-_.]?key|private[-_.]?key|credential`;
 const SECRET_KEY = new RegExp(SECRET_NAME, "i");
 const ASSIGNMENT = String.raw`[\w-]{0,40}\\*["']?\s*[=:]\s*`;
-const QUOTED_VALUE = new RegExp(
+const QUOTED_VALUES = new RegExp(
   String.raw`((?:${SECRET_NAME})${ASSIGNMENT}\[?(\\*["']))(?:(?!\2)(?:\\[^]|[^]))+`,
   "gi",
 );
-const HEADER_VALUE = new RegExp(
+const HEADER_VALUES = new RegExp(
   String.raw`((?:${HEADER_NAME})${ASSIGNMENT})[^\s"'\\][^\r\n"']*`,
   "gi",
 );
-const PLAIN_VALUE = new RegExp(
+const PLAIN_VALUES = new RegExp(
   String.raw`((?:${SECRET_NAME})${ASSIGNMENT})[^\s"'&,;\\][^\s"'&,;]*`,
   "gi",
 );
@@ -34,9 +34,9 @@ const SECRET_TEXTS = [
 
 export function hideSecrets(text: string) {
   return SECRET_TEXTS.reduce((hidden, pattern) => hidden.replaceAll(pattern, HIDDEN), text)
-    .replaceAll(QUOTED_VALUE, `$1${HIDDEN}`)
-    .replaceAll(HEADER_VALUE, `$1${HIDDEN}`)
-    .replaceAll(PLAIN_VALUE, `$1${HIDDEN}`);
+    .replaceAll(QUOTED_VALUES, `$1${HIDDEN}`)
+    .replaceAll(HEADER_VALUES, `$1${HIDDEN}`)
+    .replaceAll(PLAIN_VALUES, `$1${HIDDEN}`);
 }
 
 export function hideSecretsIn(value: unknown): unknown {

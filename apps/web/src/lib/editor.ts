@@ -16,7 +16,7 @@ const FRAME =
 const ABSOLUTE_FRAME =
   /(?:^\s*(?:at (?:async )?)?|\()(?<path>(?:[A-Za-z]:)?[\\/][^():]*\.\w+):(?<line>\d+)(?::(?<column>\d+))?/;
 const WEB_ADDRESS = /https?:\/\//;
-const ABSOLUTE = /^(?:\/|[A-Za-z]:)/;
+const ABSOLUTE_PATH = /^(?:\/|[A-Za-z]:)/;
 
 export const EDITORS = {
   vscode: { label: "VS Code", scheme: "vscode" },
@@ -37,7 +37,7 @@ export function findLocation(frame: string): CodeLocation | null {
 
 export function editorUrl({ path, line, column }: CodeLocation, settings: EditorSettings) {
   const { editor, folder } = settings;
-  const isAbsolute = ABSOLUTE.test(path);
+  const isAbsolute = ABSOLUTE_PATH.test(path);
   if (!isAbsolute && folder === "") return null;
 
   const full = (isAbsolute ? path : `${folder.replace(/[\\/]+$/, "")}/${path}`)

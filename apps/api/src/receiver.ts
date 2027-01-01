@@ -13,8 +13,8 @@ import { InvalidRequest, MAX_BODY_BYTES, receive } from "./signals.ts";
 import type { Signal } from "./signals.ts";
 
 const MAX_REASON_LENGTH = 200;
-const JSON_CONTENT_TYPE = contentTypePattern("json");
-const PROTOBUF_CONTENT_TYPE = contentTypePattern("x-protobuf");
+const JSON_CONTENT_TYPE = /^application\/json\s*(?:;|$)/i;
+const PROTOBUF_CONTENT_TYPE = /^application\/x-protobuf\s*(?:;|$)/i;
 
 export function createReceiver<Input extends DescMessage>(
   signal: Signal<Input>,
@@ -42,10 +42,6 @@ export function createReceiver<Input extends DescMessage>(
   });
 
   return receiver;
-}
-
-function contentTypePattern(subtype: string) {
-  return new RegExp(String.raw`^application/${subtype}\s*(?:;|$)`, "i");
 }
 
 async function decodeBody<Schema extends DescMessage>(c: Context, schema: Schema) {
