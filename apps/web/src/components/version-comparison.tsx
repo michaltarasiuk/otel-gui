@@ -14,7 +14,6 @@ interface VersionComparisonProps {
 }
 
 const SMALL_CHANGE = 0.1;
-const SKELETON_WIDTHS = [90, 60, 120, 80, 70];
 
 export function VersionComparison({ versions, before, after, onChange }: VersionComparisonProps) {
   const first = operationsOf(versions, before);
@@ -59,16 +58,12 @@ export function VersionComparison({ versions, before, after, onChange }: Version
             ))}
           </tbody>
         ) : (
-          <SkeletonRows widths={SKELETON_WIDTHS}>
-            {(width) => (
-              <>
-                <SkeletonCell width={width} />
-                <SkeletonCell width={44} isNumeric />
-                <SkeletonCell width={24} isNumeric />
-                <SkeletonCell width={80} isNumeric />
-                <SkeletonCell width={80} isNumeric />
-              </>
-            )}
+          <SkeletonRows count={5}>
+            <SkeletonCell width={90} />
+            <SkeletonCell width={44} isNumeric />
+            <SkeletonCell width={24} isNumeric />
+            <SkeletonCell width={80} isNumeric />
+            <SkeletonCell width={80} isNumeric />
           </SkeletonRows>
         )}
       </DataTable>

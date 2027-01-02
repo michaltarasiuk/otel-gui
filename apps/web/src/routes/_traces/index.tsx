@@ -27,9 +27,6 @@ import type { TraceFilters, TraceSort } from "#/lib/trace-filters.ts";
 
 export const Route = createFileRoute("/_traces/")({ component: TracesPage });
 
-const SKELETON_ROWS = 40;
-const SKELETON_WIDTHS = [90, 60, 75, 105, 85, 115, 95, 80, 110, 70, 88, 64, 100, 78];
-
 const MAX_POINTS = 2000;
 const HISTOGRAM_SERIES = [
   { name: "with errors", className: "bg-error" },
@@ -238,17 +235,13 @@ function TraceTable({ list, pins = {}, sort = "start", isSorting, onSortChange }
       {list ? (
         <TraceRows key={JSON.stringify(list.filters)} traces={list.traces} pins={pins} />
       ) : (
-        <SkeletonRows widths={SKELETON_WIDTHS} count={SKELETON_ROWS}>
-          {(width) => (
-            <>
-              <SkeletonCell width={78} />
-              <SkeletonCell width={54} />
-              <SkeletonCell width={width} />
-              <SkeletonCell width={42} isNumeric />
-              <SkeletonCell width={14} isNumeric />
-              <td />
-            </>
-          )}
+        <SkeletonRows count={14}>
+          <SkeletonCell width={78} />
+          <SkeletonCell width={54} />
+          <SkeletonCell width={90} />
+          <SkeletonCell width={42} isNumeric />
+          <SkeletonCell width={14} isNumeric />
+          <td />
         </SkeletonRows>
       )}
     </DataTable>

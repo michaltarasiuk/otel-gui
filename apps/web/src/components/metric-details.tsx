@@ -15,7 +15,6 @@ import { LineChart } from "./line-chart.tsx";
 import { MetricControls } from "./metric-controls.tsx";
 import { Message, Unreachable } from "./page.tsx";
 
-const SKELETON_WIDTHS = [140];
 const SKELETON_GRID_LINES = [0, 1, 2, 3];
 
 interface MetricDetailsProps {
@@ -171,15 +170,11 @@ function ChartSkeleton() {
           </div>
         </div>
         <LineTable>
-          <SkeletonRows widths={SKELETON_WIDTHS}>
-            {(width) => (
-              <>
-                <SkeletonCell width={width} />
-                <SkeletonCell width={60} isNumeric />
-                <SkeletonCell width={60} isNumeric />
-                <SkeletonCell width={60} isNumeric />
-              </>
-            )}
+          <SkeletonRows count={1}>
+            <SkeletonCell width={140} />
+            <SkeletonCell width={60} isNumeric />
+            <SkeletonCell width={60} isNumeric />
+            <SkeletonCell width={60} isNumeric />
           </SkeletonRows>
         </LineTable>
       </div>

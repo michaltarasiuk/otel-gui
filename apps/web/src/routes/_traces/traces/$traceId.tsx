@@ -162,7 +162,7 @@ function TracePage({ traceId }: { traceId: string }) {
         ) : isError ? (
           <Unreachable />
         ) : (
-          <TraceSkeleton view={view ?? "waterfall"} hasDetails={selected !== null} />
+          <TraceSkeleton hasDetails={selected !== null} />
         )}
       </main>
     </Page>

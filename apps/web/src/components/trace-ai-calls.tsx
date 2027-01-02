@@ -1,6 +1,5 @@
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { costOf, innermostCalls, readPrices, writePrices } from "#/lib/ai-calls.ts";
 import type { AiCall, PriceList, SpanCall, TokenPrices } from "#/lib/ai-calls.ts";
 import { cn } from "#/lib/cn.ts";
@@ -43,7 +42,17 @@ export function TraceAiCalls({ calls, selected, onSelect }: TraceAiCallsProps) {
 
   return (
     <div className="h-full overflow-auto">
-      <AiCallTable>
+      <DataTable className="min-w-190">
+        <thead>
+          <tr>
+            <th>Call</th>
+            <th className="w-48">Model or tool</th>
+            <th className="w-24 text-end">Input</th>
+            <th className="w-24 text-end">Output</th>
+            <th className="w-28 text-end">Cost</th>
+            <th className="w-24 text-end">Duration</th>
+          </tr>
+        </thead>
         <tbody>
           {calls.map(({ node, call }) => (
             <tr
@@ -82,31 +91,13 @@ export function TraceAiCalls({ calls, selected, onSelect }: TraceAiCallsProps) {
             <td />
           </tr>
         </tfoot>
-      </AiCallTable>
+      </DataTable>
       {models.length > 0 && (
         <div className="px-3.5 py-2">
           <Prices models={models} prices={prices} onPricesChange={changePrices} />
         </div>
       )}
     </div>
-  );
-}
-
-export function AiCallTable({ children }: { children: ReactNode }) {
-  return (
-    <DataTable className="min-w-190">
-      <thead>
-        <tr>
-          <th>Call</th>
-          <th className="w-48">Model or tool</th>
-          <th className="w-24 text-end">Input</th>
-          <th className="w-24 text-end">Output</th>
-          <th className="w-28 text-end">Cost</th>
-          <th className="w-24 text-end">Duration</th>
-        </tr>
-      </thead>
-      {children}
-    </DataTable>
   );
 }
 

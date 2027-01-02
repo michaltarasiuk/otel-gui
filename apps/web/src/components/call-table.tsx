@@ -18,8 +18,6 @@ interface CallTableProps {
   renderName: (row: CallSummary) => ReactNode;
 }
 
-const SKELETON_WIDTHS = [90, 60, 120, 80, 70];
-
 export function CallTable(props: CallTableProps) {
   const { firstColumn, rows, selected, serviceOf, sort, onSortChange, renderName } = props;
   const body = useRef<HTMLTableSectionElement>(null);
@@ -86,18 +84,14 @@ export function CallTable(props: CallTableProps) {
           ))}
         </tbody>
       ) : (
-        <SkeletonRows widths={SKELETON_WIDTHS}>
-          {(width) => (
-            <>
-              <SkeletonCell width={width} />
-              <SkeletonCell width={20} isNumeric />
-              <SkeletonCell width={120} />
-              <SkeletonCell width={24} isNumeric />
-              <SkeletonCell width={44} isNumeric />
-              <SkeletonCell width={44} isNumeric />
-              <SkeletonCell width={120} className="hidden @3xl:table-cell" />
-            </>
-          )}
+        <SkeletonRows count={5}>
+          <SkeletonCell width={90} />
+          <SkeletonCell width={20} isNumeric />
+          <SkeletonCell width={120} />
+          <SkeletonCell width={24} isNumeric />
+          <SkeletonCell width={44} isNumeric />
+          <SkeletonCell width={44} isNumeric />
+          <SkeletonCell width={120} className="hidden @3xl:table-cell" />
         </SkeletonRows>
       )}
     </DataTable>

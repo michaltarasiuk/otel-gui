@@ -26,8 +26,6 @@ export const Route = createFileRoute("/queries")({
   component: QueriesPage,
 });
 
-const SKELETON_WIDTHS = [340, 260, 400, 310, 280, 360, 220, 380, 300, 250, 330, 290, 370, 240];
-
 function QueriesPage() {
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -205,18 +203,14 @@ function QueryTable({ queries, selectedId, sort, onSelect, onSortChange }: Query
           ))}
         </tbody>
       ) : (
-        <SkeletonRows widths={SKELETON_WIDTHS}>
-          {(width) => (
-            <>
-              <SkeletonCell width={width} />
-              <SkeletonCell width={54} />
-              <SkeletonCell width={136} className="hidden @5xl:table-cell" />
-              <SkeletonCell width={24} isNumeric />
-              <SkeletonCell width={44} isNumeric />
-              <SkeletonCell width={44} isNumeric />
-              <SkeletonCell width={20} isNumeric />
-            </>
-          )}
+        <SkeletonRows count={14}>
+          <SkeletonCell width={300} />
+          <SkeletonCell width={54} />
+          <SkeletonCell width={136} className="hidden @5xl:table-cell" />
+          <SkeletonCell width={24} isNumeric />
+          <SkeletonCell width={44} isNumeric />
+          <SkeletonCell width={44} isNumeric />
+          <SkeletonCell width={20} isNumeric />
         </SkeletonRows>
       )}
     </DataTable>

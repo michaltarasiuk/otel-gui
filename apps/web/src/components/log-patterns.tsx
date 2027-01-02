@@ -12,7 +12,6 @@ import { ServiceName } from "./service-name.tsx";
 import { SparkArea } from "./spark.tsx";
 
 const ERROR = 17;
-const SKELETON_WIDTHS = [340, 260, 400, 310, 280, 360, 220, 380, 300, 250, 330, 290, 370, 240];
 
 interface LogPatternTableProps {
   patterns?: LogPattern[];
@@ -76,17 +75,13 @@ export function LogPatternTable({ patterns, selectedId, onSelect }: LogPatternTa
             ))}
         </tbody>
       ) : (
-        <SkeletonRows widths={SKELETON_WIDTHS}>
-          {(width) => (
-            <>
-              <SkeletonCell width={78} />
-              <SkeletonCell width={50} />
-              <SkeletonCell width={54} />
-              <SkeletonCell width={width} />
-              <SkeletonCell width={136} className="hidden @5xl:table-cell" />
-              <SkeletonCell width={20} isNumeric />
-            </>
-          )}
+        <SkeletonRows count={14}>
+          <SkeletonCell width={78} />
+          <SkeletonCell width={50} />
+          <SkeletonCell width={54} />
+          <SkeletonCell width={300} />
+          <SkeletonCell width={136} className="hidden @5xl:table-cell" />
+          <SkeletonCell width={20} isNumeric />
         </SkeletonRows>
       )}
     </DataTable>

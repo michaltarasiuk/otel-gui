@@ -57,16 +57,15 @@ export function SortableHeader(props: SortableHeaderProps) {
 }
 
 interface SkeletonRowsProps {
-  widths: number[];
-  count?: number;
-  children: (width: number) => ReactNode;
+  count: number;
+  children: ReactNode;
 }
 
-export function SkeletonRows({ widths, count = widths.length, children }: SkeletonRowsProps) {
+export function SkeletonRows({ count, children }: SkeletonRowsProps) {
   return (
     <tbody aria-hidden="true" className="appear-late">
       {Array.from({ length: count }, (_, row) => (
-        <tr key={row}>{children(widths[row % widths.length]!)}</tr>
+        <tr key={row}>{children}</tr>
       ))}
     </tbody>
   );

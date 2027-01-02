@@ -24,8 +24,6 @@ export const Route = createFileRoute("/compare")({
   component: ComparePage,
 });
 
-const SKELETON_WIDTHS = [110, 80, 130, 95, 70, 120, 85, 105, 75, 125, 90, 115, 100, 65];
-
 function ComparePage() {
   const { first, second } = Route.useSearch();
   const firstTrace = useTree(first);
@@ -143,17 +141,13 @@ function ComparisonSkeleton() {
         </div>
       </div>
       <ChangeTable>
-        <SkeletonRows widths={SKELETON_WIDTHS}>
-          {(width) => (
-            <>
-              <SkeletonCell width={width} />
-              <SkeletonCell width={54} />
-              <SkeletonCell width={14} isNumeric />
-              <SkeletonCell width={44} isNumeric />
-              <SkeletonCell width={44} isNumeric />
-              <SkeletonCell width={120} className="*:mx-auto" />
-            </>
-          )}
+        <SkeletonRows count={14}>
+          <SkeletonCell width={100} />
+          <SkeletonCell width={54} />
+          <SkeletonCell width={14} isNumeric />
+          <SkeletonCell width={44} isNumeric />
+          <SkeletonCell width={44} isNumeric />
+          <SkeletonCell width={120} className="*:mx-auto" />
         </SkeletonRows>
       </ChangeTable>
     </>

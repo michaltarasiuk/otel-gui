@@ -31,8 +31,6 @@ export const Route = createFileRoute("/logs")({
 });
 
 const MAX_LISTED = 500;
-const SKELETON_ROWS = 40;
-const SKELETON_WIDTHS = [220, 340, 180, 290, 260, 400, 210, 320, 240, 370, 200, 310, 280, 350];
 const HISTOGRAM_SERIES = [
   { name: "errors", className: "bg-error" },
   { name: "warnings", className: "bg-yellow" },
@@ -178,15 +176,11 @@ function LogsPage() {
                     onSelect={setSelected}
                   />
                 ) : (
-                  <SkeletonRows widths={SKELETON_WIDTHS} count={SKELETON_ROWS}>
-                    {(width) => (
-                      <>
-                        <SkeletonCell width={78} />
-                        <SkeletonCell width={50} />
-                        <SkeletonCell width={54} />
-                        <SkeletonCell width={width} />
-                      </>
-                    )}
+                  <SkeletonRows count={14}>
+                    <SkeletonCell width={78} />
+                    <SkeletonCell width={50} />
+                    <SkeletonCell width={54} />
+                    <SkeletonCell width={280} />
                   </SkeletonRows>
                 )}
               </DataTable>

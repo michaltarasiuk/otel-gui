@@ -27,8 +27,6 @@ export const Route = createFileRoute("/errors")({
   component: ErrorsPage,
 });
 
-const SKELETON_WIDTHS = [340, 260, 400, 310, 280, 360];
-
 function ErrorsPage() {
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -202,17 +200,13 @@ function ErrorTable({ errors, selectedId, sort, onSelect, onSortChange }: ErrorT
           )}
         </tbody>
       ) : (
-        <SkeletonRows widths={SKELETON_WIDTHS}>
-          {(width) => (
-            <>
-              <SkeletonCell width={width} />
-              <SkeletonCell width={54} />
-              <SkeletonCell width={88} />
-              <SkeletonCell width={20} isNumeric />
-              <SkeletonCell width={20} isNumeric />
-              <SkeletonCell width={78} />
-            </>
-          )}
+        <SkeletonRows count={6}>
+          <SkeletonCell width={320} />
+          <SkeletonCell width={54} />
+          <SkeletonCell width={88} />
+          <SkeletonCell width={20} isNumeric />
+          <SkeletonCell width={20} isNumeric />
+          <SkeletonCell width={78} />
         </SkeletonRows>
       )}
     </DataTable>
