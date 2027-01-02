@@ -13,18 +13,15 @@ const INT64_KEYS = new Set([
 const ID_KEYS = new Set(["traceId", "spanId", "parentSpanId"]);
 const registry = createRegistry(BadRequestSchema);
 
-export function decodeJson<Schema extends DescMessage>(
-  schema: Schema,
-  body: Uint8Array,
-): MessageShape<Schema> {
+export function decodeJson<T extends DescMessage>(schema: T, body: Uint8Array): MessageShape<T> {
   const json = JSON.parse(Buffer.from(body).toString(), toProtobufJson);
   return fromJson(schema, json, { ignoreUnknownFields: true });
 }
 
-export function decodeProtobuf<Schema extends DescMessage>(
-  schema: Schema,
+export function decodeProtobuf<T extends DescMessage>(
+  schema: T,
   body: Uint8Array,
-): MessageShape<Schema> {
+): MessageShape<T> {
   return fromBinary(schema, body);
 }
 

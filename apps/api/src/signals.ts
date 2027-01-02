@@ -11,11 +11,11 @@ import { parseMetrics } from "./otlp-metrics.ts";
 import { parseTraces } from "./otlp.ts";
 import type { Violation } from "./otlp.ts";
 
-export interface Signal<Input extends DescMessage = DescMessage> {
-  method: DescMethodUnary<Input>;
+export interface Signal<T extends DescMessage = DescMessage> {
+  method: DescMethodUnary<T>;
   rejectedField: string;
   noun: string;
-  store(request: MessageShape<Input>, projectId: string): StoredRequest;
+  store(request: MessageShape<T>, projectId: string): StoredRequest;
 }
 
 interface StoredRequest {
@@ -74,9 +74,9 @@ export function metricsSignal(db: Database) {
   });
 }
 
-export function receive<Input extends DescMessage>(
-  { store, noun, rejectedField }: Signal<Input>,
-  request: MessageShape<Input>,
+export function receive<T extends DescMessage>(
+  { store, noun, rejectedField }: Signal<T>,
+  request: MessageShape<T>,
   projectId: string,
 ): JsonObject {
   const { accepted, rejected, violations } = store(request, projectId);
@@ -87,7 +87,7 @@ export function receive<Input extends DescMessage>(
   return { partialSuccess: { [rejectedField]: String(rejected), errorMessage } };
 }
 
-function defineSignal<Input extends DescMessage>(signal: Signal<Input>) {
+function defineSignal<T extends DescMessage>(signal: Signal<T>) {
   return signal;
 }
 

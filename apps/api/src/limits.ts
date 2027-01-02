@@ -108,6 +108,6 @@ function measureCalls(db: Database, projectId: string, { operation, service }: L
   });
 }
 
-function highest<Call extends Record<Measure, number>>(calls: Call[], measure: Measure) {
+function highest<T extends Record<Measure, number>>(calls: T[], measure: Measure) {
   return calls.toSorted((a, b) => b[measure] - a[measure])[0];
 }

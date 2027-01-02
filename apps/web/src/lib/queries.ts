@@ -258,9 +258,9 @@ function logParameters({ query, level, service, last, from, to }: LogFilters) {
   };
 }
 
-function toTimeline<Bucket extends { start: number }>(
-  histogram: { from: number; to: number; step: number; buckets: Bucket[] } | null,
-  countsOf: (bucket: Bucket) => number[],
+function toTimeline<T extends { start: number }>(
+  histogram: { from: number; to: number; step: number; buckets: T[] } | null,
+  countsOf: (bucket: T) => number[],
 ): Timeline | null {
   return (
     histogram && {
@@ -307,7 +307,7 @@ export function usualDurationQuery({ service, name, traceId }: Span) {
   });
 }
 
-function liveQuery<Data>(queryKey: QueryKey, load: () => Promise<Data>) {
+function liveQuery<T>(queryKey: QueryKey, load: () => Promise<T>) {
   const hash = hashKey(queryKey);
   return queryOptions({
     queryKey,

@@ -1,22 +1,22 @@
 import { hashKey } from "@tanstack/react-query";
 import { useState } from "react";
 
-interface Address<Filters> {
-  search: Filters;
+interface Address<T> {
+  search: T;
   pending: string[];
 }
 
-interface DraftOptions<Filters> {
-  send: (filters: Filters) => void;
+interface DraftOptions<T> {
+  send: (filters: T) => void;
   onReplaced: () => void;
 }
 
-export function useDraftFilters<Filters extends object>(
-  search: Filters,
-  { send, onReplaced }: DraftOptions<Filters>,
+export function useDraftFilters<T extends object>(
+  search: T,
+  { send, onReplaced }: DraftOptions<T>,
 ) {
   const [filters, setFilters] = useState(search);
-  const [address, setAddress] = useState<Address<Filters>>({ search, pending: [] });
+  const [address, setAddress] = useState<Address<T>>({ search, pending: [] });
 
   if (hashKey([address.search]) !== hashKey([search])) {
     const sent = address.pending.indexOf(hashKey([search]));
@@ -27,7 +27,7 @@ export function useDraftFilters<Filters extends object>(
     }
   }
 
-  function changeFilters(changed: Filters) {
+  function changeFilters(changed: T) {
     setFilters(changed);
     setAddress(({ search: current, pending }) => ({
       search: current,
@@ -39,10 +39,6 @@ export function useDraftFilters<Filters extends object>(
   return [filters, changeFilters] as const;
 }
 
-export function differs<Filters extends object>(
-  names: (keyof Filters)[],
-  filters: Filters,
-  shown = filters,
-) {
+export function differs<T extends object>(names: (keyof T)[], filters: T, shown = filters) {
   return names.some((name) => filters[name] !== shown[name]);
 }

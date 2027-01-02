@@ -334,11 +334,11 @@ function summarizeHistogram(
   });
 }
 
-function summarize<Item extends { time: number }>(
+function summarize<T extends { time: number }>(
   members: Series[],
   step: number,
-  itemsOf: (series: Series) => Item[],
-  valueOf: (bySeries: Item[][], time: number) => number,
+  itemsOf: (series: Series) => T[],
+  valueOf: (bySeries: T[][], time: number) => number,
 ): MetricPoint[] {
   return bucketize(members, step, itemsOf).map(({ time, bySeries }) => ({
     time,
@@ -350,12 +350,12 @@ function summarize<Item extends { time: number }>(
   }));
 }
 
-function bucketize<Item extends { time: number }>(
+function bucketize<T extends { time: number }>(
   members: Series[],
   step: number,
-  itemsOf: (series: Series) => Item[],
+  itemsOf: (series: Series) => T[],
 ) {
-  const buckets = new Map<number, Item[][]>();
+  const buckets = new Map<number, T[][]>();
   for (const member of members) {
     const own = Map.groupBy(itemsOf(member), ({ time }) => Math.floor(time / step) * step);
     for (const [time, items] of own) {

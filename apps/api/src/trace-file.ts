@@ -49,7 +49,7 @@ export function toOtlp(spans: Span[], logs: Log[]) {
   };
 }
 
-function byOrigin<Item extends Origin>(items: Item[]) {
+function byOrigin<T extends Origin>(items: T[]) {
   const groups = Map.groupBy(items, ({ resourceAttributes, scopeName, scopeVersion }) =>
     JSON.stringify([resourceAttributes, scopeName, scopeVersion]),
   );

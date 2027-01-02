@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 const SETTLE_MS = 200;
 
-export function useSettled<Value>(value: Value) {
+export function useSettled<T>(value: T) {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
     const timeout = setTimeout(() => setSettled(value), SETTLE_MS);

@@ -16,8 +16,8 @@ const MAX_REASON_LENGTH = 200;
 const JSON_CONTENT_TYPE = /^application\/json\s*(?:;|$)/i;
 const PROTOBUF_CONTENT_TYPE = /^application\/x-protobuf\s*(?:;|$)/i;
 
-export function createReceiver<Input extends DescMessage>(
-  signal: Signal<Input>,
+export function createReceiver<T extends DescMessage>(
+  signal: Signal<T>,
   maxBodyBytes = MAX_BODY_BYTES,
 ) {
   const { input, output } = signal.method;
@@ -44,7 +44,7 @@ export function createReceiver<Input extends DescMessage>(
   return receiver;
 }
 
-async function decodeBody<Schema extends DescMessage>(c: Context, schema: Schema) {
+async function decodeBody<T extends DescMessage>(c: Context, schema: T) {
   const contentType = c.req.header("content-type") ?? "";
   const body = new Uint8Array(await c.req.arrayBuffer());
 

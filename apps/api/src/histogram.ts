@@ -51,6 +51,6 @@ export function countPerStep(times: number[], range: SteppedRange) {
   return counts;
 }
 
-export function emptySteps<Value>({ from, to, step }: SteppedRange, value: Value) {
+export function emptySteps<T>({ from, to, step }: SteppedRange, value: T) {
   return Array.from({ length: Math.round((to - from) / step) }, () => value);
 }

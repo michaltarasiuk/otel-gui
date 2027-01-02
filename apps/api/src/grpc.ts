@@ -25,10 +25,10 @@ export function createGrpcServer(db: Database.Database) {
   return server;
 }
 
-function addSignal<Input extends DescMessage>(server: Server, signal: Signal<Input>) {
+function addSignal<T extends DescMessage>(server: Server, signal: Signal<T>) {
   const { input, output, parent, name } = signal.method;
 
-  const handle: handleUnaryCall<MessageShape<Input>, Uint8Array> = (call, callback) => {
+  const handle: handleUnaryCall<MessageShape<T>, Uint8Array> = (call, callback) => {
     try {
       const [project] = call.metadata.get(PROJECT_HEADER);
       const response = receive(signal, call.request, projectOf(project?.toString()));
@@ -44,7 +44,7 @@ function addSignal<Input extends DescMessage>(server: Server, signal: Signal<Inp
         path: `/${parent.typeName}/${name}`,
         requestStream: false,
         responseStream: false,
-        requestSerialize: (request: MessageShape<Input>) => Buffer.from(toBinary(input, request)),
+        requestSerialize: (request: MessageShape<T>) => Buffer.from(toBinary(input, request)),
         requestDeserialize: (bytes: Buffer) => decodeProtobuf(input, bytes),
         responseSerialize: (response: Uint8Array) => Buffer.from(response),
         responseDeserialize: (bytes: Buffer) => bytes,
