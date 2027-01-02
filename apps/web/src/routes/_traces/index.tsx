@@ -127,7 +127,7 @@ function TracesPage() {
       ) : isDuration ? (
         <DurationSkeleton />
       ) : (
-        <HistogramSkeleton />
+        <HistogramSkeleton barCount={55} />
       )}
       {selection && (
         <CommonAttributes

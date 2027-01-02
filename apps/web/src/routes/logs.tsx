@@ -129,7 +129,7 @@ function LogsPage() {
           onSelect={([from, to]) => changeFilters({ ...draft, last: undefined, from, to })}
         />
       ) : isHistogramLoading ? (
-        <HistogramSkeleton />
+        <HistogramSkeleton barCount={70} />
       ) : (
         <div className="h-18 shrink-0 border-b border-line" />
       )}

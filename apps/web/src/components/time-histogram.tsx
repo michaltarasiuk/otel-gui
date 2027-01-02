@@ -21,10 +21,6 @@ interface TimeHistogramProps {
   onSelect: (range: TimeRange) => void;
 }
 
-const SKELETON_HEIGHTS = Array.from({ length: 60 }, (_, bar) =>
-  Math.round(55 + 25 * Math.sin(bar / 4) + 15 * Math.sin(bar * 1.9)),
-);
-
 const MAX_TICKS = 10;
 const MAX_LABEL_SHARE = 0.95;
 const TOOLTIP_FLIP_SHARE = 0.6;
@@ -158,11 +154,16 @@ export function TimeHistogram(props: TimeHistogramProps) {
   );
 }
 
-export function HistogramSkeleton() {
+export function HistogramSkeleton({ barCount }: { barCount: number }) {
+  const heights = Array.from(
+    { length: barCount },
+    (_, bar) => 55 + 25 * Math.sin(bar / 4) + 15 * Math.sin(bar * 1.9),
+  );
+
   return (
     <div className="h-18 shrink-0 border-b border-line px-3.5 pt-5">
       <div aria-hidden="true" className="appear-late flex h-full items-end gap-px">
-        {SKELETON_HEIGHTS.map((height, bar) => (
+        {heights.map((height, bar) => (
           <span key={bar} className="flex-1" style={{ height: `${height}%` }}>
             <SkeletonBox width="100%" height="100%" />
           </span>
