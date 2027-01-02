@@ -1,6 +1,5 @@
 import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
 import { ToggleGroup } from "@ui-sdk/react/toggle";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { CallTable } from "#/components/call-table.tsx";
 import { ClearData } from "#/components/clear-data.tsx";
@@ -12,7 +11,7 @@ import {
   ReceiverAddress,
   Unreachable,
 } from "#/components/page.tsx";
-import { ServiceDetails } from "#/components/service-details.tsx";
+import { ServiceDetails, ServiceDetailsSkeleton } from "#/components/service-details.tsx";
 import { ServiceMap } from "#/components/service-map.tsx";
 import { ServiceName } from "#/components/service-name.tsx";
 import { SidePanel } from "#/components/side-panel.tsx";
@@ -21,6 +20,7 @@ import { Separator, Toolbar, ToolbarToggle } from "#/components/toolbar.tsx";
 import { parseServiceFilters } from "#/lib/overview-filters.ts";
 import type { ServiceFilters } from "#/lib/overview-filters.ts";
 import { callsQuery, serviceMapQuery } from "#/lib/queries.ts";
+import { useQueryState } from "#/lib/query-state.ts";
 import { useShortcuts } from "#/lib/shortcuts.ts";
 
 export const Route = createFileRoute("/services")({
@@ -31,9 +31,9 @@ export const Route = createFileRoute("/services")({
 function ServicesPage() {
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data: rows, isError, isPlaceholderData } = useQuery(callsQuery(filters));
+  const { data: rows, isLoading, isError, isOutdated } = useQueryState(callsQuery(filters));
   const isMap = filters.view === "map" && rows?.length !== 0;
-  const { isPlaceholderData: isMapOutdated } = useQuery({
+  const { isOutdated: isMapOutdated } = useQueryState({
     ...serviceMapQuery(filters),
     enabled: isMap,
   });
@@ -77,7 +77,7 @@ function ServicesPage() {
         <TimeRangeToggle
           value={filters}
           onChange={(window) => changeFilters({ ...filters, ...window })}
-          isPending={isPlaceholderData || (isMap && isMapOutdated)}
+          isPending={isOutdated || (isMap && isMapOutdated)}
         />
         <Separator />
         <ClearData onCleared={() => changeFilters({})} />
@@ -117,15 +117,19 @@ function ServicesPage() {
             )}
           </main>
         </ResizablePanel>
-        {selected !== undefined && (
+        {(selected !== undefined || (isLoading && filters.service !== undefined)) && (
           <SidePanel size="600px">
-            <ServiceDetails
-              key={selected}
-              service={selected}
-              filters={filters}
-              onFiltersChange={changeFilters}
-              onClose={() => select(undefined)}
-            />
+            {selected === undefined ? (
+              <ServiceDetailsSkeleton />
+            ) : (
+              <ServiceDetails
+                key={selected}
+                service={selected}
+                filters={filters}
+                onFiltersChange={changeFilters}
+                onClose={() => select(undefined)}
+              />
+            )}
           </SidePanel>
         )}
       </Resizable>
@@ -140,7 +144,7 @@ interface LiveMapProps {
 }
 
 function LiveMap({ filters, selected, onSelect }: LiveMapProps) {
-  const { data: map, isError } = useQuery(serviceMapQuery(filters));
+  const { data: map, isError } = useQueryState(serviceMapQuery(filters));
   if (map) return <ServiceMap map={map} selected={selected} onSelect={onSelect} />;
   if (isError) return <Unreachable />;
 

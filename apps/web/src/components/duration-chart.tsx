@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { SkeletonBox } from "skullet/react";
 import { cn } from "#/lib/cn.ts";
 import { durationScale, placePoints, selectionOf } from "#/lib/duration-chart.ts";
 import type { Box, DurationPoint, DurationSelection } from "#/lib/duration-chart.ts";
@@ -21,6 +22,23 @@ interface Point {
   y: number;
 }
 
+const SKELETON_LINES = [0, 1, 2, 3];
+const SKELETON_DOTS = [
+  { x: 4, y: 62 },
+  { x: 11, y: 38 },
+  { x: 17, y: 71 },
+  { x: 24, y: 55 },
+  { x: 31, y: 20 },
+  { x: 38, y: 66 },
+  { x: 44, y: 47 },
+  { x: 52, y: 74 },
+  { x: 59, y: 33 },
+  { x: 66, y: 58 },
+  { x: 73, y: 69 },
+  { x: 81, y: 42 },
+  { x: 88, y: 64 },
+  { x: 95, y: 28 },
+];
 const VIEW_WIDTH = 1000;
 const VIEW_HEIGHT = 100;
 const MAX_TICKS = 10;
@@ -170,6 +188,32 @@ export function DurationChart(props: DurationChartProps) {
             <span className="text-muted">{formatRecentTime(hovered.trace.startTimeUnixNano)}</span>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+export function DurationSkeleton() {
+  return (
+    <div className="relative h-40 shrink-0 border-b border-line">
+      <div
+        aria-hidden="true"
+        className="appear-late absolute top-6 inset-e-20 bottom-2 inset-s-3.5"
+      >
+        <div className="absolute inset-y-0 -inset-e-16.5 inset-s-0 flex flex-col justify-between">
+          {SKELETON_LINES.map((line) => (
+            <div key={line} className="relative border-b border-grid">
+              <span className="absolute inset-e-0 bottom-1">
+                <SkeletonBox width={36} height={8} />
+              </span>
+            </div>
+          ))}
+        </div>
+        {SKELETON_DOTS.map(({ x, y }) => (
+          <span key={x} className="absolute" style={{ left: `${x}%`, top: `${y}%` }}>
+            <SkeletonBox width={7} height={7} radius="50%" />
+          </span>
+        ))}
       </div>
     </div>
   );

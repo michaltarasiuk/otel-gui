@@ -56,18 +56,32 @@ export function SortableHeader(props: SortableHeaderProps) {
   );
 }
 
-export function SkeletonRows({ rows }: { rows: number[][] }) {
+interface SkeletonRowsProps {
+  widths: number[];
+  count?: number;
+  children: (width: number) => ReactNode;
+}
+
+export function SkeletonRows({ widths, count = widths.length, children }: SkeletonRowsProps) {
   return (
     <tbody aria-hidden="true" className="appear-late">
-      {rows.map((widths, row) => (
-        <tr key={row}>
-          {widths.map((width, column) => (
-            <td key={column}>
-              <SkeletonBox width={width} height={9} />
-            </td>
-          ))}
-        </tr>
+      {Array.from({ length: count }, (_, row) => (
+        <tr key={row}>{children(widths[row % widths.length]!)}</tr>
       ))}
     </tbody>
+  );
+}
+
+interface SkeletonCellProps {
+  width: number;
+  isNumeric?: boolean;
+  className?: string;
+}
+
+export function SkeletonCell({ width, isNumeric = false, className }: SkeletonCellProps) {
+  return (
+    <td className={className}>
+      <SkeletonBox width={width} height={9} className={cn("max-w-full", isNumeric && "ms-auto")} />
+    </td>
   );
 }

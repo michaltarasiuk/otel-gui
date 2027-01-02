@@ -5,7 +5,7 @@ import { formatDuration, formatShare } from "#/lib/format.ts";
 import type { CallSort } from "#/lib/overview-filters.ts";
 import type { CallSummary } from "#/lib/queries.ts";
 import { useRowKeys } from "#/lib/row-keys.ts";
-import { DataTable, SkeletonRows, SortableHeader } from "./data-table.tsx";
+import { DataTable, SkeletonCell, SkeletonRows, SortableHeader } from "./data-table.tsx";
 import { SparkArea, SparkLine } from "./spark.tsx";
 
 interface CallTableProps {
@@ -18,7 +18,7 @@ interface CallTableProps {
   renderName: (row: CallSummary) => ReactNode;
 }
 
-const SKELETON_ROWS = [90, 60, 120, 80, 70].map((width) => [width, 30, 110, 30, 40, 40, 110]);
+const SKELETON_WIDTHS = [90, 60, 120, 80, 70];
 
 export function CallTable(props: CallTableProps) {
   const { firstColumn, rows, selected, serviceOf, sort, onSortChange, renderName } = props;
@@ -86,7 +86,19 @@ export function CallTable(props: CallTableProps) {
           ))}
         </tbody>
       ) : (
-        <SkeletonRows rows={SKELETON_ROWS} />
+        <SkeletonRows widths={SKELETON_WIDTHS}>
+          {(width) => (
+            <>
+              <SkeletonCell width={width} />
+              <SkeletonCell width={20} isNumeric />
+              <SkeletonCell width={120} />
+              <SkeletonCell width={24} isNumeric />
+              <SkeletonCell width={44} isNumeric />
+              <SkeletonCell width={44} isNumeric />
+              <SkeletonCell width={120} className="hidden @3xl:table-cell" />
+            </>
+          )}
+        </SkeletonRows>
       )}
     </DataTable>
   );

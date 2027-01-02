@@ -1,10 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
 import { attributeTerm, wordTerm } from "#/lib/attributes.ts";
 import { cn } from "#/lib/cn.ts";
 import type { DurationSelection } from "#/lib/duration-chart.ts";
 import { formatDuration } from "#/lib/format.ts";
 import { commonAttributesQuery } from "#/lib/queries.ts";
 import type { CommonAttribute } from "#/lib/queries.ts";
+import { useQueryState } from "#/lib/query-state.ts";
 import type { TraceFilters } from "#/lib/trace-filters.ts";
 import { IconButton } from "./icon-button.tsx";
 
@@ -18,7 +18,7 @@ interface CommonAttributesProps {
 
 export function CommonAttributes(props: CommonAttributesProps) {
   const { filters, selection, onFilter, onZoom, onClose } = props;
-  const { data, isError } = useQuery(commonAttributesQuery(filters, selection));
+  const { data, isError, isOutdated } = useQueryState(commonAttributesQuery(filters, selection));
 
   return (
     <section
@@ -46,7 +46,7 @@ export function CommonAttributes(props: CommonAttributesProps) {
         <p className="text-muted">Nothing sets them apart from the others.</p>
       )}
       {data && data.attributes.length > 0 && (
-        <table className="mt-1 w-full table-fixed tabular-nums">
+        <table className={cn("mt-1 w-full table-fixed tabular-nums", isOutdated && "pending")}>
           <thead className="text-small text-muted">
             <tr>
               <th className="font-normal">Attribute</th>

@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { DataTable } from "#/components/data-table.tsx";
+import type { ReactNode } from "react";
+import { SkeletonBox } from "skullet/react";
+import { DataTable, SkeletonCell, SkeletonRows } from "#/components/data-table.tsx";
 import { Message, Page, ReceiverAddress, Unreachable } from "#/components/page.tsx";
 import { ServiceName } from "#/components/service-name.tsx";
 import { TracePicker } from "#/components/trace-picker.tsx";
@@ -11,6 +12,7 @@ import type { OperationChange } from "#/lib/compare.ts";
 import { formatDateTime, formatDuration } from "#/lib/format.ts";
 import type { Operation } from "#/lib/operations.ts";
 import { traceQuery } from "#/lib/queries.ts";
+import { useQueryState } from "#/lib/query-state.ts";
 import { buildSpanTree } from "#/lib/span-tree.ts";
 import type { SpanTree } from "#/lib/span-tree.ts";
 
@@ -21,6 +23,8 @@ export const Route = createFileRoute("/compare")({
   }),
   component: ComparePage,
 });
+
+const SKELETON_WIDTHS = [110, 80, 130, 95, 70, 120, 85, 105, 75, 125, 90, 115, 100, 65];
 
 function ComparePage() {
   const { first, second } = Route.useSearch();
@@ -66,8 +70,10 @@ function ComparePage() {
           <Message title="Trace not found">
             One of these traces isn't stored any more. Open a trace and compare it with another one.
           </Message>
+        ) : firstTrace.isError || secondTrace.isError ? (
+          <Unreachable />
         ) : (
-          (firstTrace.isError || secondTrace.isError) && <Unreachable />
+          <ComparisonSkeleton />
         )}
       </main>
     </Page>
@@ -75,7 +81,10 @@ function ComparePage() {
 }
 
 function useTree(traceId: string) {
-  const { data: spans, isError } = useQuery({ ...traceQuery(traceId), enabled: traceId !== "" });
+  const { data: spans, isError } = useQueryState({
+    ...traceQuery(traceId),
+    enabled: traceId !== "",
+  });
   const tree = spans && buildSpanTree(spans);
   return { tree, isError };
 }
@@ -94,24 +103,85 @@ function Comparison({ first, second }: { first: SpanTree; second: SpanTree }) {
           <Verdict change={second.duration - first.duration} total={first.duration} />
         </p>
       </div>
-      <DataTable className="min-w-200">
-        <thead>
-          <tr>
-            <th>Operation</th>
-            <th className="w-32">Service</th>
-            <th className="w-28 text-end">Calls</th>
-            <th className="w-28 text-end">Self, first</th>
-            <th className="w-28 text-end">Self, second</th>
-            <th className="w-72 text-center">Difference</th>
-          </tr>
-        </thead>
+      <ChangeTable>
         <tbody>
           {changes.map((change) => (
             <ChangeRow key={change.id} operation={change} largest={largest} />
           ))}
         </tbody>
-      </DataTable>
+      </ChangeTable>
     </>
+  );
+}
+
+function ChangeTable({ children }: { children: ReactNode }) {
+  return (
+    <DataTable className="min-w-200">
+      <thead>
+        <tr>
+          <th>Operation</th>
+          <th className="w-32">Service</th>
+          <th className="w-28 text-end">Calls</th>
+          <th className="w-28 text-end">Self, first</th>
+          <th className="w-28 text-end">Self, second</th>
+          <th className="w-72 text-center">Difference</th>
+        </tr>
+      </thead>
+      {children}
+    </DataTable>
+  );
+}
+
+function ComparisonSkeleton() {
+  return (
+    <>
+      <div aria-hidden="true" className="appear-late border-b border-line px-3.5 py-3">
+        <TraceBarSkeleton width="100%" />
+        <TraceBarSkeleton width="70%" />
+        <div className="mt-2 flex h-4.5 items-center">
+          <SkeletonBox width={210} height={9} />
+        </div>
+      </div>
+      <ChangeTable>
+        <SkeletonRows widths={SKELETON_WIDTHS}>
+          {(width) => (
+            <>
+              <SkeletonCell width={width} />
+              <SkeletonCell width={54} />
+              <SkeletonCell width={14} isNumeric />
+              <SkeletonCell width={44} isNumeric />
+              <SkeletonCell width={44} isNumeric />
+              <SkeletonCell width={120} className="*:mx-auto" />
+            </>
+          )}
+        </SkeletonRows>
+      </ChangeTable>
+    </>
+  );
+}
+
+function TraceBarSkeleton({ width }: { width: string }) {
+  return (
+    <div className="flex h-7 items-center gap-3">
+      <span className="w-14 shrink-0">
+        <SkeletonBox width={36} height={9} />
+      </span>
+      <span className="w-40 shrink-0">
+        <SkeletonBox width={138} height={9} />
+      </span>
+      <span className="min-w-20 flex-1">
+        <SkeletonBox width={width} height={12} />
+      </span>
+      <span className="w-20 shrink-0">
+        <SkeletonBox width={44} height={9} className="ms-auto" />
+      </span>
+      <span className="w-20 shrink-0">
+        <SkeletonBox width={44} height={9} className="ms-auto" />
+      </span>
+      <span className="w-16 shrink-0">
+        <SkeletonBox width={44} height={9} className="ms-auto" />
+      </span>
+    </div>
   );
 }
 

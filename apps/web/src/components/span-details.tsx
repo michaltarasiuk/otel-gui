@@ -10,6 +10,7 @@ import { curlCommand } from "#/lib/curl.ts";
 import { formatDuration, nanosToMillis } from "#/lib/format.ts";
 import { traceLogsQuery, usualDurationQuery } from "#/lib/queries.ts";
 import type { Span } from "#/lib/queries.ts";
+import { useQueryState } from "#/lib/query-state.ts";
 import type { SpanNode } from "#/lib/span-tree.ts";
 import { AiMessages } from "./ai-messages.tsx";
 import { AttributeList, DetailsHeader, Empty, Facts, Row, Tab } from "./details.tsx";
@@ -33,8 +34,8 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
   const aiCall = readAiCall(span);
   const curl = curlCommand(shared);
   const { data: usual = null } = useQuery(usualDurationQuery(span));
-  const { data: traceLogs = [] } = useQuery(traceLogsQuery(span.traceId));
-  const logs = traceLogs.filter(({ spanId }) => spanId === span.spanId);
+  const { data: traceLogs, isError: areLogsMissing } = useQueryState(traceLogsQuery(span.traceId));
+  const logs = traceLogs?.filter(({ spanId }) => spanId === span.spanId);
   const slowdown = usual ? duration / usual : 0;
 
   return (
@@ -84,7 +85,7 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
           <Tab value="events" count={events.length}>
             Events
           </Tab>
-          <Tab value="logs" count={logs.length}>
+          <Tab value="logs" count={logs?.length}>
             Logs
           </Tab>
           <Tab value="links" count={links.length}>
@@ -117,7 +118,7 @@ export function SpanDetails({ node, onClose }: SpanDetailsProps) {
           ))}
         </TabsPanel>
         <TabsPanel value="logs">
-          <SpanLogs logs={logs} span={span} />
+          <SpanLogs logs={logs} isError={areLogsMissing} span={span} />
         </TabsPanel>
         <TabsPanel value="links">
           {links.length === 0 && <Empty>This span has no links.</Empty>}

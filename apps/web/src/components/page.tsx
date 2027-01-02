@@ -128,7 +128,9 @@ export function ListStatus({
 }: ListStatusProps) {
   return (
     <>
-      {count !== undefined && (
+      {count === undefined ? (
+        !isError && <span className="appear-late">Loading {plural}</span>
+      ) : (
         <span>
           <span className="text-ink">{count}</span> {count === 1 ? noun : plural}
         </span>

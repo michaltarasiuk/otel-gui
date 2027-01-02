@@ -1,6 +1,7 @@
 import { TabsTab } from "@ui-sdk/react/tabs";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { SkeletonBox } from "skullet/react";
 import { attributeQuery, formatAttribute } from "#/lib/attributes.ts";
 import type { Attribute } from "#/lib/attributes.ts";
 import { CopyButton, IconButton } from "./icon-button.tsx";
@@ -9,6 +10,8 @@ import { ServiceName } from "./service-name.tsx";
 import { SteadyText } from "./steady-text.tsx";
 
 type SearchTarget = "traces" | "logs";
+
+const SKELETON_WIDTHS = [120, 90, 150, 70, 110, 140, 80, 100];
 
 interface HeaderProps {
   title: string;
@@ -132,4 +135,23 @@ export function Row({ label, value, query, searchIn = "traces" }: RowProps) {
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="px-3.5 py-1 text-muted">{children}</p>;
+}
+
+export function DetailsSkeleton() {
+  return (
+    <div aria-hidden="true" className="appear-late flex flex-col gap-4 px-3.5 pt-4">
+      <SkeletonBox width={160} height={11} />
+      <SkeletonBox width={280} height={9} className="max-w-full" />
+      <div className="mt-2 flex flex-col gap-4 border-t border-line pt-4">
+        {SKELETON_WIDTHS.map((width) => (
+          <div key={width} className="flex">
+            <span className="w-43 shrink-0">
+              <SkeletonBox width={width} height={9} />
+            </span>
+            <SkeletonBox width={220 - width} height={9} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }

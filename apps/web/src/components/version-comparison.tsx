@@ -1,19 +1,20 @@
 import { cn } from "#/lib/cn.ts";
 import { formatDuration, formatShare } from "#/lib/format.ts";
 import type { ServiceVersion } from "#/lib/queries.ts";
-import { DataTable } from "./data-table.tsx";
+import { DataTable, SkeletonCell, SkeletonRows } from "./data-table.tsx";
 import { Field } from "./toolbar.tsx";
 
 type Operation = ServiceVersion["operations"][number];
 
 interface VersionComparisonProps {
-  versions: ServiceVersion[];
+  versions?: ServiceVersion[];
   before: string;
   after: string;
   onChange: (before: string, after: string) => void;
 }
 
 const SMALL_CHANGE = 0.1;
+const SKELETON_WIDTHS = [90, 60, 120, 80, 70];
 
 export function VersionComparison({ versions, before, after, onChange }: VersionComparisonProps) {
   const first = operationsOf(versions, before);
@@ -46,16 +47,30 @@ export function VersionComparison({ versions, before, after, onChange }: Version
             <th className="w-32 text-end">p95</th>
           </tr>
         </thead>
-        <tbody>
-          {names.map((name) => (
-            <OperationRow
-              key={name}
-              name={name}
-              first={first.get(name)}
-              second={second.get(name)}
-            />
-          ))}
-        </tbody>
+        {versions ? (
+          <tbody>
+            {names.map((name) => (
+              <OperationRow
+                key={name}
+                name={name}
+                first={first.get(name)}
+                second={second.get(name)}
+              />
+            ))}
+          </tbody>
+        ) : (
+          <SkeletonRows widths={SKELETON_WIDTHS}>
+            {(width) => (
+              <>
+                <SkeletonCell width={width} />
+                <SkeletonCell width={44} isNumeric />
+                <SkeletonCell width={24} isNumeric />
+                <SkeletonCell width={80} isNumeric />
+                <SkeletonCell width={80} isNumeric />
+              </>
+            )}
+          </SkeletonRows>
+        )}
       </DataTable>
     </>
   );
@@ -65,19 +80,19 @@ function byVersion(first: string, second: string) {
   return first.localeCompare(second, "en", { numeric: true });
 }
 
-function operationsOf(versions: ServiceVersion[], name: string) {
+function operationsOf(versions: ServiceVersion[] = [], name: string) {
   const operations = versions.find(({ version }) => version === name)?.operations ?? [];
   return new Map(operations.map((operation) => [operation.name, operation]));
 }
 
 interface VersionSelectProps {
   label: string;
-  versions: ServiceVersion[];
+  versions?: ServiceVersion[];
   value: string;
   onChange: (version: string) => void;
 }
 
-function VersionSelect({ label, versions, value, onChange }: VersionSelectProps) {
+function VersionSelect({ label, versions = [], value, onChange }: VersionSelectProps) {
   const names = new Set([value, ...versions.map(({ version }) => version)]);
   return (
     <Field>

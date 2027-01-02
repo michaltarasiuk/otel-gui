@@ -5,21 +5,23 @@ import { summarizeOperations } from "#/lib/operations.ts";
 import type { Operation } from "#/lib/operations.ts";
 import { serviceClass } from "#/lib/services.ts";
 import type { SpanNode } from "#/lib/span-tree.ts";
-import { DataTable, SortableHeader } from "./data-table.tsx";
+import { DataTable, SkeletonCell, SkeletonRows, SortableHeader } from "./data-table.tsx";
 import { ServiceName } from "./service-name.tsx";
 
 type OperationSort = "calls" | "total" | "self" | "average" | "errors";
 
+const SKELETON_WIDTHS = [110, 80, 130, 95, 70, 120, 85, 105, 75, 125, 90, 115, 100, 65];
+
 interface TraceOperationsProps {
-  nodes: SpanNode[];
+  nodes?: SpanNode[];
   selected: SpanNode | undefined;
   onSelect: (spanId: string) => void;
 }
 
 export function TraceOperations({ nodes, selected, onSelect }: TraceOperationsProps) {
   const [sort, setSort] = useState<OperationSort>("self");
-  const operations = summarizeOperations(nodes).sort((a, b) => b[sort] - a[sort]);
-  const highestSelf = Math.max(...operations.map(({ self }) => self));
+  const operations = nodes && summarizeOperations(nodes).sort((a, b) => b[sort] - a[sort]);
+  const highestSelf = Math.max(...(operations ?? []).map(({ self }) => self));
 
   function sortable(column: OperationSort) {
     return { isNumeric: true, isSorted: column === sort, onSort: () => setSort(column) };
@@ -49,17 +51,33 @@ export function TraceOperations({ nodes, selected, onSelect }: TraceOperationsPr
             </SortableHeader>
           </tr>
         </thead>
-        <tbody>
-          {operations.map((operation) => (
-            <OperationRow
-              key={operation.id}
-              operation={operation}
-              highestSelf={highestSelf}
-              isSelected={selected !== undefined && operation.spans.has(selected)}
-              onSelect={() => onSelect(operation.slowest.value)}
-            />
-          ))}
-        </tbody>
+        {operations ? (
+          <tbody>
+            {operations.map((operation) => (
+              <OperationRow
+                key={operation.id}
+                operation={operation}
+                highestSelf={highestSelf}
+                isSelected={selected !== undefined && operation.spans.has(selected)}
+                onSelect={() => onSelect(operation.slowest.value)}
+              />
+            ))}
+          </tbody>
+        ) : (
+          <SkeletonRows widths={SKELETON_WIDTHS}>
+            {(width) => (
+              <>
+                <SkeletonCell width={width} />
+                <SkeletonCell width={54} />
+                <SkeletonCell width={14} isNumeric />
+                <SkeletonCell width={44} isNumeric />
+                <SkeletonCell width={44} isNumeric />
+                <SkeletonCell width={8} isNumeric />
+                <SkeletonCell width={150} isNumeric />
+              </>
+            )}
+          </SkeletonRows>
+        )}
       </DataTable>
     </div>
   );

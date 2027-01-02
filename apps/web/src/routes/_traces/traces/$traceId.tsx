@@ -1,6 +1,7 @@
 import { noop, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
+import { SkeletonBox } from "skullet/react";
 import { CopyButton } from "#/components/icon-button.tsx";
 import { Icon } from "#/components/icon.tsx";
 import { Message, Page, Unreachable } from "#/components/page.tsx";
@@ -8,10 +9,10 @@ import { PinTrace } from "#/components/pin-trace.tsx";
 import { SaveTrace } from "#/components/save-trace.tsx";
 import { ServiceName } from "#/components/service-name.tsx";
 import { TracePicker } from "#/components/trace-picker.tsx";
+import { TraceSkeleton } from "#/components/trace-skeleton.tsx";
 import { TraceView } from "#/components/trace-view.tsx";
 import { TRACE_VIEWS } from "#/components/trace-toolbar.tsx";
 import type { TraceViewName } from "#/components/trace-toolbar.tsx";
-import { WaterfallSkeleton } from "#/components/trace-waterfall.tsx";
 import { errorLabel } from "#/lib/attributes.ts";
 import { criticalShares } from "#/lib/critical-path.ts";
 import { formatDateTime, formatDuration, formatName, nanosToMillis } from "#/lib/format.ts";
@@ -23,6 +24,7 @@ import {
   tracesQuery,
 } from "#/lib/queries.ts";
 import type { TraceSummary } from "#/lib/queries.ts";
+import { useQueryState } from "#/lib/query-state.ts";
 import { queryClient } from "#/lib/query-client.ts";
 import { useShortcuts } from "#/lib/shortcuts.ts";
 import { buildSpanTree } from "#/lib/span-tree.ts";
@@ -56,7 +58,12 @@ function TracePage({ traceId }: { traceId: string }) {
   const { span: selected = null, view, ...filters } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: list } = useQuery(tracesQuery(filters));
-  const { data: loaded, isError, isFetchedAfterMount, refetch } = useQuery(traceQuery(traceId));
+  const {
+    data: loaded,
+    isError,
+    isFetchedAfterMount,
+    refetch,
+  } = useQueryState(traceQuery(traceId));
 
   const traces = list?.traces;
   const position = traces?.findIndex((trace) => trace.traceId === traceId) ?? -1;
@@ -64,6 +71,7 @@ function TracePage({ traceId }: { traceId: string }) {
   const isOutdated = !isFetchedAfterMount && loaded && summary && loaded.length < summary.spanCount;
   const spans = isOutdated ? undefined : loaded;
   const tree = spans && buildSpanTree(spans);
+  const isLoading = tree === undefined && !isError;
   const previous = traces?.[position - 1];
   const next = position === -1 ? undefined : traces?.[position + 1];
   const name = (summary && formatName(summary.name)) ?? tree?.roots[0]?.label ?? "Trace";
@@ -115,10 +123,20 @@ function TracePage({ traceId }: { traceId: string }) {
       }
       aside={
         <>
-          {startTime && <span className="tabular-nums">{formatDateTime(startTime)}</span>}
+          {startTime ? (
+            <span className="tabular-nums">{formatDateTime(startTime)}</span>
+          ) : (
+            isLoading && <SkeletonBox width={138} height={9} />
+          )}
           <TracePicker label="Compare" traceId={traceId} name={name} />
           {spans && <PinTrace traceId={traceId} />}
-          {spans && logs && <SaveTrace name={name} trace={{ spans, logs }} />}
+          {spans &&
+            (logs ? (
+              <SaveTrace name={name} trace={{ spans, logs }} />
+            ) : (
+              <span className="size-6.5" />
+            ))}
+          {isLoading && <SkeletonBox width={64} height={9} />}
           <nav aria-label="Other traces" className="flex">
             <TraceLink label="Previous trace in the list" icon="chevronUp" trace={previous} />
             <TraceLink label="Next trace in the list" icon="chevronDown" trace={next} />
@@ -144,7 +162,7 @@ function TracePage({ traceId }: { traceId: string }) {
         ) : isError ? (
           <Unreachable />
         ) : (
-          <WaterfallSkeleton />
+          <TraceSkeleton view={view ?? "waterfall"} hasDetails={selected !== null} />
         )}
       </main>
     </Page>
@@ -187,6 +205,9 @@ function Status({ tree, summary, isError }: StatusProps) {
 
   return (
     <>
+      {tree === undefined && !summary && !isError && (
+        <span className="appear-late">Loading the trace</span>
+      )}
       {duration !== undefined && (
         <span>
           <span className="text-ink tabular-nums">{formatDuration(duration)}</span> total

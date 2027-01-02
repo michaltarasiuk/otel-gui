@@ -5,6 +5,19 @@ const COLORS = ["blue", "green", "orange", "violet", "yellow"];
 const HASH_MULTIPLIER = 21;
 
 const slots = new Map<string, number>();
+let firstLoad = Promise.resolve();
+let isPreloading = false;
+
+export function preloadServices() {
+  isPreloading = true;
+  firstLoad = loadServices()
+    .then(noop, noop)
+    .finally(() => (isPreloading = false));
+}
+
+export function isPreloadingServices() {
+  return isPreloading;
+}
 
 export async function loadServices() {
   const res = await api.services.$get();
@@ -15,7 +28,12 @@ export async function loadServices() {
 }
 
 export async function rememberServices(services: string[]) {
-  if (services.some((service) => !slots.has(service))) await loadServices().catch(noop);
+  if (hasNew(services)) await firstLoad;
+  if (hasNew(services)) await loadServices().catch(noop);
+}
+
+function hasNew(services: string[]) {
+  return services.some((service) => !slots.has(service));
 }
 
 export function forgetServices() {

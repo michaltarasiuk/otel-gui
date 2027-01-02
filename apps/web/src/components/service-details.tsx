@@ -1,11 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { noop } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { SkeletonBox } from "skullet/react";
 import { attributeTerm, wordTerm } from "#/lib/attributes.ts";
 import type { CallSort, ServiceFilters } from "#/lib/overview-filters.ts";
 import { callsQuery, versionsQuery } from "#/lib/queries.ts";
+import { useQueryState } from "#/lib/query-state.ts";
 import { CallTable } from "./call-table.tsx";
-import { DetailsHeader } from "./details.tsx";
+import { DetailsHeader, Empty } from "./details.tsx";
 import { VersionComparison } from "./version-comparison.tsx";
 
 interface ServiceDetailsProps {
@@ -20,9 +22,11 @@ export function ServiceDetails(props: ServiceDetailsProps) {
   const { last, from, to, before, after } = filters;
   const window = { last, from, to };
   const [sort, setSort] = useState<CallSort>("calls");
-  const { data: rows } = useQuery(callsQuery(filters, service));
-  const { data: versions = [] } = useQuery(versionsQuery(filters, service));
-  const [previous, newest] = versions.slice(-2);
+  const { data: rows, isError } = useQueryState(callsQuery(filters, service));
+  const { data: versions, isError: areVersionsMissing } = useQueryState(
+    versionsQuery(filters, service),
+  );
+  const [previous, newest] = versions?.slice(-2) ?? [];
   const isComparing = before !== undefined && after !== undefined;
   const ownTraces = attributeTerm("service.name", service) ?? service;
 
@@ -55,7 +59,9 @@ export function ServiceDetails(props: ServiceDetailsProps) {
           </button>
         )}
       </nav>
-      {isComparing ? (
+      {(isComparing ? areVersionsMissing && !versions : isError && !rows) ? (
+        <Empty>Couldn't load the operations, retrying.</Empty>
+      ) : isComparing ? (
         <VersionComparison
           versions={versions}
           before={before}
@@ -85,5 +91,22 @@ export function ServiceDetails(props: ServiceDetailsProps) {
         />
       )}
     </section>
+  );
+}
+
+export function ServiceDetailsSkeleton() {
+  return (
+    <div inert className="@container h-full overflow-hidden">
+      <div className="appear-late h-16 px-3.5 pt-3.5">
+        <SkeletonBox width={140} height={11} />
+      </div>
+      <CallTable
+        firstColumn="Operation"
+        serviceOf={({ name }) => name}
+        sort="calls"
+        onSortChange={noop}
+        renderName={noop}
+      />
+    </div>
   );
 }

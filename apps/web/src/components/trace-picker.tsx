@@ -1,10 +1,11 @@
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@ui-sdk/react/popover";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { SkeletonBox } from "skullet/react";
 import { wordTerm } from "#/lib/attributes.ts";
 import { formatDuration, formatName, formatRecentTime, nanosToMillis } from "#/lib/format.ts";
 import { tracesQuery } from "#/lib/queries.ts";
+import { useQueryState } from "#/lib/query-state.ts";
 
 interface TracePickerProps {
   label: string;
@@ -13,6 +14,7 @@ interface TracePickerProps {
 }
 
 const MAX_CANDIDATES = 50;
+const SKELETON_ROWS = [0, 1, 2, 3, 4];
 
 export function TracePicker({ label, traceId, name }: TracePickerProps) {
   const [open, setOpen] = useState(false);
@@ -39,13 +41,21 @@ interface CandidatesProps extends Omit<TracePickerProps, "label"> {
 
 function Candidates({ traceId, name, onChosen }: CandidatesProps) {
   const query = name === formatName("") ? undefined : (wordTerm(name) ?? undefined);
-  const { data } = useQuery(tracesQuery({ query }, MAX_CANDIDATES));
+  const { data, isLoading, isError } = useQueryState(tracesQuery({ query }, MAX_CANDIDATES));
   const candidates = data?.traces.filter(
     (trace) => formatName(trace.name) === name && trace.traceId !== traceId,
   );
 
   return (
     <ul className="h-60 overflow-auto">
+      {isLoading &&
+        SKELETON_ROWS.map((row) => (
+          <li key={row} aria-hidden="true" className="appear-late flex h-7.5 items-center px-2">
+            <SkeletonBox width={78} height={9} />
+            <SkeletonBox width={44} height={9} className="ms-auto" />
+          </li>
+        ))}
+      {isError && !data && <li className="px-2 py-1 text-muted">Can't reach the API.</li>}
       {candidates?.length === 0 && (
         <li className="px-2 py-1 text-muted">There is no other trace of {name} yet.</li>
       )}

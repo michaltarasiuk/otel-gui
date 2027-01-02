@@ -1,9 +1,9 @@
 import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef } from "react";
 import { ClearData } from "#/components/clear-data.tsx";
-import { DataTable, SkeletonRows, SortableHeader } from "#/components/data-table.tsx";
+import { DataTable, SkeletonCell, SkeletonRows, SortableHeader } from "#/components/data-table.tsx";
+import { DetailsSkeleton } from "#/components/details.tsx";
 import { ListStatus, Message, Page, ReceiverAddress, Unreachable } from "#/components/page.tsx";
 import { QueryDetails } from "#/components/query-details.tsx";
 import { ServiceName } from "#/components/service-name.tsx";
@@ -17,6 +17,7 @@ import { parseQueryFilters } from "#/lib/overview-filters.ts";
 import type { QueryFilters, QuerySort } from "#/lib/overview-filters.ts";
 import { databaseQueriesQuery } from "#/lib/queries.ts";
 import type { DatabaseQuery } from "#/lib/queries.ts";
+import { useQueryState } from "#/lib/query-state.ts";
 import { useRowKeys } from "#/lib/row-keys.ts";
 import { useShortcuts } from "#/lib/shortcuts.ts";
 
@@ -25,21 +26,13 @@ export const Route = createFileRoute("/queries")({
   component: QueriesPage,
 });
 
-const SKELETON_ROWS = [340, 260, 400, 310, 280, 360].map((width) => [
-  width,
-  54,
-  110,
-  30,
-  40,
-  40,
-  20,
-]);
+const SKELETON_WIDTHS = [340, 260, 400, 310, 280, 360, 220, 380, 300, 250, 330, 290, 370, 240];
 
 function QueriesPage() {
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
   const { query = "", sort = "total", selected: selectedId } = filters;
-  const { data, isError, isPlaceholderData } = useQuery(databaseQueriesQuery(filters));
+  const { data, isLoading, isError, isOutdated } = useQueryState(databaseQueriesQuery(filters));
   const words = query.toLowerCase().split(/\s+/);
   const queries = data?.queries
     .filter(({ text, system, service }) => {
@@ -83,7 +76,7 @@ function QueriesPage() {
         <TimeRangeToggle
           value={filters}
           onChange={(window) => changeFilters({ ...filters, ...window })}
-          isPending={isPlaceholderData}
+          isPending={isOutdated}
         />
         <Separator />
         <ClearData onCleared={() => changeFilters({})} />
@@ -122,9 +115,13 @@ function QueriesPage() {
             )}
           </main>
         </ResizablePanel>
-        {selected && (
+        {(selected || (isLoading && selectedId !== undefined)) && (
           <SidePanel size="440px">
-            <QueryDetails key={selected.id} query={selected} onClose={() => select(undefined)} />
+            {selected ? (
+              <QueryDetails key={selected.id} query={selected} onClose={() => select(undefined)} />
+            ) : (
+              <DetailsSkeleton />
+            )}
           </SidePanel>
         )}
       </Resizable>
@@ -208,7 +205,19 @@ function QueryTable({ queries, selectedId, sort, onSelect, onSortChange }: Query
           ))}
         </tbody>
       ) : (
-        <SkeletonRows rows={SKELETON_ROWS} />
+        <SkeletonRows widths={SKELETON_WIDTHS}>
+          {(width) => (
+            <>
+              <SkeletonCell width={width} />
+              <SkeletonCell width={54} />
+              <SkeletonCell width={136} className="hidden @5xl:table-cell" />
+              <SkeletonCell width={24} isNumeric />
+              <SkeletonCell width={44} isNumeric />
+              <SkeletonCell width={44} isNumeric />
+              <SkeletonCell width={20} isNumeric />
+            </>
+          )}
+        </SkeletonRows>
       )}
     </DataTable>
   );

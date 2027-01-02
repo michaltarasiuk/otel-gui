@@ -1,9 +1,9 @@
 import { Resizable, ResizableHandle, ResizablePanel } from "@ui-sdk/react/resizable";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
+import { SkeletonBox } from "skullet/react";
 import { ClearData } from "#/components/clear-data.tsx";
-import { MetricDetails } from "#/components/metric-details.tsx";
+import { MetricDetails, MetricSkeleton } from "#/components/metric-details.tsx";
 import {
   ListStatus,
   Message,
@@ -19,6 +19,7 @@ import { parseMetricFilters } from "#/lib/metric-filters.ts";
 import type { MetricFilters } from "#/lib/metric-filters.ts";
 import { metricsQuery } from "#/lib/queries.ts";
 import type { MetricSummary } from "#/lib/queries.ts";
+import { useQueryState } from "#/lib/query-state.ts";
 import { useRowKeys } from "#/lib/row-keys.ts";
 
 export const Route = createFileRoute("/metrics")({
@@ -26,10 +27,12 @@ export const Route = createFileRoute("/metrics")({
   component: MetricsPage,
 });
 
+const SKELETON_WIDTHS = [150, 180, 130, 90, 160, 110];
+
 function MetricsPage() {
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { data: metrics, isError } = useQuery(metricsQuery());
+  const { data: metrics, isError } = useQueryState(metricsQuery());
   const [query, setQuery] = useState("");
   const words = query.toLowerCase().split(/\s+/);
   const found = metrics?.filter(({ name, description }) =>
@@ -81,7 +84,11 @@ function MetricsPage() {
       ) : (
         <Resizable autoSaveId="metrics" className="min-h-0 flex-1">
           <ResizablePanel id="metrics" defaultSize="320px" minSize="200px" className="min-w-0">
-            <MetricList metrics={found ?? []} filters={filters} selected={selected} />
+            {found ? (
+              <MetricList metrics={found} filters={filters} selected={selected} />
+            ) : (
+              <MetricListSkeleton />
+            )}
           </ResizablePanel>
           <ResizableHandle
             aria-label="Resize the list"
@@ -89,7 +96,9 @@ function MetricsPage() {
           />
           <ResizablePanel id="metric" minSize="420px" className="min-w-0">
             <main className="h-full">
-              {selected ? (
+              {!metrics ? (
+                <MetricSkeleton />
+              ) : selected ? (
                 <MetricDetails
                   key={`${selected.name} ${selected.kind}`}
                   summary={selected}
@@ -110,14 +119,12 @@ function MetricsPage() {
                   </button>
                 </Message>
               ) : (
-                metrics && (
-                  <Message title="Metric not found">
-                    {query === ""
-                      ? `Nothing has sent ${filters.name}.`
-                      : `${filters.name} doesn't match the search.`}{" "}
-                    Choose another one from the list.
-                  </Message>
-                )
+                <Message title="Metric not found">
+                  {query === ""
+                    ? `Nothing has sent ${filters.name}.`
+                    : `${filters.name} doesn't match the search.`}{" "}
+                  Choose another one from the list.
+                </Message>
               )}
             </main>
           </ResizablePanel>
@@ -159,5 +166,18 @@ function MetricList({ metrics, filters, selected }: MetricListProps) {
         ))}
       </ul>
     </nav>
+  );
+}
+
+function MetricListSkeleton() {
+  return (
+    <div aria-hidden="true" className="appear-late">
+      {SKELETON_WIDTHS.map((width) => (
+        <div key={width} className="flex h-7.75 items-center border-b border-grid px-3.5">
+          <SkeletonBox width={width} height={9} />
+          <SkeletonBox width={44} height={9} className="ms-auto" />
+        </div>
+      ))}
+    </div>
   );
 }

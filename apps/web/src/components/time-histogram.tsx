@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { SkeletonBox } from "skullet/react";
 import { cn } from "#/lib/cn.ts";
 import type { TimeRange } from "#/lib/range.ts";
 import { clockTicks, formatClock } from "#/lib/time-axis.ts";
@@ -19,6 +20,10 @@ interface TimeHistogramProps {
   buckets: TimelineBucket[];
   onSelect: (range: TimeRange) => void;
 }
+
+const SKELETON_HEIGHTS = Array.from({ length: 60 }, (_, bar) =>
+  Math.round(55 + 25 * Math.sin(bar / 4) + 15 * Math.sin(bar * 1.9)),
+);
 
 const MAX_TICKS = 10;
 const MAX_LABEL_SHARE = 0.95;
@@ -148,6 +153,20 @@ export function TimeHistogram(props: TimeHistogramProps) {
             ))}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+export function HistogramSkeleton() {
+  return (
+    <div className="h-18 shrink-0 border-b border-line px-3.5 pt-5">
+      <div aria-hidden="true" className="appear-late flex h-full items-end gap-px">
+        {SKELETON_HEIGHTS.map((height, bar) => (
+          <span key={bar} className="flex-1" style={{ height: `${height}%` }}>
+            <SkeletonBox width="100%" height="100%" />
+          </span>
+        ))}
       </div>
     </div>
   );

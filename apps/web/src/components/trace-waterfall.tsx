@@ -11,7 +11,6 @@ import {
   WaterfallRowHeader,
   WaterfallTick,
 } from "@ui-sdk/react/waterfall";
-import { SkeletonBox } from "skullet/react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { errorLabel } from "#/lib/attributes.ts";
@@ -58,18 +57,6 @@ const MOVE_KEYS = new Set([
   "k",
 ]);
 const MAX_LABEL_SHARE = 0.94;
-const SKELETON_ROWS = [
-  { level: 0, name: 90, start: 0, size: 100 },
-  { level: 1, name: 80, start: 1, size: 12 },
-  { level: 1, name: 60, start: 13, size: 74 },
-  { level: 2, name: 100, start: 14, size: 10 },
-  { level: 2, name: 85, start: 24, size: 32 },
-  { level: 3, name: 70, start: 26, size: 20 },
-  { level: 3, name: 95, start: 46, size: 9 },
-  { level: 2, name: 110, start: 57, size: 29 },
-  { level: 3, name: 75, start: 58, size: 27 },
-  { level: 1, name: 65, start: 88, size: 11 },
-];
 
 export function TraceWaterfall({
   tree,
@@ -346,37 +333,6 @@ function SpanRow({
 
 function barLeft(start: string) {
   return `min(${start}, 100% - var(--spacing) * 2)`;
-}
-
-export function WaterfallSkeleton() {
-  return (
-    <div className="appear-late overflow-hidden" aria-hidden="true">
-      <div className="sticky top-0 z-10 flex h-7 min-w-195 items-center border-b border-line bg-paper text-small text-muted">
-        <div className="w-75 shrink-0 ps-7.75">Span</div>
-        <div className="w-24 shrink-0">Service</div>
-        <div className="w-19 shrink-0 pe-3.5 text-end">Duration</div>
-        <div className="relative me-3.5 h-full min-w-0 flex-1 border-s border-line" />
-      </div>
-      {SKELETON_ROWS.map(({ level, name, start, size }) => (
-        <div key={name} className="flex h-6.75 min-w-195 items-center">
-          <div className="w-75 shrink-0" style={{ paddingInlineStart: 31 + level * 14 }}>
-            <SkeletonBox width={name} height={9} />
-          </div>
-          <div className="w-24 shrink-0">
-            <SkeletonBox width={54} height={9} />
-          </div>
-          <div className="w-19 shrink-0 pe-3.5">
-            <SkeletonBox width={42} height={9} className="ms-auto" />
-          </div>
-          <div className="relative me-3.5 h-full min-w-0 flex-1 border-s border-line flex items-center">
-            <div style={{ marginInlineStart: `${start}%`, width: `${size}%` }}>
-              <SkeletonBox width="100%" height={13} />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 function TreeGuides() {

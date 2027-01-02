@@ -4,10 +4,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { keepProjectInTab } from "./lib/projects.ts";
 import { queryClient } from "./lib/query-client.ts";
+import { preloadServices } from "./lib/services.ts";
 import { routeTree } from "./routeTree.gen.ts";
 import "./styles.css";
 
 keepProjectInTab();
+preloadServices();
 
 const router = createRouter({ routeTree, defaultPreload: "intent" });
 

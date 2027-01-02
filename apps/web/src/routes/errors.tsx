@@ -1,9 +1,9 @@
 import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef } from "react";
 import { ClearData } from "#/components/clear-data.tsx";
-import { DataTable, SkeletonRows, SortableHeader } from "#/components/data-table.tsx";
+import { DataTable, SkeletonCell, SkeletonRows, SortableHeader } from "#/components/data-table.tsx";
+import { DetailsSkeleton } from "#/components/details.tsx";
 import { ErrorDetails } from "#/components/error-details.tsx";
 import { NotifyToggle } from "#/components/new-errors.tsx";
 import { ListStatus, Message, Page, ReceiverAddress, Unreachable } from "#/components/page.tsx";
@@ -18,6 +18,7 @@ import { parseErrorFilters } from "#/lib/overview-filters.ts";
 import type { ErrorFilters, ErrorSort } from "#/lib/overview-filters.ts";
 import { errorsQuery } from "#/lib/queries.ts";
 import type { ErrorGroup } from "#/lib/queries.ts";
+import { useQueryState } from "#/lib/query-state.ts";
 import { useRowKeys } from "#/lib/row-keys.ts";
 import { useShortcuts } from "#/lib/shortcuts.ts";
 
@@ -26,13 +27,13 @@ export const Route = createFileRoute("/errors")({
   component: ErrorsPage,
 });
 
-const SKELETON_ROWS = [340, 260, 400, 310, 280, 360].map((width) => [width, 54, 110, 20, 20, 78]);
+const SKELETON_WIDTHS = [340, 260, 400, 310, 280, 360];
 
 function ErrorsPage() {
   const filters = Route.useSearch();
   const navigate = Route.useNavigate();
   const { query = "", sort = "last", error: selectedId } = filters;
-  const { data, isError, isPlaceholderData } = useQuery(errorsQuery(filters));
+  const { data, isLoading, isError, isOutdated } = useQueryState(errorsQuery(filters));
   const words = query.toLowerCase().split(/\s+/);
   const errors = data?.errors
     .filter(({ type, message, service, operation }) => {
@@ -79,7 +80,7 @@ function ErrorsPage() {
         <TimeRangeToggle
           value={filters}
           onChange={(window) => changeFilters({ ...filters, ...window })}
-          isPending={isPlaceholderData}
+          isPending={isOutdated}
         />
         <Separator />
         <ClearData onCleared={() => changeFilters({})} />
@@ -117,9 +118,13 @@ function ErrorsPage() {
             )}
           </main>
         </ResizablePanel>
-        {selected && (
+        {(selected || (isLoading && selectedId !== undefined)) && (
           <SidePanel size="440px">
-            <ErrorDetails key={selected.id} error={selected} onClose={() => select(undefined)} />
+            {selected ? (
+              <ErrorDetails key={selected.id} error={selected} onClose={() => select(undefined)} />
+            ) : (
+              <DetailsSkeleton />
+            )}
           </SidePanel>
         )}
       </Resizable>
@@ -197,7 +202,18 @@ function ErrorTable({ errors, selectedId, sort, onSelect, onSortChange }: ErrorT
           )}
         </tbody>
       ) : (
-        <SkeletonRows rows={SKELETON_ROWS} />
+        <SkeletonRows widths={SKELETON_WIDTHS}>
+          {(width) => (
+            <>
+              <SkeletonCell width={width} />
+              <SkeletonCell width={54} />
+              <SkeletonCell width={88} />
+              <SkeletonCell width={20} isNumeric />
+              <SkeletonCell width={20} isNumeric />
+              <SkeletonCell width={78} />
+            </>
+          )}
+        </SkeletonRows>
       )}
     </DataTable>
   );

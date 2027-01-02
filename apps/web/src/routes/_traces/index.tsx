@@ -1,15 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { SkeletonBox } from "skullet/react";
 import { CommonAttributes } from "#/components/common-attributes.tsx";
-import { DataTable, SortableHeader } from "#/components/data-table.tsx";
-import { DurationChart } from "#/components/duration-chart.tsx";
+import { DataTable, SkeletonCell, SkeletonRows, SortableHeader } from "#/components/data-table.tsx";
+import { DurationChart, DurationSkeleton } from "#/components/duration-chart.tsx";
 import { Icon } from "#/components/icon.tsx";
 import { ImportTraces } from "#/components/import-traces.tsx";
 import { Message, Page, ReceiverAddress, SetupLink, Unreachable } from "#/components/page.tsx";
 import { ServiceName } from "#/components/service-name.tsx";
-import { TimeHistogram } from "#/components/time-histogram.tsx";
+import { HistogramSkeleton, TimeHistogram } from "#/components/time-histogram.tsx";
 import { TraceListToolbar } from "#/components/trace-list-toolbar.tsx";
 import { cn } from "#/lib/cn.ts";
 import type { DurationSelection } from "#/lib/duration-chart.ts";
@@ -20,6 +18,7 @@ import { countNew } from "#/lib/timeline.ts";
 import type { Timeline } from "#/lib/timeline.ts";
 import { pinsQuery, traceHistogramQuery, tracesQuery } from "#/lib/queries.ts";
 import type { TraceList, TraceSummary } from "#/lib/queries.ts";
+import { useQueryState } from "#/lib/query-state.ts";
 import { useRowKeys } from "#/lib/row-keys.ts";
 import { useSettled } from "#/lib/settled.ts";
 import { useShortcuts } from "#/lib/shortcuts.ts";
@@ -28,7 +27,8 @@ import type { TraceFilters, TraceSort } from "#/lib/trace-filters.ts";
 
 export const Route = createFileRoute("/_traces/")({ component: TracesPage });
 
-const SKELETON_NAME_WIDTHS = [90, 60, 75, 105, 85, 115, 95, 80, 110, 70, 88, 64, 100, 78];
+const SKELETON_ROWS = 40;
+const SKELETON_WIDTHS = [90, 60, 75, 105, 85, 115, 95, 80, 110, 70, 88, 64, 100, 78];
 
 const MAX_POINTS = 2000;
 const HISTOGRAM_SERIES = [
@@ -59,12 +59,17 @@ function TracesPage() {
   });
   const query = useSettled(filters.query);
   const settledFilters = { ...filters, query };
-  const { data: liveList, isError } = useQuery(tracesQuery(settledFilters));
-  const { data: liveHistogram } = useQuery(traceHistogramQuery(settledFilters));
-  const { data: livePoints, isLoading: isChartLoading } = useQuery({
+  const isDuration = filters.chart === "duration";
+  const { data: liveList, isError } = useQueryState(tracesQuery(settledFilters));
+  const { data: liveHistogram, isLoading: isHistogramLoading } = useQueryState(
+    traceHistogramQuery(settledFilters),
+  );
+  const { data: livePoints, isLoading: arePointsLoading } = useQueryState({
     ...tracesQuery({ ...settledFilters, sort: undefined, chart: undefined }, MAX_POINTS),
-    enabled: filters.chart === "duration",
+    enabled: isDuration,
   });
+  const isChartLoading = isHistogramLoading || (isDuration && arePointsLoading);
+  const { data: pins } = useQueryState(pinsQuery());
   const livePage = { list: liveList, histogram: liveHistogram, points: livePoints };
   const list = paused?.list ?? liveList;
   const histogram = paused?.histogram ?? liveHistogram;
@@ -94,21 +99,21 @@ function TracesPage() {
       <TraceListToolbar
         filters={filters}
         shownFilters={shownFilters}
-        isChartLoading={isChartLoading}
+        isChartLoading={isDuration && arePointsLoading}
         onFiltersChange={changeFilters}
         isPaused={paused !== null}
         newCount={paused ? countNew(paused.histogram, liveHistogram) : 0}
         onPausedChange={(isPaused) => setPaused(isPaused ? livePage : null)}
       />
-      {histogram && filters.chart === "duration" ? (
+      {histogram && isDuration && points ? (
         <DurationChart
-          traces={points?.traces ?? []}
+          traces={points.traces}
           range={[histogram.from, histogram.to]}
           selection={selection}
           onSelect={setSelection}
           onOpen={({ traceId }) => void navigate({ to: "/traces/$traceId", params: { traceId } })}
         />
-      ) : histogram ? (
+      ) : histogram && !isDuration ? (
         <TimeHistogram
           label="Traces over time"
           range={[histogram.from, histogram.to]}
@@ -117,13 +122,12 @@ function TracesPage() {
           buckets={histogram.buckets}
           onSelect={([from, to]) => changeFilters({ ...filters, last: undefined, from, to })}
         />
+      ) : !isChartLoading ? (
+        <div className={cn("shrink-0 border-b border-line", isDuration ? "h-40" : "h-18")} />
+      ) : isDuration ? (
+        <DurationSkeleton />
       ) : (
-        <div
-          className={cn(
-            "shrink-0 border-b border-line",
-            filters.chart === "duration" ? "h-40" : "h-18",
-          )}
-        />
+        <HistogramSkeleton />
       )}
       {selection && (
         <CommonAttributes
@@ -162,6 +166,7 @@ function TracesPage() {
         ) : (
           <TraceTable
             list={list}
+            pins={pins}
             sort={filters.sort}
             isSorting={differs(["sort"], filters, shownFilters)}
             onSortChange={(sort) => changeFilters({ ...filters, sort })}
@@ -188,7 +193,7 @@ function Status({ traces, isFiltered, isError }: StatusProps) {
           {traces.length === 1 ? "trace" : "traces"}
         </span>
       ) : (
-        !isError && <span>Loading traces</span>
+        !isError && <span className="appear-late">Loading traces</span>
       )}
       {failed > 0 && <span className="text-error-ink">{failed} with errors</span>}
       {isError && <span className="text-error-ink">Can't reach the API, retrying</span>}
@@ -199,12 +204,13 @@ function Status({ traces, isFiltered, isError }: StatusProps) {
 
 interface TraceTableProps {
   list?: TraceList;
+  pins?: Record<string, string>;
   sort?: TraceSort;
   isSorting: boolean;
   onSortChange: (sort: TraceSort) => void;
 }
 
-function TraceTable({ list, sort = "start", isSorting, onSortChange }: TraceTableProps) {
+function TraceTable({ list, pins = {}, sort = "start", isSorting, onSortChange }: TraceTableProps) {
   function sortable(column: TraceSort) {
     return { isSorted: column === sort, isPending: isSorting, onSort: () => onSortChange(column) };
   }
@@ -230,21 +236,32 @@ function TraceTable({ list, sort = "start", isSorting, onSortChange }: TraceTabl
         </tr>
       </thead>
       {list ? (
-        <TraceRows key={JSON.stringify(list.filters)} traces={list.traces} />
+        <TraceRows key={JSON.stringify(list.filters)} traces={list.traces} pins={pins} />
       ) : (
-        <tbody aria-hidden="true" className="appear-late">
-          {SKELETON_NAME_WIDTHS.map((width) => (
-            <SkeletonRow key={width} nameWidth={width} />
-          ))}
-        </tbody>
+        <SkeletonRows widths={SKELETON_WIDTHS} count={SKELETON_ROWS}>
+          {(width) => (
+            <>
+              <SkeletonCell width={78} />
+              <SkeletonCell width={54} />
+              <SkeletonCell width={width} />
+              <SkeletonCell width={42} isNumeric />
+              <SkeletonCell width={14} isNumeric />
+              <td />
+            </>
+          )}
+        </SkeletonRows>
       )}
     </DataTable>
   );
 }
 
-function TraceRows({ traces }: { traces: TraceSummary[] }) {
+interface TraceRowsProps {
+  traces: TraceSummary[];
+  pins: Record<string, string>;
+}
+
+function TraceRows({ traces, pins }: TraceRowsProps) {
   const [listedAtFirst] = useState(() => new Set(traces.map(({ traceId }) => traceId)));
-  const { data: pins = {} } = useQuery(pinsQuery());
   const body = useRef<HTMLTableSectionElement>(null);
 
   useRowKeys(body);
@@ -306,29 +323,6 @@ function TraceRow({ trace, note, hasJustArrived }: TraceRowProps) {
           </span>
         )}
       </td>
-    </tr>
-  );
-}
-
-function SkeletonRow({ nameWidth }: { nameWidth: number }) {
-  return (
-    <tr>
-      <td>
-        <SkeletonBox width={78} height={9} />
-      </td>
-      <td>
-        <SkeletonBox width={54} height={9} />
-      </td>
-      <td>
-        <SkeletonBox width={nameWidth} height={9} />
-      </td>
-      <td>
-        <SkeletonBox width={42} height={9} className="ms-auto" />
-      </td>
-      <td>
-        <SkeletonBox width={14} height={9} className="ms-auto" />
-      </td>
-      <td />
     </tr>
   );
 }

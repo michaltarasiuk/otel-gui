@@ -5,14 +5,14 @@ import { formatCount, formatDateTime, formatRecentTime } from "#/lib/format.ts";
 import { levelOf } from "#/lib/log-filters.ts";
 import type { LogPattern } from "#/lib/queries.ts";
 import { useRowKeys } from "#/lib/row-keys.ts";
-import { DataTable, SkeletonRows } from "./data-table.tsx";
+import { DataTable, SkeletonCell, SkeletonRows } from "./data-table.tsx";
 import { DetailsHeader, Facts } from "./details.tsx";
 import { LogLevel } from "./log-level.tsx";
 import { ServiceName } from "./service-name.tsx";
 import { SparkArea } from "./spark.tsx";
 
 const ERROR = 17;
-const SKELETON_ROWS = [340, 260, 400, 310, 280, 360].map((width) => [78, 50, 54, width, 110, 20]);
+const SKELETON_WIDTHS = [340, 260, 400, 310, 280, 360, 220, 380, 300, 250, 330, 290, 370, 240];
 
 interface LogPatternTableProps {
   patterns?: LogPattern[];
@@ -76,7 +76,18 @@ export function LogPatternTable({ patterns, selectedId, onSelect }: LogPatternTa
             ))}
         </tbody>
       ) : (
-        <SkeletonRows rows={SKELETON_ROWS} />
+        <SkeletonRows widths={SKELETON_WIDTHS}>
+          {(width) => (
+            <>
+              <SkeletonCell width={78} />
+              <SkeletonCell width={50} />
+              <SkeletonCell width={54} />
+              <SkeletonCell width={width} />
+              <SkeletonCell width={136} className="hidden @5xl:table-cell" />
+              <SkeletonCell width={20} isNumeric />
+            </>
+          )}
+        </SkeletonRows>
       )}
     </DataTable>
   );

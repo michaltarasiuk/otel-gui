@@ -1,8 +1,7 @@
 import { Resizable, ResizablePanel } from "@ui-sdk/react/resizable";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import { DataTable, SkeletonRows } from "#/components/data-table.tsx";
+import { DataTable, SkeletonCell, SkeletonRows } from "#/components/data-table.tsx";
 import { LogDetails } from "#/components/log-details.tsx";
 import { LogLevel } from "#/components/log-level.tsx";
 import { LogPatternDetails, LogPatternTable } from "#/components/log-patterns.tsx";
@@ -10,7 +9,7 @@ import { LogToolbar } from "#/components/log-toolbar.tsx";
 import { Message, Page, ReceiverAddress, SetupLink, Unreachable } from "#/components/page.tsx";
 import { ServiceName } from "#/components/service-name.tsx";
 import { SidePanel } from "#/components/side-panel.tsx";
-import { TimeHistogram } from "#/components/time-histogram.tsx";
+import { HistogramSkeleton, TimeHistogram } from "#/components/time-histogram.tsx";
 import { otlpAddress } from "#/lib/api.ts";
 import { cn } from "#/lib/cn.ts";
 import { useDraftFilters } from "#/lib/draft-filters.ts";
@@ -19,6 +18,7 @@ import { NO_LOG_FILTERS, parseLogFilters } from "#/lib/log-filters.ts";
 import type { LogFilters } from "#/lib/log-filters.ts";
 import { logHistogramQuery, logPatternsQuery, logsQuery } from "#/lib/queries.ts";
 import type { Log, LogPattern } from "#/lib/queries.ts";
+import { useQueryState } from "#/lib/query-state.ts";
 import { useRowKeys } from "#/lib/row-keys.ts";
 import { useSettled } from "#/lib/settled.ts";
 import { useShortcuts } from "#/lib/shortcuts.ts";
@@ -31,9 +31,8 @@ export const Route = createFileRoute("/logs")({
 });
 
 const MAX_LISTED = 500;
-const SKELETON_ROWS = [220, 340, 180, 290, 260, 400, 210, 320, 240, 370, 200, 310, 280, 350].map(
-  (width) => [78, 50, 54, width],
-);
+const SKELETON_ROWS = 40;
+const SKELETON_WIDTHS = [220, 340, 180, 290, 260, 400, 210, 320, 240, 370, 200, 310, 280, 350];
 const HISTOGRAM_SERIES = [
   { name: "errors", className: "bg-error" },
   { name: "warnings", className: "bg-yellow" },
@@ -70,11 +69,13 @@ function LogsPage() {
   const query = useSettled(draft.query);
   const settledFilters = { ...draft, query };
   const isGrouped = draft.similar ?? false;
-  const listQuery = useQuery({ ...logsQuery(settledFilters), enabled: !isGrouped });
-  const similarQuery = useQuery({ ...logPatternsQuery(settledFilters), enabled: isGrouped });
+  const listQuery = useQueryState({ ...logsQuery(settledFilters), enabled: !isGrouped });
+  const similarQuery = useQueryState({ ...logPatternsQuery(settledFilters), enabled: isGrouped });
   const { isError } = isGrouped ? similarQuery : listQuery;
   const liveList = listQuery.data;
-  const { data: liveHistogram } = useQuery(logHistogramQuery(settledFilters));
+  const { data: liveHistogram, isLoading: isHistogramLoading } = useQueryState(
+    logHistogramQuery(settledFilters),
+  );
   const livePage = { list: liveList, histogram: liveHistogram, similar: similarQuery.data };
   const list = paused?.list ?? liveList;
   const histogram = paused?.histogram ?? liveHistogram;
@@ -127,6 +128,8 @@ function LogsPage() {
           buckets={histogram.buckets}
           onSelect={([from, to]) => changeFilters({ ...draft, last: undefined, from, to })}
         />
+      ) : isHistogramLoading ? (
+        <HistogramSkeleton />
       ) : (
         <div className="h-18 shrink-0 border-b border-line" />
       )}
@@ -175,7 +178,16 @@ function LogsPage() {
                     onSelect={setSelected}
                   />
                 ) : (
-                  <SkeletonRows rows={SKELETON_ROWS} />
+                  <SkeletonRows widths={SKELETON_WIDTHS} count={SKELETON_ROWS}>
+                    {(width) => (
+                      <>
+                        <SkeletonCell width={78} />
+                        <SkeletonCell width={50} />
+                        <SkeletonCell width={54} />
+                        <SkeletonCell width={width} />
+                      </>
+                    )}
+                  </SkeletonRows>
                 )}
               </DataTable>
             )}
@@ -254,7 +266,7 @@ function Status({ count, isFiltered, isError, isGrouped, isCut }: StatusProps) {
   return (
     <>
       {count === undefined ? (
-        !isError && <span>Loading logs</span>
+        !isError && <span className="appear-late">Loading logs</span>
       ) : (
         <span>
           <span className="text-ink">{count}</span> {isFiltered && "matching "}

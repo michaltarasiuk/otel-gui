@@ -7,7 +7,7 @@ import type { DurationSelection } from "./duration-chart.ts";
 import { minSeverity } from "./log-filters.ts";
 import type { LogFilters } from "./log-filters.ts";
 import type { MetricFilters } from "./metric-filters.ts";
-import { loadServices, rememberServices } from "./services.ts";
+import { isPreloadingServices, loadServices, rememberServices } from "./services.ts";
 import type { Timeline } from "./timeline.ts";
 import { timeLimits } from "./time-window.ts";
 import type { TimeWindow } from "./time-window.ts";
@@ -126,7 +126,12 @@ export function metricQuery(
       query: { name, kind, groupBy, ...timeLimits({ last, from, to }) },
     });
     if (!res.ok) throw new Error(`API responded with ${res.status}`);
-    return (await res.json()).metric;
+    const { metric } = await res.json();
+    if (groupBy === "service.name") {
+      const services = metric?.groups.map((group) => group.name) ?? [];
+      await rememberServices(services.filter((service) => service !== ""));
+    }
+    return metric;
   });
 }
 
@@ -307,9 +312,10 @@ function liveQuery<Data>(queryKey: QueryKey, load: () => Promise<Data>) {
   return queryOptions({
     queryKey,
     queryFn: async () => {
+      const waitsForServices = isPreloadingServices();
       const started = performance.now();
       const data = await load();
-      const wait = (performance.now() - started) * WAIT_FACTOR;
+      const wait = waitsForServices ? 0 : (performance.now() - started) * WAIT_FACTOR;
       refreshWaits.set(hash, Math.min(Math.max(wait, REFRESH_MS), MAX_REFRESH_MS));
       return data;
     },
